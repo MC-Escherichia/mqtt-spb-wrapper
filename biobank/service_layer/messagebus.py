@@ -1,0 +1,60 @@
+from __future__ import annotations
+from loguru import logger
+from collections import deque
+from icecream import ic 
+import itertools as itertools
+from biobank.domain import commands, events, model
+from typing import Callable, Dict, List, Union, Type, TYPE_CHECKING
+import unit_of_work
+
+Message = Union[commands.Command, events.Event, model.BioBankQueue]
+
+class MessageBus:
+    def __init__(
+        self,
+        uow: unit_of_work.AbstractUnitOfWork,
+        event_handlers: Dict[Type[events.Event], List[Callable]],
+        command_handlers: Dict[Type[commands.Command], Callable]
+    ):
+        self.queue = deque([])
+        self.uow = uow
+        self.event_handlers = event_handlers
+        self.command_handlers = command_handlers
+
+    
+    def handle(self, message: Message):
+        self.queue.append(message)
+        self.results = []
+        while len(self.queue) > 0:
+            message = self.queue.popleft() 
+            if isinstance(message, events.Event):
+                self.handle_event(message)
+            elif isinstance(message, commands.Command):
+                self.results.append(self.handle_command(message))
+            elif isinstance(message, model.MessageList):
+                self.queue.extend(message.get_messages())
+            else:
+                raise Exception(f"{message} was not an Event or Command")
+        return self.results
+
+    def handle_event(self, event: events.Event):
+        for handler in self.event_handlers[type(event)]:
+            try:
+                logger.debug(f"handling event {event} with handler {handler.__name__}")
+                handler(event)
+                self.queue.extend(self.uow.collect_new_events())
+            except Exception:
+                logger.exception(f"Exception handling event {event}")
+                continue
+
+    def handle_command(self, command: commands.Command):
+        # with self.uow as uow:
+        #     uow.raman_db.sync(command)
+        #     logger.debug(f"handling command {command}")
+        try:
+            handler = self.command_handlers[type(command)]
+            handler(command)
+            self.queue.extend(self.uow.collect_new_events())
+        except Exception:
+            logger.exception(f"Exception handling command {command}")
+            raise
