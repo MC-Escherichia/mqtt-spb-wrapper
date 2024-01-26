@@ -3,7 +3,7 @@ from loguru import logger
 from collections import deque
 from icecream import ic 
 import itertools as itertools
-from biobank.domain import commands, events, model
+from unsbiobank.domain import commands, events, model
 from typing import Callable, Dict, List, Union, Type, TYPE_CHECKING
 import unit_of_work
 

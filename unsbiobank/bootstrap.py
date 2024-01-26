@@ -1,6 +1,6 @@
 import inspect
-from biobank.service_layer import handlers, unit_of_work, messagebus
-from biobank.domain import model, events
+from unsbiobank.service_layer import handlers, unit_of_work, messagebus
+from unsbiobank.domain import model, events
 from icecream import ic
 from loguru import logger
 import sys
