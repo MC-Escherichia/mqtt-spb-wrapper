@@ -16,19 +16,20 @@ class CurrentJob(Event):
 
 #TODO: integrate command and handlers to perform import job command and results
 @dataclass
-class ImportJob(Event):
+class ImportRequest(Event):
     command: str="Retrieve_Plate"
-    user: str
+    username: str
     status: str
     plates: List[str]
 
 @dataclass
-class ExportJob(Event):
+class ExportRequest(Event):
     pass
 
 @dataclass
-class PickJob(Event):
+class PickRequest(Event):
     pass
 
 
     
+#what API posts to us 

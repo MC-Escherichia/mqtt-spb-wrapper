@@ -4,6 +4,7 @@ from unsbiobank.domain import model, events
 from icecream import ic
 from loguru import logger
 import sys
+from mqtt_eventconsumer import HiveMQSubscribe
 
 def bootstrap(
     start_orm: bool = True,
@@ -15,6 +16,8 @@ def bootstrap(
     isinitschema: bool = False #used for running on adminschema
 ) -> messagebus.MessageBus:
     #logger.info(os.getenv("FLASK_ENV"))
+    clientsub = HiveMQSubscribe("tarpmpdapp03d", 1883, development=True)
+    clientsub.run()
     
     dependencies = {"uow": uow}
     injected_event_handlers = {

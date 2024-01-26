@@ -12,3 +12,6 @@ class Command(metaclass=abc.ABCMeta):
 class StoreResult(Command):
     pass
 
+#create classes like import command, export command, pick command as commands
+#command as an abstraction of the request/API
+#

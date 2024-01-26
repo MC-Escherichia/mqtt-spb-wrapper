@@ -1,6 +1,6 @@
 import sys
 
 #generate xml to return python json objects for mqtt to publish
-#holds class for api wrapper for biobank and does conversion to json for uns publishing
+#receives commmands converts to xml and sends to liconic api
 class BioBankAPI():
     pass
