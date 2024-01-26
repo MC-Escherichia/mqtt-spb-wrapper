@@ -8,14 +8,15 @@ import json
 import itertools as it 
 from mqtt_eventconsumer import HiveMQSubscribe
 import json
+from unsbiobank.bootstrap import bootstrap
 
 #app = Flask(__name__)
 
-def create_app(bus=None):#bootstrap=bootstrap, bus = None):
+def create_app(bootstrap=bootstrap, bus=None):#bootstrap=bootstrap, bus = None):
     app = Flask(__name__)
     #app.secret_key = "aaaaabbbbccccdddddeeeeefffff11111222233333"
-    Bootstrap(app)
-    if bus is None:
+    # Bootstrap(app)
+    if bus == None:
         app.bus = Bootstrap(app)
     else:
         app.bus = bus
@@ -36,7 +37,7 @@ def create_app(bus=None):#bootstrap=bootstrap, bus = None):
 
 #if flask app is being run, will run subscribe (threaded) and flaskapp (main thread) at same time
 if __name__ == "__main__":
-    clientsub = HiveMQSubscribe("tarpmpdapp03d", 1883, development=True)
-    clientsub.run()
+    # clientsub = HiveMQSubscribe("tarpmpdapp03d", 1883, development=True)
+    # clientsub.run()
     #app.run()
-    create_app(host='0.0.0.0').debug(True)
+    create_app()#.debug(True)
