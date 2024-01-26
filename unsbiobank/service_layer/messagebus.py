@@ -3,8 +3,8 @@ from loguru import logger
 from collections import deque
 from icecream import ic 
 import itertools as itertools
-from unsbiobank.domain import commands, events, model
 from typing import Callable, Dict, List, Union, Type, TYPE_CHECKING
+from unsbiobank.domain import commands, events, model
 import unit_of_work
 
 Message = Union[commands.Command, events.Event, model.BioBankQueue]
