@@ -13,8 +13,16 @@ class StoreResult(Command):
     pass
 
 @dataclass
-class UNSRequest(Command):
+class ImportCommand(Command):
     pass
+
+@dataclass
+class ExportCommand(Command):
+    pass
+
+@dataclass
+class PickCommand(Command):
+    pass 
 
 #create classes like import command, export command, pick command as commands
 #command as an abstraction of the request/API
