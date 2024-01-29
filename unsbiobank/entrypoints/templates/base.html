@@ -1,0 +1,172 @@
+{% extends "bootstrap/base.html" %}
+
+
+<!doctype html>
+<html lang="en">
+    <head>
+        {% block head %}
+        <!-- Required meta tags -->
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+        {% block styles %}
+            <!-- Bootstrap CSS -->
+            <style>x
+            .boxed {
+                border: solid black 1px;
+                width: 200px;
+                margin: 5px 0px 5px 0px;
+             }
+            .empty {
+                margin: 20px 0px 20px 0px;
+            }
+            body {
+                font-family: Arial, Helvetica, sans-serif;
+                height: 100%;
+                margin: 0;
+            }
+            .control-label{
+                width: 200px;
+                display: inline-block
+            }
+            .grid{
+                display: grid;
+                grid-template-columns: 200px 400px;
+                font-size: 12px;
+                padding-top: 5px;
+            }
+            .copylink{
+                color: blue;
+                text-decoration: underline;
+          
+          
+            }
+            .copylink:hover{
+                cursor: pointer;
+          
+            }
+            #progressModal {
+              /* display: none; Hidden by default */
+              position: fixed; /* Stay in place */
+              z-index: 1; /* Sit on top */
+              left: 40%;
+              bottom: 2%;
+              width: 20%; /* Full width */
+              height: 40px; /* Full height */
+              background-color: rgba(180, 197, 219);
+              border-radius: 6px;
+              text-align: center;
+              line-height: 40px;
+              transition: opacity 1s ease-in-out;
+              -webkit-transition: opacity 1s ease-in-out;
+              -moz-transition: opacity 1s ease-in-out;
+              -ms-transition: opacity 1s ease-in-out;
+              -o-transition: opacity 1s ease-in-out;
+            }
+            .key{
+                color:deeppink;
+                text-decoration: bold;
+                text-size-adjust: 14px;
+            }
+            .button {
+                border: none;
+                background-color: indigo;
+                padding: 15px 32px;
+                text-align: center;
+                text-decoration: none;
+                display: inline-block;
+                font-size: 14px;
+                margin: 1px 1px;
+                cursor: pointer;
+                margin-top: 2em;
+                color: white;
+            }
+              
+             .button1 {
+                 background-color:indigo;
+                 margin-top: 5em;
+                } 
+             .button2 {
+                  background-color: #008CBA;
+                  margin-top: 2em;
+                } 
+            .flex-item{
+                text-align: center;
+              }
+            .flex-item-c1{
+                width: 100%;
+                text-align: center;
+                height: 30px;
+                
+                flex-direction: column;
+                align-self: center;
+                
+            }
+            .flex-item-c2{
+                width: 24%;
+                text-align: left;
+                margin-bottom: 2%;
+                height: 25px;
+            }
+            
+            .flex-container {
+                padding: 0;
+                margin: 0;
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                row-gap: 10px;
+                flex-direction: row;
+                flex-wrap: wrap;
+                
+                 
+            }
+            .centered{
+                text-align: center;
+                align-items:center;
+
+            }
+            a.class1:link, a.class1:visited {
+                background-color: #70a9df;
+                color: white;
+                padding: 6px 12px;
+                text-align: center;
+                text-decoration: none;
+                font-size: 8pt;
+                display: inline-block;
+                border-bottom-left-radius: 4px;
+                border-bottom-right-radius: 4px;
+                }
+                a:hover, a:active {
+                    opacity: 50%;
+                    }
+
+            .header-widget .button3{
+                margin: 2px;
+
+            }
+            .help-block{
+                color: red;
+            }
+
+    
+
+</style>
+        <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@4.3.1/dist/css/bootstrap.min.css" integrity="sha384-ggOyR0iXCbMQv3Xipma34MD+dH/1fQ784/j6cY/iJTQUOhcWr7x9JvoRxT2MZw1T" crossorigin="anonymous">
+        {% endblock %}
+
+        {% endblock %}
+    </head>
+    <body>
+        
+        {% block content%}
+        
+        {% endblock %}
+        {% block scripts %}
+        
+            <!-- Optional JavaScript -->
+            {% endblock %}
+      <script src="https://code.jquery.com/jquery-3.3.1.slim.min.js" integrity="sha384-q8i/X+965DzO0rT7abK41JStQIAqVgRVzpbzo5smXKp4YfRvH+8abtTE1Pi6jizo" crossorigin="anonymous"></script>
+      <script src="https://cdn.jsdelivr.net/npm/popper.js@1.14.7/dist/umd/popper.min.js" integrity="sha384-UO2eT0CpHqdSJQ6hJty5KVphtPhzWj9WO1clHTMGa3JDZwrnQq4sF86dIHNDz0W1" crossorigin="anonymous"></script>
+      <script src="https://cdn.jsdelivr.net/npm/bootstrap@4.3.1/dist/js/bootstrap.min.js" integrity="sha384-JjSmVgyd0p3pXB1rRibZUAYoIIy6OrQ6VrjIEaFf/nJGzIxFDsf4x0xIM+B07jRM" crossorigin="anonymous"></script>
+    </body>
+</html>

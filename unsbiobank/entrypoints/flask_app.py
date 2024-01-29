@@ -3,7 +3,6 @@ from loguru import logger
 from flask import Flask, jsonify, redirect, request, render_template, url_for, send_from_directory
 from flask_bootstrap import Bootstrap
 import sys
-#from biobank.bootstrap import bootstrap
 import json
 import itertools as it 
 from mqtt_eventconsumer import HiveMQSubscribe
@@ -13,18 +12,17 @@ from unsbiobank.bootstrap import bootstrap
 #app = Flask(__name__)
 
 def create_app(bootstrap=bootstrap, bus=None):#bootstrap=bootstrap, bus = None):
-    app = Flask(__name__)
-    #app.secret_key = "aaaaabbbbccccdddddeeeeefffff11111222233333"
-    # Bootstrap(app)
+    app = Flask(__name__, instance_relative_config=True, template_folder="./templates")
+    Bootstrap(app)
     if bus == None:
-        app.bus = Bootstrap(app)
+        app.bus = bootstrap(app)
     else:
         app.bus = bus
 
 
     @app.route("/")
     def base():
-        return 'Hello World!'
+        return render_template("home.html")#'Hello World!'
 
 
     @app.route('/wadl', methods=['POST'])
