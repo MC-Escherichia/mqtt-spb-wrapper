@@ -23,12 +23,12 @@ class AbstractUnitOfWork(abc.ABC):
         if not self.committed:
             self.rollback()
 
-    def commit(self):
-        self.committed = True
-        self._commit()
+    # def commit(self):
+    #     self.committed = True
+    #     self._commit()
 
-    def expunge(self):
-         self._expunge()
+    # def expunge(self):
+    #      self._expunge()
 
     def enqueue(self, *messages):
         return self.transients.extend(messages)
@@ -37,22 +37,22 @@ class AbstractUnitOfWork(abc.ABC):
         while len(self.transients) > 0:
             yield self.transients.pop(0)
 
-    @abc.abstractmethod
-    def _commit(self):
-        raise NotImplementedError
+    # @abc.abstractmethod
+    # def _commit(self):
+    #     raise NotImplementedError
 
-    @abc.abstractmethod
-    def rollback(self):
-        raise NotImplementedError
+    # @abc.abstractmethod
+    # def rollback(self):
+    #     raise NotImplementedError
 
-    @abc.abstractmethod
-    def _expunge(self):
-         raise NotImplementedError
+    # @abc.abstractmethod
+    # def _expunge(self):
+    #      raise NotImplementedError
      
      
 class MQTTUnitOfWork(AbstractUnitOfWork):
-    def __init__(self):
+    def __init__(self, *args):
         super().__init__()
-        self.client = mqtt_eventpublisher.HiveMQPublish()
+        self.client = mqtt_eventpublisher.HiveMQPublish(*args)
         
         

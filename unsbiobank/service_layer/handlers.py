@@ -1,9 +1,8 @@
 from loguru import logger
 from dataclasses import asdict
-# from biobank.adapters import unit_of_work
-# from biobank.domain import commands, events, model
+from unsbiobank.service_layer import unit_of_work
+from unsbiobank.domain import commands, events, model
 import sys
-logger.info(sys.path)
 
 # def handle_currentjob():
 #   pass

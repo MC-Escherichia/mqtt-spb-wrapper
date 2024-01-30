@@ -12,6 +12,7 @@
 2. Save and run "direnv reload ." to add in the packages for using poetry and potentially docker containers (might need to also run direnv allow if not approved content)
 3. Run "poetry install" to install all added packages
 4. Test poetry with something like "poetry run pytest tests/unit/test_biobank.py" 
+5. Run flask_app on entrypoints by running 'poetry run python -- -m unsbiobank.entrypoints.flask_app
 
 ##Troubleshooting
 1. TBD
