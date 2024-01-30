@@ -23,7 +23,7 @@ def create_app(bootstrap=bootstrap, bus=None):#bootstrap=bootstrap, bus = None):
 
     @app.route("/")
     def base():
-        return render_template("home.html")#'Hello World!'
+        return {"hello world"}#render_template("home.html")#'Hello World!'
 
 
     @app.route('/wadl', methods=['POST'])
@@ -39,4 +39,4 @@ if __name__ == "__main__":
     # clientsub = HiveMQSubscribe("tarpmpdapp03d", 1883, development=True)
     # clientsub.run()
     #app.run()
-    create_app()#host='0.0.0.0').debug(True)
+    create_app().run(debug=True, host='0.0.0.0') 
