@@ -1,7 +1,7 @@
 from setuptools import setup
 
 setup(
-    name = "biobank-wrapper",
+    name = "unsbiobank",
     version="1.0"
     packages=["biobank"]
     )
