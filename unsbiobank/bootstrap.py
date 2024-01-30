@@ -18,7 +18,8 @@ def bootstrap(
     #logger.info(os.getenv("FLASK_ENV"))
     clientsub = HiveMQSubscribe("tarpmpdapp03d", 1883, development=True)
     clientsub.run()
-    
+    #with uow: 
+        
     dependencies = {"uow": uow}
     injected_event_handlers = {
         event_type: [inject_dependencies(handler, dependencies) for handler in handlers]
