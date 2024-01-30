@@ -11,12 +11,12 @@ pom.xml.asc
 .lein-plugins/
 .lein-failures
 .nrepl-port
-frittata.log
+unsbiobank.log
 *.dat
 *.log
 May the force be with you/orchard/clojuredocs/export.edn
 secrets.ini
-/spectre.egg-info/
+/unsbiobank.egg-info/
 /sys/*.keytab
 venv
 **/__pycache__/

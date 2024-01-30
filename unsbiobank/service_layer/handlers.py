@@ -1,9 +1,8 @@
 from loguru import logger
 from dataclasses import asdict
-from unsbiobank.adapters import unit_of_work
+from unsbiobank.service_layer import unit_of_work
 from unsbiobank.domain import commands, events, model
 import sys
-logger.info(sys.path)
 
 #-----------Event Handlers--------------#
 def handle_import_request(evt: events.ImportRequest):

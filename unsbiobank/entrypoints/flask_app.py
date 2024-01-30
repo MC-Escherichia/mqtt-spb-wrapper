@@ -5,7 +5,7 @@ from flask_bootstrap import Bootstrap
 import sys
 import json
 import itertools as it 
-from mqtt_eventconsumer import HiveMQSubscribe
+from unsbiobank.entrypoints.mqtt_eventconsumer import HiveMQSubscribe
 import json
 from unsbiobank.bootstrap import bootstrap
 
@@ -13,6 +13,7 @@ from unsbiobank.bootstrap import bootstrap
 
 def create_app(bootstrap=bootstrap, bus=None):#bootstrap=bootstrap, bus = None):
     app = Flask(__name__, instance_relative_config=True, template_folder="./templates")
+    app.secret_key = "aaaaabbbbccccdddddeeeeefffff11111222233333"
     Bootstrap(app)
     if bus == None:
         app.bus = bootstrap(app)
@@ -38,4 +39,4 @@ if __name__ == "__main__":
     # clientsub = HiveMQSubscribe("tarpmpdapp03d", 1883, development=True)
     # clientsub.run()
     #app.run()
-    create_app()#.debug(True)
+    create_app()#host='0.0.0.0').debug(True)

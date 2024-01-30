@@ -4,11 +4,11 @@ from unsbiobank.domain import model, events
 from icecream import ic
 from loguru import logger
 import sys
-from mqtt_eventconsumer import HiveMQSubscribe
+from unsbiobank.entrypoints.mqtt_eventconsumer import HiveMQSubscribe
 
 def bootstrap(
     start_orm: bool = True,
-    uow: unit_of_work.AbstractUnitOfWork = unit_of_work.MQTTUnitOfWork(),
+    uow: unit_of_work.AbstractUnitOfWork = unit_of_work.MQTTUnitOfWork("tarpmpdapp03d", 1883),
     #conf=config.create_config("config.json"),
     import_lims = None, 
     event_handlers=handlers.EVENT_HANDLERS,
@@ -35,6 +35,7 @@ def bootstrap(
         command_handlers=injected_command_handlers,
     )
     
+    logger.info("starting bus")
     return bus
 
 def inject_dependencies(handler, dependencies):
