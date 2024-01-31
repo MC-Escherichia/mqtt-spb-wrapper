@@ -8,4 +8,3 @@ import xml.etree.ElementTree as ET
 # def test_mqtt_connection(mqtt_subscriber, mqtt_publisher):
 #     clientsub = mqtt_subscriber()
 #     assert False
-

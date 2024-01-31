@@ -14,7 +14,7 @@ class StoreResult(Command):
 
 @dataclass
 class ImportCommand(Command):
-    pass
+    command: str
 
 @dataclass
 class ExportCommand(Command):
@@ -25,5 +25,5 @@ class PickCommand(Command):
     pass 
 
 #create classes like import command, export command, pick command as commands
-#command as an abstraction of the request/API
+#command as an abstraction of the request/API from UNS
 #

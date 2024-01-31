@@ -4,7 +4,7 @@ import abc
 from loguru import logger
 from icecream import ic
 import itertools as it
-from unsbiobank.adapters import mqtt_eventpublisher
+#from unsbiobank.adapters import mqtt_eventpublisher
 
 
 #are we assuming many commands will be entered during the duration 
@@ -27,8 +27,6 @@ class AbstractUnitOfWork(abc.ABC):
     #     self.committed = True
     #     self._commit()
 
-    # def expunge(self):
-    #      self._expunge()
 
     def enqueue(self, *messages):
         return self.transients.extend(messages)
@@ -40,19 +38,11 @@ class AbstractUnitOfWork(abc.ABC):
     # @abc.abstractmethod
     # def _commit(self):
     #     raise NotImplementedError
-
-    # @abc.abstractmethod
-    # def rollback(self):
-    #     raise NotImplementedError
-
-    # @abc.abstractmethod
-    # def _expunge(self):
-    #      raise NotImplementedError
      
      
-class MQTTUnitOfWork(AbstractUnitOfWork):
-    def __init__(self, *args):
-        super().__init__()
-        self.client = mqtt_eventpublisher.HiveMQPublish(*args)
+# class MQTTUnitOfWork(AbstractUnitOfWork):
+#     def __init__(self, *args):
+#         super().__init__()
+#         self.client = mqtt_eventpublisher.HiveMQPublish(*args)
         
         

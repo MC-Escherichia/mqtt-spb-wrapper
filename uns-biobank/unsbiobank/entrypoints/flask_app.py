@@ -5,7 +5,6 @@ from flask_bootstrap import Bootstrap
 import sys
 import json
 import itertools as it 
-from unsbiobank.entrypoints.mqtt_eventconsumer import HiveMQSubscribe
 import json
 from unsbiobank.bootstrap import bootstrap
 
@@ -23,14 +22,14 @@ def create_app(bootstrap=bootstrap, bus=None):#bootstrap=bootstrap, bus = None):
 
     @app.route("/")
     def base():
-        return {"hello world"}#render_template("home.html")#'Hello World!'
+        return "hello world"#render_template("home.html")#'Hello World!'
 
 
+    #takes in APIs from Liconic and moves to handlers for processing
     @app.route('/wadl', methods=['POST'])
     def wadl():
         xml_data = request.get_data()
         return
-        #return json_data
     
     return app
 
@@ -38,5 +37,4 @@ def create_app(bootstrap=bootstrap, bus=None):#bootstrap=bootstrap, bus = None):
 if __name__ == "__main__":
     # clientsub = HiveMQSubscribe("tarpmpdapp03d", 1883, development=True)
     # clientsub.run()
-    #app.run()
     create_app().run(debug=True, host='0.0.0.0') 

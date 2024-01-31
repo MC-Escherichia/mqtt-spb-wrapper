@@ -5,29 +5,32 @@ from icecream import ic
 from loguru import logger
 import sys
 from unsbiobank.entrypoints.mqtt_eventconsumer import HiveMQSubscribe
+from unsbiobank.adapters import mqtt_eventpublisher
 
 def bootstrap(
     start_orm: bool = True,
-    uow: unit_of_work.AbstractUnitOfWork = unit_of_work.MQTTUnitOfWork("tarpmpdapp03d", 1883),
+    uow: unit_of_work.AbstractUnitOfWork = mqtt_eventpublisher.HiveMQPublish("tarpmpdapp03d", 1883),
     #conf=config.create_config("config.json"),
     import_lims = None, 
     event_handlers=handlers.EVENT_HANDLERS,
     command_handlers=handlers.COMMAND_HANDLERS,
     isinitschema: bool = False #used for running on adminschema
 ) -> messagebus.MessageBus:
-    #logger.info(os.getenv("FLASK_ENV"))
-    clientsub = HiveMQSubscribe("tarpmpdapp03d", 1883, development=True)
-    clientsub.run()
-    #with uow: 
-        
+    
+    with uow:
+        #uow.publish_entry("biobank/dev/test", 'Hello World')
+        uow.publish_test_json()
+        uow.clear_entry("biobank/dev/test")
     dependencies = {"uow": uow}
+
     injected_event_handlers = {
-        event_type: [inject_dependencies(handler, dependencies) for handler in handlers]
-        for event_type, handlers in event_handlers.items()
+        event_type: [
+            inject_dependencies(handler, dependencies) for handler in handlers]
+        for event_type, handlers in handlers.EVENT_HANDLERS.items()
     }
     injected_command_handlers = {
         command_type: inject_dependencies(handler, dependencies)
-        for command_type, handler in command_handlers.items()
+        for command_type, handler in handlers.COMMAND_HANDLERS.items()
     }
 
     bus = messagebus.MessageBus(
@@ -35,6 +38,9 @@ def bootstrap(
         event_handlers=injected_event_handlers,
         command_handlers=injected_command_handlers,
     )
+    #topic subscribed to changes to ".../prod is development is False"
+    clientsub = HiveMQSubscribe("tarpmpdapp03d", 1883, development=True, bus=bus)
+    #clientsub.run()
     
     logger.info("starting bus")
     return bus

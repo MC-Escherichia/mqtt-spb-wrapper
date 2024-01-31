@@ -26,7 +26,7 @@
         };
       in {
         packages = {
-          uns-biobank = mkPoetryApplication ({ projectDir = self; } // envVars);
+          uns-biobank = mkPoetryApplication ({ projectDir = ./uns-biobank; } // envVars);
           container = let uns-biobank = self.packages.x86_64-linux.uns-biobank;
           in pkgs.dockerTools.buildImage {
             name = "uns-biobank";

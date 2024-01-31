@@ -1,5 +1,6 @@
 import paho.mqtt.client as mqtt
 from loguru import logger
+from unsbiobank.service_layer import unit_of_work
 
 #using hivemqttclient as a inhertited class for the pub and sub classes
 # class HiveMQTTClient():
@@ -18,8 +19,9 @@ from loguru import logger
 #         logger.info("Received message: %s", msg.payload.decode())
 
 #Publishing to MQTT HiveMQ using the REDIS style connector 
-class HiveMQPublish():
+class HiveMQPublish(unit_of_work.AbstractUnitOfWork):
     def __init__(self, broker_address, port):
+        super().__init__()
         self.client = mqtt.Client()
         self.client.on_connect = self.on_connect
         logger.info("connecting now:")
@@ -59,6 +61,32 @@ class HiveMQPublish():
         logger.info("Message success with result: " + str(result))
         #self.client.loop_stop()
 
+    def publish_test_json(self):
+        json_struct = '''{
+    "STXRequest": {
+        "Command": {
+            "ID": "00093457A",
+            "Cmd": "StorePlate",
+            "User": "ADMIN",
+            "Partition": "A",
+            "Transferstation": "1"
+        },
+        "Plates": {
+            "PltBCR": "00900935",
+            "PltMat": "Serum",
+            "PltTPos": {
+                "PX": "1",
+                "PY": "1",
+                "PYA": "A",
+                "PTV": "0"
+            },
+            "PltType": "0"
+        }
+    }
+}'''
+        self.publish_entry('biobank/dev/test', json_struct)
+        
+        
 #using without a class based architecture
 # client = mqtt.Client()
 # client.on_connect = on_connect

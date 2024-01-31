@@ -1,0 +1,103 @@
+# pylint: disable=redefined-outer-name
+import shutil
+import time
+from pathlib import Path
+from dataclasses import dataclass, field
+from typing import Any
+from loguru import logger
+import pytest
+from unsbiobank.service_layer import handlers, unit_of_work
+from unittest.mock import MagicMock
+from unsbiobank.domain import events, commands
+from icecream import ic
+import time
+import os
+import traceback
+import pytest
+from unittest.mock import MagicMock
+from unsbiobank.bootstrap import bootstrap
+from unsbiobank.entrypoints.flask_app import create_app
+
+@pytest.fixture
+def import_job_localfile():
+    return "tests/fixtures/Import.xml"
+
+class FakeUnitOfWork(unit_of_work.AbstractUnitOfWork):
+    def __init__(self):
+        super().__init__()
+        
+        self.committed = False
+
+    def _commit(self):
+        self.committed = True
+
+    def rollback(self):
+        self.committed = False
+
+    def _expunge(self):
+        pass
+
+@pytest.fixture
+def bootstrap_test(conf):
+    def function(evt_handlers, cmd_handlers):
+        def inner(*args, **kwargs):
+            logger.warning("Bootstrap test if overriding all args and kwargs")
+            return  bootstrap(
+                False, FakeUnitOfWork(), False, evt_handlers, cmd_handlers
+            )
+        return inner
+    return function
+
+@pytest.fixture
+def flask_client(bootstrap_test, mocker):
+    event_stub = mocker.stub(name="Event Handler")
+    cmd_stub = mocker.stub(name="Command Handler")
+
+    def event_handler(event, uow):
+        logger.debug(event)
+        return event_stub(event)
+
+    def cmd_handler(cmd, uow):
+        logger.debug(cmd)
+        return cmd_stub(cmd)
+
+    def create_client(evt_type=None, cmd_type=None):
+        evt_handlers = {**handlers.EVENT_HANDLERS, **{evt_type: [event_handler]}}
+        cmd_handlers = {**handlers.COMMAND_HANDLERS, **{cmd_type: cmd_handler}}
+        app = create_app(bootstrap_test(evt_handlers, cmd_handlers))
+        with app.test_client() as client:
+            return client, app.bus, event_stub, cmd_stub
+
+    return create_client
+
+@pytest.fixture
+def mqtt_client(mocker):
+    # Create mock MQTT client
+    client = MagicMock()
+
+    # Define on_connect callback function
+    def on_connect(client, userdata, flags, rc):
+        pass
+
+    # Define on_message callback function
+    def on_message(client, userdata, message):
+        pass
+    
+    def handle_message(self, msg):
+        logger.info(f"Handling message: {msg}")
+        if 'import' in msg.lower() or 'storeplate' in msg.lower():
+            ic("here")
+            self.bus.handle(commands.ImportCommand(msg))
+        elif 'export' in msg:
+            self.bus.handle(commands.ExportCommand(msg))
+        elif 'pick' in msg:
+            self.bus.handle(commands.PickCommand(msg))
+        else:
+            logger.info("no command found, skipping handling msg - ")
+
+    # Set on_connect and on_message callback functions
+    client.on_connect = mocker.Mock(side_effect=on_connect)
+    client.on_message = mocker.Mock(side_effect=on_message)
+
+    # Return mock MQTT client
+    return client

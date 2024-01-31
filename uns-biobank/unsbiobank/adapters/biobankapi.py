@@ -8,7 +8,7 @@ import xml.etree.ElementTree as ET
 
 #generate xml from python json objects in mqtt sub
 #receives UNS commmand requests and converts to xml and POSTS to liconic api
-class BioBankAPI():
+class ToBioBankAPI():
     json_data: str 
     xml_data: str
     #takes json structure made from mqtt's cmd request
@@ -35,5 +35,5 @@ class BioBankAPI():
     
     
 # json_string = '{"name": "Jason", "age": 26}'
-# my_class = BioBankAPI(json_string)
+# my_class = ToBioBankAPI(json_string)
 # logger.info(my_class.get_xml_data())

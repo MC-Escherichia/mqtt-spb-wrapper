@@ -17,10 +17,7 @@ class CurrentJob(Event):
 #TODO: integrate command and handlers to perform import job command and results
 @dataclass
 class ImportRequest(Event):
-    request: str #= 'Request Plate' 
-    username: str
-    status: str
-    plates: List[str]
+    request: str 
 
 @dataclass
 class ExportRequest(Event):
