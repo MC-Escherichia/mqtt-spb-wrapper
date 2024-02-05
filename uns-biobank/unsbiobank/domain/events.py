@@ -14,10 +14,24 @@ class JobResult(Event):
 class CurrentJob(Event):
     pass
 
+#need this for case on jobs being in limbo 
+@dataclass
+class ExpiredJob(Event):
+    pass
+
 #TODO: integrate command and handlers to perform import job command and results
+#takes mqtt-uns request, processes a import command
 @dataclass
 class ImportRequest(Event):
-    request: str 
+    transferstation: str
+    purpose: str 
+    plates: str
+    
+    def from_json(self):
+        pass
+    
+    def to_command(self):
+        pass
 
 @dataclass
 class ExportRequest(Event):
@@ -27,6 +41,17 @@ class ExportRequest(Event):
 class PickRequest(Event):
     pass
 
+
+@dataclass
+class ImportResponse(Event):
+    id: str
+    transferstation: str
+    
+    def fromxml(self):
+        pass
+    
+    def tojson(self):
+        pass
 
     
 #what API posts to us 

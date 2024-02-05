@@ -4,16 +4,18 @@ import abc
 from loguru import logger
 from icecream import ic
 import itertools as it
-#from unsbiobank.adapters import mqtt_eventpublisher
+from unsbiobank.adapters import biobankapi
 
 
 #are we assuming many commands will be entered during the duration 
 #in which one is being executed?
 #uow will be useful if we have a queue of commands coming in to publish to an endpoint right?
 class AbstractUnitOfWork(abc.ABC):
+    
     def __init__(self):
         self.transients = []
-
+        self.biobank = biobankapi.LiconicBioBankAPI()
+        
     def __enter__(self) -> AbstractUnitOfWork:
         self.committed = False
         return self

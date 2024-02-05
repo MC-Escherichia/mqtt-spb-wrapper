@@ -2,13 +2,13 @@ import threading
 from loguru import logger
 from flask import Flask, jsonify, redirect, request, render_template, url_for, send_from_directory
 from flask_bootstrap import Bootstrap
+import requests
 import sys
 import json
 import itertools as it 
 import json
 from unsbiobank.bootstrap import bootstrap
-
-#app = Flask(__name__)
+#use Flask endpoint mainly as event listener for now
 
 def create_app(bootstrap=bootstrap, bus=None):#bootstrap=bootstrap, bus = None):
     app = Flask(__name__, instance_relative_config=True, template_folder="./templates")
@@ -25,10 +25,9 @@ def create_app(bootstrap=bootstrap, bus=None):#bootstrap=bootstrap, bus = None):
         return "hello world"#render_template("home.html")#'Hello World!'
 
 
-    #takes in APIs from Liconic and moves to handlers for processing
+    #Posts and receives data to/from Liconic and moves to handlers for processing
     @app.route('/wadl', methods=['POST'])
     def wadl():
-        xml_data = request.get_data()
         return
     
     return app

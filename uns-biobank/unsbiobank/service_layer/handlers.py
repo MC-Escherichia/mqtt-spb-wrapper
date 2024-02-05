@@ -4,6 +4,7 @@ from unsbiobank.service_layer import unit_of_work
 from unsbiobank.domain import commands, events, model
 from unsbiobank.adapters import biobankapi
 import sys
+import requests
 
 #-----------Event Handlers--------------#
 def handle_import_request(evt: events.ImportRequest, uow: unit_of_work.AbstractUnitOfWork):
@@ -21,12 +22,16 @@ def handle_store_result(cmd: commands.StoreResult, uow: unit_of_work.AbstractUni
     return
 
 def handle_import_cmd(cmd: commands.ImportCommand, uow: unit_of_work.AbstractUnitOfWork):
-    
-    result = biobankapi.ToBioBankAPI(cmd.command)
+
     with uow:
-        logger.info(str(result.get_xml_data()))
+        uow.biobank.importing(cmd)
         
-    return
+    xml_data = request.get_data()
+    #need to process request data to xml from a post request from this application
+    url = f'TTLSWNPR149153:8080/Scheduler/webresources/xml/{xml_data["command"]}' #TODO:
+    headers = {'Content-type': 'application/xml; charset=UTF-8'}
+    response = requests.post(url, data=xml_data, headers=headers)
+    return response
 
 def handle_export_cmd(cmd: commands.ExportCommand, uow: unit_of_work.AbstractUnitOfWork):
     return

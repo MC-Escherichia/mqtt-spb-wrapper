@@ -2,6 +2,7 @@ import abc
 from dataclasses import dataclass, asdict
 from typing import List
 import sys
+from unsbiobank.domain.udt import Plate, Tube
 
 class Command(metaclass=abc.ABCMeta):
     pass
@@ -14,7 +15,16 @@ class StoreResult(Command):
 
 @dataclass
 class ImportCommand(Command):
-    command: str
+    cmdid: str
+    userid: str
+    partition: str
+    plates: List[Plate]
+    
+    def toxml(self): #convert tube positions to px pya among other things in xml file
+        #picks out platetype from plates
+        #throws error if plate is empty
+        
+        pass
 
 @dataclass
 class ExportCommand(Command):
@@ -24,6 +34,5 @@ class ExportCommand(Command):
 class PickCommand(Command):
     pass 
 
-#create classes like import command, export command, pick command as commands
 #command as an abstraction of the request/API from UNS
 #

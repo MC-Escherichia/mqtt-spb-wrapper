@@ -37,7 +37,9 @@ class HiveMQSubscribe(threading.Thread):
         
     def handle_message(self, msg):
         logger.info(f"Handling message: {msg}")
-        if 'import' in msg.lower() or 'storeplate' in msg.lower():
+        
+        msgcompact = ''.join(msg.split()).lower()
+        if 'import' in msgcompact or 'storeplate' in msgcompact:
             self.bus.handle(commands.ImportCommand(msg))
         elif 'export' in msg:
             self.bus.handle(commands.ExportCommand(msg))

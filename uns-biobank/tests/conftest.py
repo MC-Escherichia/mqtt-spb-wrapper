@@ -17,6 +17,7 @@ import pytest
 from unittest.mock import MagicMock
 from unsbiobank.bootstrap import bootstrap
 from unsbiobank.entrypoints.flask_app import create_app
+import requests
 
 @pytest.fixture
 def import_job_localfile():

@@ -4,6 +4,8 @@ from loguru import logger
 from . import commands, events
 import sys
 
+#TODO: request to command for domain to start
+
 #make below abstract
 class JobQueue(metaclass=ABCMeta):
     
@@ -38,8 +40,4 @@ class BioBankQueue(JobQueue):
 #could publish how much is in the queue, jobs in the queue (next 3 or so) and especially the ordering of these commands
 
 #types of jobs as models
-import_job = namedtuple("store_plate", "")
-pick_job = namedtuple("pick_tube", "")
-export_job = namedtuple("retrieve_plate", "")
-#Import = namedtuple("import", "")
 

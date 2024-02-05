@@ -5,31 +5,27 @@ from loguru import logger
 from icecream import ic
 import json
 import xml.etree.ElementTree as ET
+from unsbiobank.domain.util import json_to_xml
 
 #generate xml from python json objects in mqtt sub
 #receives UNS commmand requests and converts to xml and POSTS to liconic api
-class ToBioBankAPI():
-    json_data: str 
-    xml_data: str
+class LiconicBioBankAPI():
+    
     #takes json structure made from mqtt's cmd request
-    def __init__(self, json_data):
-        json_dict = json.loads(json_data)
-        xml_element = ET.Element('json_data')
-        for key, val in json_dict.items():
-            child = ET.SubElement(xml_element, key)
-            child.text = str(val)
-        self.xml_data = ET.tostring(xml_element, encoding = 'unicode', method='xml')
-        #pass
-    
-    def get_xml_data(self):
-        return self.xml_data
-    
-    def send_xml_command(self):
-        #call handler to force flask app POST to liconic api
+    def __init__(self, url):
+        self.url = url
+        
+        
+    def importing(self, cmd):
+        #use util definition to convert to xml
+        json_to_xml(cmd)
+        #returns a response from the reqeuest as import sends the request to the url
         pass
     
-    def await_response(self):
-        #in case we want to receive or handle liconic api cmd response in here
+    def export(self, cmd):
+        pass
+    
+    def pick(self, cmd):
         pass
     
     
