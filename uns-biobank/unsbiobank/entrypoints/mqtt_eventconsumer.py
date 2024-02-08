@@ -40,11 +40,11 @@ class HiveMQSubscribe(threading.Thread):
         
         msgcompact = ''.join(msg.split()).lower()
         if 'import' in msgcompact or 'storeplate' in msgcompact:
-            self.bus.handle(commands.ImportCommand(msg))
+            self.bus.handle(events.ImportRequest(None, None, []).from_json(msg))
         elif 'export' in msg:
-            self.bus.handle(commands.ExportCommand(msg))
+            self.bus.handle(events.ExportRequest(msg))
         elif 'pick' in msg:
-            self.bus.handle(commands.PickCommand(msg))
+            self.bus.handle(events.PickRequest(msg))
         else:
             logger.info("no command found, skipping handling msg - ")
         pass

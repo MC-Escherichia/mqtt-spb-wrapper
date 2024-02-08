@@ -4,10 +4,14 @@ from unsbiobank.service_layer import unit_of_work
 from unsbiobank.domain import commands, events, model
 from unsbiobank.adapters import biobankapi
 import sys
-import requests
+#import requests
 
 #-----------Event Handlers--------------#
 def handle_import_request(evt: events.ImportRequest, uow: unit_of_work.AbstractUnitOfWork):
+    
+    with uow:
+        #TODO: figure out what to do with current import event before sending data to import command
+        uow.enqueue(commands.ImportCommand('StorePlate', 'ADMIN', '0', []))
     return
 
 def handle_export_request(evt: events.ImportRequest, uow: unit_of_work.AbstractUnitOfWork):
@@ -18,19 +22,22 @@ def handle_pick_request(evt: events.ImportRequest, uow: unit_of_work.AbstractUni
 
 
 #-----------Command Handlers--------------#
-def handle_store_result(cmd: commands.StoreResult, uow: unit_of_work.AbstractUnitOfWork):
+def handle_store_response(cmd: commands.StoreResponse, uow: unit_of_work.AbstractUnitOfWork):
     return
 
 def handle_import_cmd(cmd: commands.ImportCommand, uow: unit_of_work.AbstractUnitOfWork):
 
     with uow:
-        uow.biobank.importing(cmd)
+        uow.publish_entry("test", "")
+        logger.info(cmd)
+        response=uow.biobank.importing(cmd)
         
-    xml_data = request.get_data()
-    #need to process request data to xml from a post request from this application
-    url = f'TTLSWNPR149153:8080/Scheduler/webresources/xml/{xml_data["command"]}' #TODO:
-    headers = {'Content-type': 'application/xml; charset=UTF-8'}
-    response = requests.post(url, data=xml_data, headers=headers)
+        #xml_data = cmd.toxml()
+        #need to process request data to xml from a post request from this application
+        # url = f'TTLSWNPR149153:8080/Scheduler/webresources/xml/{cmd.cmdid}' 
+        # headers = {'Content-type': 'application/xml; charset=UTF-8'}
+        # response = requests.post(url, data=xml_data, headers=headers)
+        
     return response
 
 def handle_export_cmd(cmd: commands.ExportCommand, uow: unit_of_work.AbstractUnitOfWork):
@@ -48,7 +55,7 @@ EVENT_HANDLERS = {
     #events.FinishedJob: [handle_finishedjob],
 }
 COMMAND_HANDLERS = {
-    commands.StoreResult: handle_store_result,
+    commands.StoreResponse: handle_store_response,
     commands.ImportCommand: handle_import_cmd,
     commands.ExportCommand: handle_export_cmd,
     commands.PickCommand: handle_pick_cmd,

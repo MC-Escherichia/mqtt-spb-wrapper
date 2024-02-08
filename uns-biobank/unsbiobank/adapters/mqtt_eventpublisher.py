@@ -26,9 +26,12 @@ class HiveMQPublish(unit_of_work.AbstractUnitOfWork):
         self.client.on_connect = self.on_connect
         logger.info("connecting now:")
         self.client.connect(broker_address, port,  60)
+        #assign landing topic here:
+        self.topic = "biobank/dev/"
     
     def __enter__(self):
         self.start()
+        return super().__enter__()
     
     def __exit__(self, *args):
         self.client.loop_stop()
@@ -50,14 +53,16 @@ class HiveMQPublish(unit_of_work.AbstractUnitOfWork):
         
     def publish_entry(self, topic, msg):
         #self.start()
-        print(f"publishing to topic {topic}: {msg}")
-        self.client.publish(topic, msg, retain=True)
+        newtopic = self.topic + topic
+        print(f"publishing to topic {newtopic}: {msg}")
+        self.client.publish(newtopic, msg, retain=True)
         #self.client.loop_stop()
         
     def clear_entry(self, topic):
-        print(f"removing entry from topic {topic}")
+        newtopic = self.topic + topic
+        print(f"removing entry from topic {newtopic}")
         #self.start()
-        (result, _) = self.client.publish(topic, "", retain=True)
+        (result, _) = self.client.publish(newtopic, "", retain=True)
         logger.info("Message success with result: " + str(result))
         #self.client.loop_stop()
 
@@ -84,7 +89,7 @@ class HiveMQPublish(unit_of_work.AbstractUnitOfWork):
         }
     }
 }'''
-        self.publish_entry('biobank/dev/test', json_struct)
+        self.publish_entry('test', json_struct)
         
         
 #using without a class based architecture

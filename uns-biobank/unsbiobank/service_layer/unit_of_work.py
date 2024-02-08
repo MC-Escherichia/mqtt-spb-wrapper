@@ -11,10 +11,12 @@ from unsbiobank.adapters import biobankapi
 #in which one is being executed?
 #uow will be useful if we have a queue of commands coming in to publish to an endpoint right?
 class AbstractUnitOfWork(abc.ABC):
-    
+    #biobank: biobankapi.LiconicBioBankAPI
+    #mqttpub: mqtt_eventpublisher.HiveMQPublish
     def __init__(self):
-        self.transients = []
         self.biobank = biobankapi.LiconicBioBankAPI()
+        self.transients = []
+        
         
     def __enter__(self) -> AbstractUnitOfWork:
         self.committed = False

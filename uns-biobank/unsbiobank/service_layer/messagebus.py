@@ -31,8 +31,8 @@ class MessageBus:
                 self.handle_event(message)
             elif isinstance(message, commands.Command):
                 self.results.append(self.handle_command(message))
-            elif isinstance(message, model.MessageList):
-                self.queue.extend(message.get_messages())
+            elif isinstance(message, model.JobQueue): #if response hasnt been sent yet from liconic, push any commands to model.Jobqueue?
+                self.queue.extend(message.get_job())
             else:
                 raise Exception(f"{message} was not an Event or Command")
         return self.results

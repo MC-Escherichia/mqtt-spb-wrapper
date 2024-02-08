@@ -20,15 +20,16 @@ class JobQueue(metaclass=ABCMeta):
 class BioBankQueue(JobQueue):
     def __init__(self):
         super().__init__()
-        self.queue = []
+        self.request = ''
         
     def get_job(self):
-        return self.queue.pop(0)
-    
-    def add_job(self):
-        self.queue.push()
-    
         
+        
+        return 
+
+#to handle future commands that are in queue to be sent to Liconic API
+def dispatch_request():
+    return
         
 #have a priority queue logic in future for order of jobs
 

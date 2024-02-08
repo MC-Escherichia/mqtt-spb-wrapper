@@ -5,6 +5,18 @@ from icecream import ic
 import json
 import xml.etree.ElementTree as ET
 
+def compare_non_underscore(cls):
+
+    def compare_without_underscore(this, that):
+        this_keys = sorted([k for k in this.__dict__.keys() if k.find("_") != 0])
+        that_keys = sorted([k for k in that.__dict__.keys() if k.find("_") != 0])
+        return this_keys == that_keys and all(map(lambda k: this.__dict__[k] == that.__dict__[k], this_keys)) 
+
+    cls.__eq__ = compare_without_underscore
+
+    return cls
+
+#directly converts a json struct and returns xml
 def json_to_xml(json_data):
     json_dict = json.loads(json_data)
     xml_element = ET.Element('json_data')
@@ -13,3 +25,7 @@ def json_to_xml(json_data):
         child.text = str(val)
     xml_data = ET.tostring(xml_element, encoding = 'unicode', method='xml')
     return xml_data
+
+def xml_to_json(xml_data):
+    #TODO
+    pass

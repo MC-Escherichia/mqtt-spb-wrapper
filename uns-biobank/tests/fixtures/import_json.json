@@ -1,0 +1,46 @@
+{
+	"STXRequest": {
+		"Command": {
+			"ID": "2552",
+			"Cmd": "Import",
+			"User": "ram.raman",
+			"Status": "Done"
+		},
+		"Plates": {
+			"Plate": {
+				"PlateBarcode": "318221",
+				"PlatePartition": "DEV-0.5mL Matrix",
+				"PlateType": "Matrix 0.5ml",
+				"Tubes": {
+					"Tube": [
+						{
+							"PX": "9",
+							"PY": "D",
+							"Barcode": "0337804141"
+						},
+						{
+							"PX": "10",
+							"PY": "B",
+							"Barcode": "0337807594"
+						},
+						{
+							"PX": "11",
+							"PY": "F",
+							"Barcode": "0337810240"
+						},
+						{
+							"PX": "12",
+							"PY": "B",
+							"Barcode": "0337804163"
+						},
+						{
+							"PX": "12",
+							"PY": "D",
+							"Barcode": "0180259226"
+						}
+					]
+				}
+			}
+		}
+	}
+}

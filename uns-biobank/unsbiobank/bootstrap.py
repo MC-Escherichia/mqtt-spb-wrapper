@@ -14,13 +14,15 @@ def bootstrap(
     import_lims = None, 
     event_handlers=handlers.EVENT_HANDLERS,
     command_handlers=handlers.COMMAND_HANDLERS,
+    ispytest=False, #if dev pushes test requests
     isinitschema: bool = False #used for running on adminschema
 ) -> messagebus.MessageBus:
     
     with uow:
         #uow.publish_entry("biobank/dev/test", 'Hello World')
-        uow.publish_test_json()
-        uow.clear_entry("biobank/dev/test")
+        if not ispytest:
+            uow.publish_test_json()
+            uow.clear_entry("test")
     dependencies = {"uow": uow}
 
     injected_event_handlers = {

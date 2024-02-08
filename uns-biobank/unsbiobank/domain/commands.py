@@ -10,17 +10,19 @@ class Command(metaclass=abc.ABCMeta):
 #writing events and commands having an event class (internal) and an external event class which specifies the topic (would be a class property) to publish to
 
 @dataclass
-class StoreResult(Command):
+class StoreResponse(Command):
     pass
 
 @dataclass
 class ImportCommand(Command):
     cmdid: str
     userid: str
-    partition: str
-    plates: List[Plate]
+    partition: str #so far we only know one partition per system
+    plates: List[Plate] #plates will also have tube data within each one..
     
+    #puts together formatted xml file using the class fields
     def toxml(self): #convert tube positions to px pya among other things in xml file
+        #substitute for util''s to xml function?
         #picks out platetype from plates
         #throws error if plate is empty
         

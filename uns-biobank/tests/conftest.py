@@ -17,16 +17,43 @@ import pytest
 from unittest.mock import MagicMock
 from unsbiobank.bootstrap import bootstrap
 from unsbiobank.entrypoints.flask_app import create_app
-import requests
+from unsbiobank.adapters import biobankapi
+from unsbiobank.domain import commands
 
 @pytest.fixture
-def import_job_localfile():
+def import_job_xml():
     return "tests/fixtures/Import.xml"
+
+@pytest.fixture
+def import_job_json():
+    return "tests/fixtures/import_json.json"
+
+# class FakeSession():
+
+#     def close(self):
+#         pass
+
+class FakeBiobank(biobankapi.LiconicBioBankAPI, MagicMock):
+    
+    def __init__(self):
+        super().__init__()
+        # mocked_methods = {f"{method}.return_value": [] for method in biobankapi.LiconicBioBankAPI.__abstractmethods__}
+        # self.configure_mock(**mocked_methods)
+        
+    def importing(self, cmd: commands.ImportCommand): #simulate POST to liconic api
+        if cmd.partition == 'A':
+            return True
+        return False
+    
+    
+@pytest.fixture
+def fake_biobank(mocker):
+    return FakeBiobank()
 
 class FakeUnitOfWork(unit_of_work.AbstractUnitOfWork):
     def __init__(self):
         super().__init__()
-        
+        self.biobank = FakeBiobank()
         self.committed = False
 
     def _commit(self):
@@ -39,12 +66,17 @@ class FakeUnitOfWork(unit_of_work.AbstractUnitOfWork):
         pass
 
 @pytest.fixture
-def bootstrap_test(conf):
+def fake_uow(mocker):
+    f = FakeUnitOfWork()
+    return f
+
+@pytest.fixture
+def bootstrap_test():
     def function(evt_handlers, cmd_handlers):
         def inner(*args, **kwargs):
             logger.warning("Bootstrap test if overriding all args and kwargs")
             return  bootstrap(
-                False, FakeUnitOfWork(), False, evt_handlers, cmd_handlers
+                False, FakeUnitOfWork(), False, evt_handlers, cmd_handlers, True
             )
         return inner
     return function
@@ -71,34 +103,41 @@ def flask_client(bootstrap_test, mocker):
 
     return create_client
 
-@pytest.fixture
-def mqtt_client(mocker):
-    # Create mock MQTT client
-    client = MagicMock()
 
-    # Define on_connect callback function
-    def on_connect(client, userdata, flags, rc):
-        pass
 
-    # Define on_message callback function
-    def on_message(client, userdata, message):
-        pass
+
+
+
+
+
+# @pytest.fixture
+# def mqtt_client(mocker):
+#     # Create mock MQTT client
+#     client = MagicMock()
+
+#     # Define on_connect callback function
+#     def on_connect(client, userdata, flags, rc):
+#         pass
+
+#     # Define on_message callback function
+#     def on_message(client, userdata, message):
+#         pass
     
-    def handle_message(self, msg):
-        logger.info(f"Handling message: {msg}")
-        if 'import' in msg.lower() or 'storeplate' in msg.lower():
-            ic("here")
-            self.bus.handle(commands.ImportCommand(msg))
-        elif 'export' in msg:
-            self.bus.handle(commands.ExportCommand(msg))
-        elif 'pick' in msg:
-            self.bus.handle(commands.PickCommand(msg))
-        else:
-            logger.info("no command found, skipping handling msg - ")
+#     def handle_message(self, msg):
+#         logger.info(f"Handling message: {msg}")
+#         if 'import' in msg.lower() or 'storeplate' in msg.lower():
+#             ic("here")
+#             self.bus.handle(commands.ImportCommand(msg))
+#         elif 'export' in msg:
+#             self.bus.handle(commands.ExportCommand(msg))
+#         elif 'pick' in msg:
+#             self.bus.handle(commands.PickCommand(msg))
+#         else:
+#             logger.info("no command found, skipping handling msg - ")
 
-    # Set on_connect and on_message callback functions
-    client.on_connect = mocker.Mock(side_effect=on_connect)
-    client.on_message = mocker.Mock(side_effect=on_message)
+#     # Set on_connect and on_message callback functions
+#     client.on_connect = mocker.Mock(side_effect=on_connect)
+#     client.on_message = mocker.Mock(side_effect=on_message)
 
-    # Return mock MQTT client
-    return client
+#     # Return mock MQTT client
+#     return client
