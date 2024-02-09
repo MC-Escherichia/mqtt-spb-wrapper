@@ -1,6 +1,6 @@
 import paho.mqtt.client as mqtt
 from loguru import logger
-from unsbiobank.service_layer import unit_of_work
+#from unsbiobank.service_layer import unit_of_work
 
 #using hivemqttclient as a inhertited class for the pub and sub classes
 # class HiveMQTTClient():
@@ -19,19 +19,19 @@ from unsbiobank.service_layer import unit_of_work
 #         logger.info("Received message: %s", msg.payload.decode())
 
 #Publishing to MQTT HiveMQ using the REDIS style connector 
-class HiveMQPublish(unit_of_work.AbstractUnitOfWork):
+class HiveMQPublish():
     def __init__(self, broker_address, port):
         super().__init__()
         self.client = mqtt.Client()
         self.client.on_connect = self.on_connect
-        logger.info("connecting now:")
+        logger.info("initializing MQTT publisher")
         self.client.connect(broker_address, port,  60)
         #assign landing topic here:
         self.topic = "biobank/dev/"
     
     def __enter__(self):
         self.start()
-        return super().__enter__()
+        #return super().__enter__()
     
     def __exit__(self, *args):
         self.client.loop_stop()

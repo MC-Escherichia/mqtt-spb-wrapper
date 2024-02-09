@@ -2,6 +2,7 @@
 import paho.mqtt.client as mqtt
 from loguru import logger
 import threading
+from threading import Thread
 from unsbiobank.service_layer import handlers, unit_of_work, messagebus
 from unsbiobank.domain import events, commands
 
@@ -10,34 +11,38 @@ class HiveMQSubscribe(threading.Thread):
     #TODO: will need a bus for accessing handlers? need handlers to determine 
     #which job we use and how to process message from that answer 
     def __init__(self, broker_address, port, development = False, bus = None):
+        threading.Thread.__init__(self)
         self.client = mqtt.Client()
         self.client.on_connect = self.on_connect
         self.client.on_message = self.on_message
         self.bus = bus
-        logger.info("connecting now:")
+        logger.info("initializing MQTT subscriber")
         self.client.connect(broker_address, port,  60)
         if development:
             self.client.subscribe("biobank/dev/#") #replace path at some point
         else:
             self.client.subscribe("biobank/prod/#")
-        self.run()
+        logger.info(threading.current_thread())
+        thread1 = threading.Thread(target=self.run(), name="runThread")
+        thread1.start()
+        #self.run()
         
         
     def on_connect(self, client, userdata, flags, rc):
         logger.info("Connected with result code " + str(rc))
         
     def on_message(self, client, userdata, msg):
-        #print("On topic: " + msg.topic)
         decodemsg = str(msg.payload.decode())
-        #logger.info(f"Received message: {decodemsg}")
+        # thread2 = threading.Thread(target=self.handle_message(decodemsg))
+        # thread2.start()
         self.handle_message(decodemsg)
         
     def run(self):
+        logger.info(threading.current_thread())
         self.client.loop_start()
         
     def handle_message(self, msg):
         logger.info(f"Handling message: {msg}")
-        
         msgcompact = ''.join(msg.split()).lower()
         if 'import' in msgcompact or 'storeplate' in msgcompact:
             self.bus.handle(events.ImportRequest(None, None, []).from_json(msg))

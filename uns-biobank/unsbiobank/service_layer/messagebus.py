@@ -21,8 +21,11 @@ class MessageBus:
         self.event_handlers = event_handlers
         self.command_handlers = command_handlers
 
+    #make on_receive for bus.tell calls in pykka
+    #figure out processing queue for threads
     
-    def handle(self, message: Message):
+    #make _handle if using bus.tell over bus.handle
+    def handle(self, message: Message): #handling any message puts on main thread
         self.queue.append(message)
         self.results = []
         while len(self.queue) > 0:

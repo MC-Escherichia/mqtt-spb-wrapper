@@ -50,7 +50,7 @@ class FakeBiobank(biobankapi.LiconicBioBankAPI, MagicMock):
 def fake_biobank(mocker):
     return FakeBiobank()
 
-class FakeUnitOfWork(unit_of_work.AbstractUnitOfWork):
+class FakeUnitOfWork(unit_of_work.MQTTUnitOfWork):
     def __init__(self):
         super().__init__()
         self.biobank = FakeBiobank()

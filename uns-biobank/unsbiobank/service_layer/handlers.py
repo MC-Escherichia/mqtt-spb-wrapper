@@ -28,7 +28,7 @@ def handle_store_response(cmd: commands.StoreResponse, uow: unit_of_work.Abstrac
 def handle_import_cmd(cmd: commands.ImportCommand, uow: unit_of_work.AbstractUnitOfWork):
 
     with uow:
-        uow.publish_entry("test", "")
+        uow.mqttpub.publish_entry("test", "")
         logger.info(cmd)
         response=uow.biobank.importing(cmd)
         

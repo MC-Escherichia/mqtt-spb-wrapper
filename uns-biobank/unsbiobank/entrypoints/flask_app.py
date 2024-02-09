@@ -7,15 +7,15 @@ import sys
 import json
 import itertools as it 
 import json
-from unsbiobank.bootstrap import bootstrap
+from unsbiobank import bootstrap #import bootstrap
 #use Flask endpoint mainly as event listener for now
 
-def create_app(bootstrap=bootstrap, bus=None):#bootstrap=bootstrap, bus = None):
-    app = Flask(__name__, instance_relative_config=True, template_folder="./templates")
+def create_app(bus=None):#bootstrap=bootstrap, bus = None):
+    app = Flask(__name__, instance_relative_config=True)
     app.secret_key = "aaaaabbbbccccdddddeeeeefffff11111222233333"
-    Bootstrap(app)
+    #Bootstrap(app)
     if bus == None:
-        app.bus = bootstrap(app)
+        app.bus = bootstrap.bootstrap(app)
     else:
         app.bus = bus
 
@@ -36,4 +36,4 @@ def create_app(bootstrap=bootstrap, bus=None):#bootstrap=bootstrap, bus = None):
 if __name__ == "__main__":
     # clientsub = HiveMQSubscribe("tarpmpdapp03d", 1883, development=True)
     # clientsub.run()
-    create_app().run(debug=True, host='0.0.0.0') 
+    create_app().run(use_reloader=False, debug=True, host='0.0.0.0') 

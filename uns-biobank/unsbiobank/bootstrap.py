@@ -6,10 +6,11 @@ from loguru import logger
 import sys
 from unsbiobank.entrypoints.mqtt_eventconsumer import HiveMQSubscribe
 from unsbiobank.adapters import mqtt_eventpublisher
+import threading
 
 def bootstrap(
     start_orm: bool = True,
-    uow: unit_of_work.AbstractUnitOfWork = mqtt_eventpublisher.HiveMQPublish("tarpmpdapp03d", 1883),
+uow: unit_of_work.AbstractUnitOfWork = unit_of_work.MQTTUnitOfWork(),
     #conf=config.create_config("config.json"),
     import_lims = None, 
     event_handlers=handlers.EVENT_HANDLERS,
@@ -21,8 +22,8 @@ def bootstrap(
     with uow:
         #uow.publish_entry("biobank/dev/test", 'Hello World')
         if not ispytest:
-            uow.publish_test_json()
-            uow.clear_entry("test")
+            uow.mqttpub.publish_test_json()
+            uow.mqttpub.clear_entry("test")
     dependencies = {"uow": uow}
 
     injected_event_handlers = {
@@ -41,8 +42,9 @@ def bootstrap(
         command_handlers=injected_command_handlers,
     )
     #topic subscribed to changes to ".../prod is development is False"
+
     clientsub = HiveMQSubscribe("tarpmpdapp03d", 1883, development=True, bus=bus)
-    #clientsub.run()
+    clientsub.start()
     
     logger.info("starting bus")
     return bus

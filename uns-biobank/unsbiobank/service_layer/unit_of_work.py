@@ -4,7 +4,7 @@ import abc
 from loguru import logger
 from icecream import ic
 import itertools as it
-from unsbiobank.adapters import biobankapi
+from unsbiobank.adapters import biobankapi, mqtt_eventpublisher
 
 
 #are we assuming many commands will be entered during the duration 
@@ -24,8 +24,9 @@ class AbstractUnitOfWork(abc.ABC):
 
     def __exit__(self, *args):
         #ic(self.committed)
-        if not self.committed:
-            self.rollback()
+        # if not self.committed:
+        #     self.rollback()
+        pass
 
     # def commit(self):
     #     self.committed = True
@@ -44,9 +45,13 @@ class AbstractUnitOfWork(abc.ABC):
     #     raise NotImplementedError
      
      
-# class MQTTUnitOfWork(AbstractUnitOfWork):
-#     def __init__(self, *args):
-#         super().__init__()
-#         self.client = mqtt_eventpublisher.HiveMQPublish(*args)
+class MQTTUnitOfWork(AbstractUnitOfWork):
+    def __init__(self, *args):
+        super().__init__()
+        
+    def __enter__(self) -> AbstractUnitOfWork:
+        self.mqttpub = mqtt_eventpublisher.HiveMQPublish("tarpmpdapp03d", 1883)
+        super().__enter__()
+        return self
         
         

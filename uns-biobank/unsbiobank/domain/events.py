@@ -53,7 +53,7 @@ class ImportRequest(Event):
                     tubes.append( Tube('', plate_fld[key], plate_fld[key]['PTV']) )
                     
 
-        self.plates.append(Plate(plate_fld['PltBCR'], [tubes], plate_fld['PltType']))
+        self.plates.append(Plate(plate_fld['PltBCR'], tubes, plate_fld['PltType']))
         self.purpose = cmd['Partition']
         self.transferstation = cmd['Transferstation']
         ic(self)
