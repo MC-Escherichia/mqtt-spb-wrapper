@@ -20,7 +20,7 @@ class LiconicBioBankAPI():
     def importing(self, cmd: commands.ImportCommand):
         #use util definition to convert python command to xml
         #returns a response from the reqeuest as import sends the request to the url
-        self.url = f'TTLSWNPR149153:8080/Scheduler/webresources/xml/{cmd.cmdid}' 
+        self.url = f'TTLSWNPR149153:8080/Scheduler/webresources/xml/import' 
         headers = {'Content-type': 'application/xml; charset=UTF-8'}
         
         #response = requests.post(self.url, data=ic(cmd.toxml()), \
@@ -31,10 +31,10 @@ class LiconicBioBankAPI():
         response = 'response made it here:'
         return response
           
-    def export(self, cmd):
+    def exporting(self, cmd):
         pass
     
-    def pick(self, cmd):
+    def picking(self, cmd):
         pass
     
     

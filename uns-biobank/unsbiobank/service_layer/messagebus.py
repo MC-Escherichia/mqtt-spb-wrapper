@@ -6,28 +6,41 @@ import itertools as itertools
 from typing import Callable, Dict, List, Union, Type, TYPE_CHECKING
 from unsbiobank.domain import commands, events, model
 from unsbiobank.service_layer import unit_of_work
+import pykka
+import threading
 
 Message = Union[commands.Command, events.Event, model.BioBankQueue]
 
-class MessageBus:
+class MessageBus(pykka.ThreadingActor):
     def __init__(
         self,
         uow: unit_of_work.AbstractUnitOfWork,
         event_handlers: Dict[Type[events.Event], List[Callable]],
         command_handlers: Dict[Type[commands.Command], Callable]
     ):
+        super().__init__()
         self.queue = deque([])
         self.uow = uow
         self.event_handlers = event_handlers
         self.command_handlers = command_handlers
+        logger.info(f"initializing bus at: {threading.current_thread()}")
 
     #make on_receive for bus.tell calls in pykka
     #figure out processing queue for threads
+    def on_receive(self, message):
+        if isinstance(message, Message.__args__):
+            logger.info("message is a command | event | queue model")
+            return self.handle(message)
+        elif message == 'uow':
+            return self.uow 
+        else:
+            return self.handle(message)
     
     #make _handle if using bus.tell over bus.handle
     def handle(self, message: Message): #handling any message puts on main thread
         self.queue.append(message)
         self.results = []
+        logger.info(f"handling message in bus at: {threading.current_thread()}")
         while len(self.queue) > 0:
             message = self.queue.popleft() 
             if isinstance(message, events.Event):

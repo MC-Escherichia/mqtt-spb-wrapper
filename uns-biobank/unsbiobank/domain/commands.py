@@ -19,6 +19,7 @@ class ImportCommand(Command):
     userid: str
     partition: str #so far we only know one partition per system
     plates: List[Plate] #plates will also have tube data within each one..
+    #parameters: List[str] #for additional functional params
     
     #puts together formatted xml file using the class fields
     def toxml(self): #convert tube positions to px pya among other things in xml file

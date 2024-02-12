@@ -10,7 +10,7 @@ import threading
 
 def bootstrap(
     start_orm: bool = True,
-uow: unit_of_work.AbstractUnitOfWork = unit_of_work.MQTTUnitOfWork(),
+    uow: unit_of_work.AbstractUnitOfWork = unit_of_work.MQTTUnitOfWork(),
     #conf=config.create_config("config.json"),
     import_lims = None, 
     event_handlers=handlers.EVENT_HANDLERS,
@@ -22,8 +22,9 @@ uow: unit_of_work.AbstractUnitOfWork = unit_of_work.MQTTUnitOfWork(),
     with uow:
         #uow.publish_entry("biobank/dev/test", 'Hello World')
         if not ispytest:
-            uow.mqttpub.publish_test_json()
             uow.mqttpub.clear_entry("test")
+            uow.mqttpub.publish_test_json()
+            
     dependencies = {"uow": uow}
 
     injected_event_handlers = {
@@ -36,15 +37,16 @@ uow: unit_of_work.AbstractUnitOfWork = unit_of_work.MQTTUnitOfWork(),
         for command_type, handler in handlers.COMMAND_HANDLERS.items()
     }
 
-    bus = messagebus.MessageBus(
+    #making bus an actor reference
+    bus = messagebus.MessageBus.start(
         uow=uow,
         event_handlers=injected_event_handlers,
         command_handlers=injected_command_handlers,
     )
-    #topic subscribed to changes to ".../prod is development is False"
 
-    clientsub = HiveMQSubscribe("tarpmpdapp03d", 1883, development=True, bus=bus)
-    clientsub.start()
+    #making client another actor reference for flask/bootstrap
+    clientsub = HiveMQSubscribe.start("tarpmpdapp03d", 1883, development=True, bus=bus) #topic subscribed to changes to ".../prod is development is False"
+    # clientsub.start()
     
     logger.info("starting bus")
     return bus

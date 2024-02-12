@@ -445,6 +445,17 @@ plugins = ["importlib-metadata"]
 windows-terminal = ["colorama (>=0.4.6)"]
 
 [[package]]
+name = "pykka"
+version = "4.0.1"
+description = "Pykka is a Python implementation of the actor model"
+optional = false
+python-versions = ">=3.8.0,<4.0.0"
+files = [
+    {file = "pykka-4.0.1-py3-none-any.whl", hash = "sha256:009fb812a1998f36724724b1cf88bd5d203d61473948b30467220aa9d32d907b"},
+    {file = "pykka-4.0.1.tar.gz", hash = "sha256:cb499c0b099412ee2200cb3ca51740c3834beb35bcd172b7daa44ee76ac165f2"},
+]
+
+[[package]]
 name = "pytest"
 version = "7.4.4"
 description = "pytest: simple powerful testing with Python"
@@ -629,4 +640,4 @@ dev = ["black (>=19.3b0)", "pytest (>=4.6.2)"]
 [metadata]
 lock-version = "2.0"
 python-versions = "^3.11"
-content-hash = "4166ec8483e93f7f3501ed6736c3930b689bb08a36c563de1413bd3ed8658774"
+content-hash = "e5031714cb993fbbe24b11fa17e19758d389feaecbc1370e533ba731270593e4"

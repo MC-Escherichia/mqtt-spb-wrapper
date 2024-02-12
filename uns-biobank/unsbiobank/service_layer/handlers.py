@@ -10,8 +10,10 @@ import sys
 def handle_import_request(evt: events.ImportRequest, uow: unit_of_work.AbstractUnitOfWork):
     
     with uow:
+        #does nothing, need to figure out what to do to map more complicated inputs in future
+        evt.to_command()
         #TODO: figure out what to do with current import event before sending data to import command
-        uow.enqueue(commands.ImportCommand('StorePlate', 'ADMIN', '0', []))
+        uow.enqueue(commands.ImportCommand('StorePlate', 'ADMIN', evt.purpose_to_partition(), evt.plates))
     return
 
 def handle_export_request(evt: events.ImportRequest, uow: unit_of_work.AbstractUnitOfWork):

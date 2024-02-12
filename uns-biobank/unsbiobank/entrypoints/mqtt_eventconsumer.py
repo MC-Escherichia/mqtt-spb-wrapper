@@ -3,15 +3,16 @@ import paho.mqtt.client as mqtt
 from loguru import logger
 import threading
 from threading import Thread
+import pykka
 from unsbiobank.service_layer import handlers, unit_of_work, messagebus
 from unsbiobank.domain import events, commands
 
 #Subscribing for messages to MQTT HiveMQ using the REDIS style connector 
-class HiveMQSubscribe(threading.Thread):
+class HiveMQSubscribe(pykka.ThreadingActor):
     #TODO: will need a bus for accessing handlers? need handlers to determine 
     #which job we use and how to process message from that answer 
     def __init__(self, broker_address, port, development = False, bus = None):
-        threading.Thread.__init__(self)
+        super().__init__()
         self.client = mqtt.Client()
         self.client.on_connect = self.on_connect
         self.client.on_message = self.on_message
@@ -22,19 +23,19 @@ class HiveMQSubscribe(threading.Thread):
             self.client.subscribe("biobank/dev/#") #replace path at some point
         else:
             self.client.subscribe("biobank/prod/#")
-        logger.info(threading.current_thread())
-        thread1 = threading.Thread(target=self.run(), name="runThread")
-        thread1.start()
-        #self.run()
-        
+        logger.info(f"initializing subscriber at: {threading.current_thread()}")
+        # thread1 = threading.Thread(target=self.run(), name="runThread")
+        # thread1.start()
+        self.run()
+    
+    def on_receive(self):
+        logger.info("You are subscribed to the MQTT broker")
         
     def on_connect(self, client, userdata, flags, rc):
         logger.info("Connected with result code " + str(rc))
         
     def on_message(self, client, userdata, msg):
         decodemsg = str(msg.payload.decode())
-        # thread2 = threading.Thread(target=self.handle_message(decodemsg))
-        # thread2.start()
         self.handle_message(decodemsg)
         
     def run(self):
@@ -43,13 +44,17 @@ class HiveMQSubscribe(threading.Thread):
         
     def handle_message(self, msg):
         logger.info(f"Handling message: {msg}")
+        logger.info(f"subscriber handler starting at: {threading.current_thread()}")
         msgcompact = ''.join(msg.split()).lower()
         if 'import' in msgcompact or 'storeplate' in msgcompact:
-            self.bus.handle(events.ImportRequest(None, None, []).from_json(msg))
+            self.bus.tell(events.ImportRequest(None, None, []).from_json(msg))
+            #self.bus.handle(events.ImportRequest(None, None, []).from_json(msg))
         elif 'export' in msg:
-            self.bus.handle(events.ExportRequest(msg))
+            self.bus.tell(events.ExportRequest(msg))
+            #self.bus.handle(events.ExportRequest(msg))
         elif 'pick' in msg:
-            self.bus.handle(events.PickRequest(msg))
+            self.bus.tell(events.PickRequest(msg))
+            #self.bus.handle(events.PickRequest(msg))
         else:
             logger.info("no command found, skipping handling msg - ")
         pass

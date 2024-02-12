@@ -22,6 +22,10 @@ def create_app(bus=None):#bootstrap=bootstrap, bus = None):
 
     @app.route("/")
     def base():
+        
+        with app.bus.ask('uow') as uow:
+            uow.mqttpub.publish_test_json()
+            logger.info("here")
         return "hello world"#render_template("home.html")#'Hello World!'
 
 

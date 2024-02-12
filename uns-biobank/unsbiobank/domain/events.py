@@ -5,6 +5,7 @@ import json
 from loguru import logger
 from icecream import ic
 from unsbiobank.domain.udt import Plate, Tube
+import threading
 
 #writing events and commands having an event class (internal) and an external event class which specifies the topic (would be a class property) to publish to
 class Event:
@@ -30,6 +31,7 @@ class ImportRequest(Event):
     
     #we need to know what mqtt will consume from UNS before finalizing function
     def from_json(self, request):
+        logger.info(f"handling message in bus at: {threading.current_thread()}")
         request_load = ic(json.loads(request))
         #first case: if request is a WHOLE import request from mqtt (using for dev testing)
         #will test this option before moving to second case
@@ -66,6 +68,10 @@ class ImportRequest(Event):
     def to_command(self):
         
         pass
+    
+    def purpose_to_partition(self):
+        #eventually map purpose (user definited definition of partition) to Liconic partition type
+        return self.purpose
 
 @dataclass
 class ExportRequest(Event):
