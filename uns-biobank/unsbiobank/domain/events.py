@@ -6,6 +6,7 @@ from loguru import logger
 from icecream import ic
 from unsbiobank.domain.udt import Plate, Tube
 import threading
+from unsbiobank.domain import util
 
 #writing events and commands having an event class (internal) and an external event class which specifies the topic (would be a class property) to publish to
 class Event:
@@ -28,6 +29,8 @@ class ImportRequest(Event):
     transferstation: str
     purpose: str #alternative naming for partitions (TBD)
     plates: List[Plate]
+    parameters: List[str]=None #representative of the Liconic interface entries/inputs in simulation
+    barcode: str=None
     
     #we need to know what mqtt will consume from UNS before finalizing function
     def from_json(self, request):
@@ -43,12 +46,13 @@ class ImportRequest(Event):
             ic("request is a partial json command. will need to parse through")
         cmd = request_load['Command']
         tubes = []
+        params = []
         plate_fld = ic(request_load['Plates'])
         for key in plate_fld: #covers duplicate fields for listing tube pos's
             ic(key)
             if 'PltTPos' == key: #all tube information goes here
                 try:
-                    if 'PTb' in plate_fld['PltTpos']: #PTb is tube metadata
+                    if 'PTb' in plate_fld['PltTpos']: #PTb is tube metadata including tube barcode, material, concentration, etc
                         tubes.append( Tube(plate_fld[key]['PTb']['TbBCR'], plate_fld[key], plate_fld[key]['PTV']) )
                 except:
                     logger.info("No PTb found. using rest of plate data for tube context:")
@@ -58,6 +62,7 @@ class ImportRequest(Event):
         self.plates.append(Plate(plate_fld['PltBCR'], tubes, plate_fld['PltType']))
         self.purpose = cmd['Partition']
         self.transferstation = cmd['Transferstation']
+        self.parameters = params
         ic(self)
 
         #do something with assigning fields using the request?
@@ -84,14 +89,38 @@ class PickRequest(Event):
 
 @dataclass
 class ImportResponse(Event):
-    id: str
-    transferstation: str
+    cmdid: str="Single Import"
+    transferstation: str=None
+    purpose: str=None #partition type: do we need in response?
+    errormsg: str=None
+    barcode: str=None #identifying which plate..TODO
     
-    def fromxml(self):
-        pass
+    
+    
+    #assign xml response from liconic to dataclass content
+    def fromxml(self, xml_data, transferstation):
+        ic(xml_data)
+        json_data = json.loads(util.xml_to_json(xml_data))
+        ic(json_data)
+        #self.cmdid = json_data["STXRequest"]["Command"]["Cmd"]
+        self.errormsg = "None" if json_data["STXRequest"]["Answer"]["Status"] == "OK" else json_data["STXRequest"]["Answer"]["ErrCode"]
+        ic(self.errormsg)
+        self.transferstation = transferstation
+        
+        return self
     
     def tojson(self):
-        pass
+        #convert python dataclass fields to response json going to MQTT publisher on handlers
+        
+        json_data = {
+                    "Response": {
+                        "Cmd": self.cmdid,
+                        "User": "jason.cariaga",
+                        "Transferstation": self.transferstation,
+                        "Error": self.errormsg                       
+                    }
+                     }
+        return json.dumps(json_data)
 
     
-#what API posts to us 
+#what API posts to us, or what we receive on MQTT json side before transforming to an xml command 

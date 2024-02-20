@@ -73,7 +73,7 @@ class HiveMQPublish():
             "ID": "00093457A",
             "Cmd": "StorePlate",
             "User": "ADMIN",
-            "Partition": "A",
+            "Partition": "Storage1",
             "Transferstation": "1"
         },
         "Plates": {
@@ -83,9 +83,9 @@ class HiveMQPublish():
                 "PX": "1",
                 "PY": "1",
                 "PYA": "A",
-                "PTV": "0"
+                "PTV": "1"
             },
-            "PltType": "0"
+            "PltType": "1"
         }
     }
 }'''

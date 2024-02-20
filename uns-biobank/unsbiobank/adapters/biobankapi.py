@@ -20,15 +20,18 @@ class LiconicBioBankAPI():
     def importing(self, cmd: commands.ImportCommand):
         #use util definition to convert python command to xml
         #returns a response from the reqeuest as import sends the request to the url
-        self.url = f'TTLSWNPR149153:8080/Scheduler/webresources/xml/import' 
+        self.url = 'http://TTLSWNPR149153:8080/Scheduler/webresources/xml/import' 
         headers = {'Content-type': 'application/xml; charset=UTF-8'}
         
-        #response = requests.post(self.url, data=ic(cmd.toxml()), \
-        #    headers=headers)
         logger.info("time to send command:")
+        xmlcommand = ic(cmd.toxml())
+        try:
+            response = requests.post(self.url, data=xmlcommand, \
+            headers=headers)
+        except Exception as e:
+            logger.warning(e)
+            return "Connection to the Liconic API is broken.  Please check if Liconic system is running Apache server."
         
-        
-        response = 'response made it here:'
         return response
           
     def exporting(self, cmd):

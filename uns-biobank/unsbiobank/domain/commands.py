@@ -3,6 +3,10 @@ from dataclasses import dataclass, asdict
 from typing import List
 import sys
 from unsbiobank.domain.udt import Plate, Tube
+from unsbiobank.domain import util
+import datetime
+from icecream import ic
+import json
 
 class Command(metaclass=abc.ABCMeta):
     pass
@@ -18,15 +22,41 @@ class ImportCommand(Command):
     cmdid: str
     userid: str
     partition: str #so far we only know one partition per system
+    transferstation: str
     plates: List[Plate] #plates will also have tube data within each one..
     #parameters: List[str] #for additional functional params
+    #barcode: str
     
     #puts together formatted xml file using the class fields
     def toxml(self): #convert tube positions to px pya among other things in xml file
-        #substitute for util''s to xml function?
+        json_data = {"STXRequest": {
+                            "Command": {
+                                "ID": self.cmdid,
+                                "Cmd": "StorePlate",
+                                "User": "jason.cariaga",
+                                "Partition": self.partition,
+                                "Transferstation": self.transferstation
+                            }
+                        }
+                     }
+        #adding in plates:
+        for plate in self.plates:
+            #make tube position json before setting up new plate json
+            tube_json = [tube.position for tube in plate.tubes]
+            
+            json_data["STXRequest"]["Plates"] = {
+                                "PltBCR": plate.barcode,   #TODO needs work as barcode solution still TBD either use this or PltUID
+                                "PltTPos": tube_json,
+                                "PltType": plate.size
+                            }
         #picks out platetype from plates
         #throws error if plate is empty
-        
+        ic(json_data)
+        return util.json_to_xml(json.dumps(json_data))
+
+    #maps a plate's size to a specific type
+    def size_to_type(self, plate):
+        ic(plate.size)
         pass
 
 @dataclass

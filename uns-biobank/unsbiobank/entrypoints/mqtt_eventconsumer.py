@@ -46,7 +46,8 @@ class HiveMQSubscribe(pykka.ThreadingActor):
         logger.info(f"Handling message: {msg}")
         logger.info(f"subscriber handler starting at: {threading.current_thread()}")
         msgcompact = ''.join(msg.split()).lower()
-        if 'import' in msgcompact or 'storeplate' in msgcompact:
+        #need to figure out how to determine MQTT request to event request type:
+        if  'storeplate' in msgcompact:
             self.bus.tell(events.ImportRequest(None, None, []).from_json(msg))
             #self.bus.handle(events.ImportRequest(None, None, []).from_json(msg))
         elif 'export' in msg:
@@ -57,7 +58,7 @@ class HiveMQSubscribe(pykka.ThreadingActor):
             #self.bus.handle(events.PickRequest(msg))
         else:
             logger.info("no command found, skipping handling msg - ")
-        pass
+        return
         
     
 #clientsub = HiveMQSubscribe("tarpmpdapp03d", 1883)
