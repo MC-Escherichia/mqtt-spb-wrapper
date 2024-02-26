@@ -13,14 +13,14 @@ class Command(metaclass=abc.ABCMeta):
 
 #writing events and commands having an event class (internal) and an external event class which specifies the topic (would be a class property) to publish to
 
-@dataclass
-class StoreResponse(Command):
-    pass
+# @dataclass
+# class StoreResponse(Command):
+#     pass
 
 @dataclass
 class ImportCommand(Command):
     cmdid: str
-    userid: str
+    userid: str #do we need a new ID primarily for this project?
     partition: str #so far we only know one partition per system
     transferstation: str
     plates: List[Plate] #plates will also have tube data within each one..
@@ -61,7 +61,32 @@ class ImportCommand(Command):
 
 @dataclass
 class ExportCommand(Command):
-    pass
+    cmdid: str #uses timestamp to create unique iding of command sent
+    userid: str
+    transferstation: str
+    #plates: List[Plate] #plates will also have tube data within each one..
+    parameters: List[str]=None #for additional functional params
+    barcode: str=None #barcode of plate being extracted
+    
+    def toxml(self): #convert tube positions to px pya among other things in xml file
+        json_data = {"STXRequest": {
+                            "Command": {
+                                "ID": self.cmdid,
+                                "Cmd": "RetrievePlate",
+                                "User": "jason.cariaga",
+                                "Transferstation": self.transferstation
+                            }
+                        }
+                     }
+        if self.parameters != None:
+            json_data['STXRequest']['Command']['Parameters'] = self.parameters
+        if self.barcode != None:
+            json_data['STXRequest']['Plates'] = {"PltBCR": self.barcode}
+        ic(json_data)
+        return util.json_to_xml(json.dumps(json_data))
+    
+    
+    
 
 @dataclass
 class PickCommand(Command):

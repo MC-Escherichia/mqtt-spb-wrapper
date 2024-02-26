@@ -66,7 +66,9 @@ class HiveMQPublish():
         logger.info("Message success with result: " + str(result))
         #self.client.loop_stop()
 
-    def publish_test_json(self):
+    def publish_test_import(self):
+        #TODO figure out final request outlook for all commands 
+        #should we assume PltTPos from UNS will be stored as a dict of json structs?
         json_struct = '''{
     "STXRequest": {
         "Command": {
@@ -90,6 +92,28 @@ class HiveMQPublish():
     }
 }'''
         self.publish_entry('test', json_struct)
+        
+    def publish_test_export(self):
+        #for repeating keys like parameters, we should assume coming in from UNS is that they are stored as a dictionary of json structs
+        json_struct = '''
+        {"STXRequest": {
+            "Command": {
+                "ID": "00138486DF",
+                "Cmd": "RetrievePlate",
+                "User": "ADMIN",
+                "Transferstation": "1",
+                "Parameters": [{
+                    "Parameter": "Target Partition",
+                    "Value": "Storage1"
+                }]
+            },
+            "Plates": {
+                "PltBCR": "00900935"
+            }
+            }
+        }'''    
+        self.publish_entry('test', json_struct)
+        
         
         
 #using without a class based architecture

@@ -23,7 +23,7 @@ def bootstrap(
         #uow.publish_entry("biobank/dev/test", 'Hello World')
         if not ispytest:
             uow.mqttpub.clear_entry("test")
-            uow.mqttpub.publish_test_json()
+            #uow.mqttpub.publish_test_import()
             
     dependencies = {"uow": uow}
 

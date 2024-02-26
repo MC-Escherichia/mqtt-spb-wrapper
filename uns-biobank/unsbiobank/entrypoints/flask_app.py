@@ -20,19 +20,30 @@ def create_app(bus=None):#bootstrap=bootstrap, bus = None):
         app.bus = bus
 
 
-    @app.route("/")
+    @app.route("/import")
     def base():
         
         with app.bus.ask('uow') as uow:
-            uow.mqttpub.publish_test_json()
+            uow.mqttpub.publish_test_import()
             logger.info("here")
         return "hello world"#render_template("home.html")#'Hello World!'
 
-
+    @app.route('/export')
+    def export():
+        with app.bus.ask('uow') as uow:
+            uow.mqttpub.publish_test_export()
+        
+        return "Testing export now"
+        
+    
+    
     #Posts and receives data to/from Liconic and moves to handlers for processing
-    @app.route('/wadl', methods=['POST'])
+    @app.route('/wadl')#, methods=['GET'])
     def wadl():
-        return
+        #getting list of plates in partition x:
+        response = requests.get('http://TTLSWNPR149153:8080/content/webresources/xml/partitions/Storage1')
+        logger.info(response.content.decode('utf-8'))
+        return response.content.decode('utf-8')
     
     return app
 

@@ -29,7 +29,7 @@ def test_biobank_simple_import(fake_uow, import_job_json):
 @pytest.mark.integration
 def test_evt_to_xml(flask_client, import_job_json):
     _, bus, evt_stub, cmd_stub = flask_client(events.ImportRequest, commands.ImportCommand)
-    bus.handle(events.ImportRequest('1', 'A', []))
+    bus.tell(events.ImportRequest('1', 'A', []))
     
     
     assert False

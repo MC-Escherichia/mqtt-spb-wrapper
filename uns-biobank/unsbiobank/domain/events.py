@@ -4,7 +4,7 @@ from typing import List
 import json
 from loguru import logger
 from icecream import ic
-from unsbiobank.domain.udt import Plate, Tube
+from unsbiobank.domain.udt import Plate, Tube, Parameter
 import threading
 from unsbiobank.domain import util
 
@@ -57,21 +57,21 @@ class ImportRequest(Event):
                 except:
                     logger.info("No PTb found. using rest of plate data for tube context:")
                     tubes.append( Tube('', plate_fld[key], plate_fld[key]['PTV']) )
-                    
+        
+        # for key in cmd:
+        #     if 'Parameters' == key:
+        #         params.append(cmd[key]['Parameter'])
 
         self.plates.append(Plate(plate_fld['PltBCR'], tubes, plate_fld['PltType']))
         self.purpose = cmd['Partition']
         self.transferstation = cmd['Transferstation']
         self.parameters = params
         ic(self)
-
-        #do something with assigning fields using the request?
-            
+                    
         return self
     
     #transfers data to import command?
     def to_command(self):
-        
         pass
     
     def purpose_to_partition(self):
@@ -80,7 +80,45 @@ class ImportRequest(Event):
 
 @dataclass
 class ExportRequest(Event):
-    pass
+    transferstation: str
+    #purpose: str #alternative naming for partitions (TBD)
+    #plates: Plate #one plate being exported at a time
+    parameters: List[Parameter]=None #includes the partition/purpose and whether is a pickjob export
+    barcode: str=None #we just need this to identify plate
+    
+    def from_json(self, request):
+        request_load = ic(json.loads(request))
+        #first case: if request is a WHOLE import request from mqtt (using for dev testing)
+        #will test this option before moving to second case
+        if "STXRequest" in request_load:
+            ic("request is a whole json command. processing now")
+            request_load = request_load["STXRequest"]
+        else:
+            #second case: if UNS request is not like the intended XML import command (most likely in prod)
+            ic("request is a partial json command. will need to parse through")
+        cmd = request_load['Command']
+        params = []
+        try: #since plate field is optional...
+            plate_fld = ic(request_load['Plates'])
+            self.barcode = plate_fld['PltBCR'] if 'PltUID' not in plate_fld else plate_fld['PltUID']
+        except:
+            logger.info("Either barcode for plate was not provided or plate in request does NOT exist.")
+        
+        #check for parameters
+        for key in cmd:
+            if 'Parameters' == key: #covers duplicate parameters in json
+                #params.append( Parameter(cmd[key]['Parameter'], cmd[key]['Value'] if 'Value' in cmd[key] else None) )
+                params = cmd[key]
+        self.parameters = params if params != [] else None
+        #self.purpose = cmd['Partition']
+        self.transferstation = cmd['Transferstation']
+        
+        return self
+    
+    # def purpose_to_partition(self):
+    #     return self.purpose
+
+    
 
 @dataclass
 class PickRequest(Event):
@@ -103,7 +141,7 @@ class ImportResponse(Event):
         json_data = json.loads(util.xml_to_json(xml_data))
         ic(json_data)
         #self.cmdid = json_data["STXRequest"]["Command"]["Cmd"]
-        self.errormsg = "None" if json_data["STXRequest"]["Answer"]["Status"] == "OK" else json_data["STXRequest"]["Answer"]["ErrCode"]
+        self.errormsg = "None" if json_data["STXRequest"]["Answer"]["Status"] == "OK" else json_data["STXRequest"]["Answer"]["ErrMsg"]
         ic(self.errormsg)
         self.transferstation = transferstation
         
@@ -122,5 +160,11 @@ class ImportResponse(Event):
                      }
         return json.dumps(json_data)
 
+    
+@dataclass
+class ExportResponse(Event):
+    pass
+    
+    
     
 #what API posts to us, or what we receive on MQTT json side before transforming to an xml command 

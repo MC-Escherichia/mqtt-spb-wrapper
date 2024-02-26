@@ -17,25 +17,34 @@ class LiconicBioBankAPI():
     def __init__(self):
         pass
         
+    def send_liconic_cmd(self, xmlcommand):
+        try:
+            response = requests.post(self.url, data=xmlcommand, \
+            headers={'Content-type': 'application/xml; charset=UTF-8'})
+        except Exception as e:
+            logger.warning(e)
+            return "Connection to the Liconic API is broken.  Please check if Liconic system is running Apache server."
+        return response
+            
+        
     def importing(self, cmd: commands.ImportCommand):
         #use util definition to convert python command to xml
         #returns a response from the reqeuest as import sends the request to the url
         self.url = 'http://TTLSWNPR149153:8080/Scheduler/webresources/xml/import' 
         headers = {'Content-type': 'application/xml; charset=UTF-8'}
         
-        logger.info("time to send command:")
+        logger.info("sending import command")
         xmlcommand = ic(cmd.toxml())
-        try:
-            response = requests.post(self.url, data=xmlcommand, \
-            headers=headers)
-        except Exception as e:
-            logger.warning(e)
-            return "Connection to the Liconic API is broken.  Please check if Liconic system is running Apache server."
-        
+        response = self.send_liconic_cmd(xmlcommand)
         return response
           
     def exporting(self, cmd):
-        pass
+        self.url = 'http://TTLSWNPR149153:8080/Scheduler/webresources/xml/import' 
+        headers = {'Content-type': 'application/xml; charset=UTF-8'}
+        logger.info("sending export command")
+        xmlcommand = ic(cmd.toxml())
+        response = self.send_liconic_cmd(xmlcommand)
+        return response
     
     def picking(self, cmd):
         pass

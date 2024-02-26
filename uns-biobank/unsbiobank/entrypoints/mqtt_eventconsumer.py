@@ -47,13 +47,13 @@ class HiveMQSubscribe(pykka.ThreadingActor):
         logger.info(f"subscriber handler starting at: {threading.current_thread()}")
         msgcompact = ''.join(msg.split()).lower()
         #need to figure out how to determine MQTT request to event request type:
-        if  'storeplate' in msgcompact:
+        if  'storeplate' in msgcompact: #import one plate
             self.bus.tell(events.ImportRequest(None, None, []).from_json(msg))
             #self.bus.handle(events.ImportRequest(None, None, []).from_json(msg))
-        elif 'export' in msg:
-            self.bus.tell(events.ExportRequest(msg))
+        elif 'retrieveplate' in msgcompact: #export one plate
+            self.bus.tell(events.ExportRequest(None, None).from_json(msg))
             #self.bus.handle(events.ExportRequest(msg))
-        elif 'pick' in msg:
+        elif 'pick' in msgcompact:
             self.bus.tell(events.PickRequest(msg))
             #self.bus.handle(events.PickRequest(msg))
         else:
