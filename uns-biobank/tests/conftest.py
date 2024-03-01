@@ -28,11 +28,6 @@ def import_job_xml():
 def import_job_json():
     return "tests/fixtures/import_json.json"
 
-# class FakeSession():
-
-#     def close(self):
-#         pass
-
 class FakeBiobank(biobankapi.LiconicBioBankAPI, MagicMock):
     
     def __init__(self):
@@ -99,7 +94,7 @@ def flask_client(bootstrap_test, mocker):
         cmd_handlers = {**handlers.COMMAND_HANDLERS, **{cmd_type: cmd_handler}}
         app = create_app(bootstrap_test(evt_handlers, cmd_handlers))
         with app.test_client() as client:
-            return client, app.bus, event_stub, cmd_stub
+            return client, app, event_stub, cmd_stub
 
     return create_client
 

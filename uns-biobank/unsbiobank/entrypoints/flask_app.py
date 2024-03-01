@@ -20,13 +20,18 @@ def create_app(bus=None):#bootstrap=bootstrap, bus = None):
         app.bus = bus
 
 
-    @app.route("/import")
+    @app.route("/")
     def base():
+        return "hello world"
+
+
+    @app.route("/import")
+    def storeplate():
         
         with app.bus.ask('uow') as uow:
             uow.mqttpub.publish_test_import()
             logger.info("here")
-        return "hello world"#render_template("home.html")#'Hello World!'
+        return "Testing import now"#render_template("home.html")#'Hello World!'
 
     @app.route('/export')
     def export():

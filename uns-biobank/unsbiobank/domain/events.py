@@ -12,16 +12,15 @@ from unsbiobank.domain import util
 class Event:
     pass
 
-@dataclass
-class JobResponse(Event):
-    pass
+# @dataclass
+# class JobResponse(Event):
+#     pass
 
 #need this for case on jobs being in limbo 
 @dataclass
 class ExpiredJob(Event):
     pass
 
-#TODO: integrate command and handlers to perform import job command and results
 #takes mqtt-uns request, processes a import command
 #import request takes from store plate command, so it will only take 1 plate for now
 @dataclass
@@ -37,7 +36,6 @@ class ImportRequest(Event):
         logger.info(f"handling message in bus at: {threading.current_thread()}")
         request_load = ic(json.loads(request))
         #first case: if request is a WHOLE import request from mqtt (using for dev testing)
-        #will test this option before moving to second case
         if "STXRequest" in request_load:
             ic("request is a whole json command. processing now")
             request_load = request_load["STXRequest"]
@@ -58,14 +56,14 @@ class ImportRequest(Event):
                     logger.info("No PTb found. using rest of plate data for tube context:")
                     tubes.append( Tube('', plate_fld[key], plate_fld[key]['PTV']) )
         
-        # for key in cmd:
-        #     if 'Parameters' == key:
-        #         params.append(cmd[key]['Parameter'])
+        for key in cmd:
+            if 'Parameters' == key: 
+                params = cmd[key]
+        self.parameters = params if params != [] else None
 
         self.plates.append(Plate(plate_fld['PltBCR'], tubes, plate_fld['PltType']))
         self.purpose = cmd['Partition']
         self.transferstation = cmd['Transferstation']
-        self.parameters = params
         ic(self)
                     
         return self
@@ -83,7 +81,7 @@ class ExportRequest(Event):
     transferstation: str
     #purpose: str #alternative naming for partitions (TBD)
     #plates: Plate #one plate being exported at a time
-    parameters: List[Parameter]=None #includes the partition/purpose and whether is a pickjob export
+    parameters: List[str]=None #includes the partition/purpose and whether is a pickjob export
     barcode: str=None #we just need this to identify plate
     
     def from_json(self, request):
@@ -131,10 +129,8 @@ class ImportResponse(Event):
     transferstation: str=None
     purpose: str=None #partition type: do we need in response?
     errormsg: str=None
-    barcode: str=None #identifying which plate..TODO
-    
-    
-    
+    barcode: str=None 
+
     #assign xml response from liconic to dataclass content
     def fromxml(self, xml_data, transferstation):
         ic(xml_data)
@@ -163,8 +159,35 @@ class ImportResponse(Event):
     
 @dataclass
 class ExportResponse(Event):
-    pass
+    cmdid: str="Single Export"
+    transferstation: str=None
+    purpose: str=None #partition type: do we need in response?
+    errormsg: str=None
+    barcode: str=None 
     
+    #assign xml response from liconic to dataclass content
+    def fromxml(self, xml_data, transferstation):
+        json_data = json.loads(util.xml_to_json(xml_data))
+        ic(json_data)
+        #self.cmdid = json_data["STXRequest"]["Command"]["Cmd"]
+        self.errormsg = "None" if json_data["STXRequest"]["Answer"]["Status"] == "OK" else json_data["STXRequest"]["Answer"]["ErrMsg"]
+        ic(self.errormsg)
+        self.transferstation = transferstation
+        
+        return self
+    
+    def tojson(self):
+        #convert python dataclass fields to response json going to MQTT publisher on handlers
+        
+        json_data = {
+                    "Response": {
+                        "Cmd": self.cmdid,
+                        "User": "jason.cariaga",
+                        "Transferstation": self.transferstation,
+                        "Error": self.errormsg                       
+                    }
+                     }
+        return json.dumps(json_data)
     
     
 #what API posts to us, or what we receive on MQTT json side before transforming to an xml command 

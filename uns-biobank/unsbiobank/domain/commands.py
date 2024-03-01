@@ -2,7 +2,7 @@ import abc
 from dataclasses import dataclass, asdict
 from typing import List
 import sys
-from unsbiobank.domain.udt import Plate, Tube
+from unsbiobank.domain.udt import Plate, Tube,  Parameter
 from unsbiobank.domain import util
 import datetime
 from icecream import ic
@@ -65,7 +65,7 @@ class ExportCommand(Command):
     userid: str
     transferstation: str
     #plates: List[Plate] #plates will also have tube data within each one..
-    parameters: List[str]=None #for additional functional params
+    parameters: List[str]=None #assuming 
     barcode: str=None #barcode of plate being extracted
     
     def toxml(self): #convert tube positions to px pya among other things in xml file

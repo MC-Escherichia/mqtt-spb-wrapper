@@ -48,7 +48,7 @@ def handle_export_cmd(cmd: commands.ExportCommand, uow: unit_of_work.AbstractUni
         response = uow.biobank.exporting(cmd)
         logger.info(response.content.decode("utf-8"))
         
-        #uow.enqueue(events.ExportResponse().fromxml(response.content, cmd.transferstation))
+        uow.enqueue(events.ExportResponse().fromxml(response.content, cmd.transferstation))
     return response
 
 def handle_pick_cmd(cmd: commands.PickCommand, uow: unit_of_work.AbstractUnitOfWork):
@@ -65,12 +65,20 @@ def handle_import_response(evt: events.ImportResponse, uow: unit_of_work.Abstrac
         
     return
 
+def handle_export_response(evt: events.ExportResponse, uow: unit_of_work.AbstractUnitOfWork):
+    with uow:
+        logger.info(f"handling export response here: {evt}" )
+        uow.mqttpub.publish_entry("test", evt.tojson())
+        
+        
+    return
+
 EVENT_HANDLERS = {
     events.ImportRequest: [handle_import_request],
     events.ExportRequest: [handle_export_request],
     events.PickRequest: [handle_pick_request],
     events.ImportResponse: [handle_import_response],
-    # events.ExportResponse: [handle_export_response],
+    events.ExportResponse: [handle_export_response],
     #events.CurrentJob: [handle_currentjob],
     #events.FinishedJob: [handle_finishedjob],
 }
