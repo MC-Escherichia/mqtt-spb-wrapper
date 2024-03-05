@@ -114,6 +114,35 @@ class HiveMQPublish():
         }'''    
         self.publish_entry('test', json_struct)
         
+    def publish_test_pick(self):
+        #for repeating keys like parameters, we should assume coming in from UNS is that they are stored as a dictionary of json structs
+        json_struct = '''
+        {"STXRequest": {
+            "Command": {
+                "ID": "20201",
+                "Cmd": "PickTubes",
+                "User": "ADMIN",
+                "Parameters": [{
+                    "Parameter": "Target Partition",
+                    "Value": "Storage1"
+                },
+                {
+                    "Parameter": "Source Partition",
+                    "Value": "Storage1"
+                }]
+            },
+            "Tubes": [{
+                    "Tube": "num1_96_03_12_8"
+                }, 
+                {
+                    "Tube": "num1_96_03_11_8"
+                } 
+                ]
+            }
+        }'''    
+        #may need to refactor tubes can have plate, and pltTPos with it
+        self.publish_entry('test', json_struct)
+        
         
         
 #using without a class based architecture

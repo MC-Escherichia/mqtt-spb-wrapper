@@ -23,6 +23,12 @@ def handle_export_request(evt: events.ImportRequest, uow: unit_of_work.AbstractU
     return
 
 def handle_pick_request(evt: events.ImportRequest, uow: unit_of_work.AbstractUnitOfWork):
+    with uow:
+        if evt.tubes == None:
+            logger.error("Tubes not found in command. Aborting now:")
+            return
+        else:
+            response = uow.enqueue(commands.PickCommand(f"{util.nearest_second()}_Import_jason.cariaga", 'jason.cariaga', evt.purpose_to_partition(), evt.parameters, evt.tubes)) 
     return
 
 
@@ -52,7 +58,12 @@ def handle_export_cmd(cmd: commands.ExportCommand, uow: unit_of_work.AbstractUni
     return response
 
 def handle_pick_cmd(cmd: commands.PickCommand, uow: unit_of_work.AbstractUnitOfWork):
-    return
+    with uow:
+        response = uow.biobank.exporting(cmd)
+        logger.info(response.content.decode("utf-8"))
+        
+        uow.enqueue(events.PickResponse().fromxml(response.content, cmd.transferstation))
+    return response
 
 
 #-----------Response Handlers--------------#
@@ -73,12 +84,21 @@ def handle_export_response(evt: events.ExportResponse, uow: unit_of_work.Abstrac
         
     return
 
+def handle_pick_response(evt: events.PickResponse, uow: unit_of_work.AbstractUnitOfWork):
+    with uow:
+        logger.info(f"handling export response here: {evt}" )
+        uow.mqttpub.publish_entry("test", evt.tojson())
+        
+        
+    return
+
 EVENT_HANDLERS = {
     events.ImportRequest: [handle_import_request],
     events.ExportRequest: [handle_export_request],
     events.PickRequest: [handle_pick_request],
     events.ImportResponse: [handle_import_response],
     events.ExportResponse: [handle_export_response],
+    events.PickResponse: [handle_pick_response],
     #events.CurrentJob: [handle_currentjob],
     #events.FinishedJob: [handle_finishedjob],
 }

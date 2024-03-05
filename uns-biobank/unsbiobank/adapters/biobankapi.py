@@ -45,7 +45,11 @@ class LiconicBioBankAPI():
         return response
     
     def picking(self, cmd):
-        pass
+        self.url = 'http://TTLSWNPR149153:8080/Scheduler/webresources/xml/pick' 
+        logger.info("sending pick command")
+        xmlcommand = ic(cmd.toxml())
+        response = self.send_liconic_cmd(xmlcommand)
+        return response
     
     
     

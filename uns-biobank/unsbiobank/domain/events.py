@@ -120,7 +120,43 @@ class ExportRequest(Event):
 
 @dataclass
 class PickRequest(Event):
-    pass
+    tubes: List[str]=None
+    parameters: List[str]=None #representative of the Liconic interface entries/inputs in simulation
+    purpose: str=None #alternative naming for partitions (TBD)
+    
+    def from_json(self, request):
+        request_load = ic(json.loads(request))
+        #first case: if request is a WHOLE import request from mqtt (using for dev testing)
+        #will test this option before moving to second case
+        if "STXRequest" in request_load:
+            ic("request is a whole json command. processing now")
+            request_load = request_load["STXRequest"]
+        else:
+            #second case: if UNS request is not like the intended XML import command (most likely in prod)
+            ic("request is a partial json command. will need to parse through")
+        cmd = request_load['Command']
+        params = []
+        
+        #check for parameters
+        for key in cmd:
+            if 'Parameters' == key: #covers duplicate parameters in json
+                #params.append( Parameter(cmd[key]['Parameter'], cmd[key]['Value'] if 'Value' in cmd[key] else None) )
+                params = cmd[key]
+        self.parameters = params if params != [] else None
+        
+        try: 
+            self.tubes = ic(request_load['Tubes']) #we will just keep anything inside tubes as is as rest of items are provided here:
+        except:
+            logger.info("No information provided on list of tubes. Request will not be continued..")
+            #need to make sure that command does not process to a xml command if this occurs
+        if "Partition" in cmd:
+            self.purpose = cmd["Partition"]
+        
+        return self
+    
+    def purpose_to_partition(self):
+        #eventually map purpose (user definited definition of partition) to Liconic partition type
+        return self.purpose
 
 
 @dataclass
@@ -189,5 +225,20 @@ class ExportResponse(Event):
                      }
         return json.dumps(json_data)
     
-    
+@dataclass
+class PickResponse(Event):
+    cmdid: str="Pick Job"
+    purpose: str=None #partition type: do we need in response?
+    errormsg: str=None
+
+    def tojson(self):
+        json_data = {
+                    "Response": {
+                        "Cmd": self.cmdid,
+                        "User": "jason.cariaga",
+                        "Error": self.errormsg                       
+                    }
+                     }
+        return json.dumps(json_data)
+
 #what API posts to us, or what we receive on MQTT json side before transforming to an xml command 

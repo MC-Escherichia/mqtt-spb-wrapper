@@ -52,10 +52,8 @@ class HiveMQSubscribe(pykka.ThreadingActor):
             #self.bus.handle(events.ImportRequest(None, None, []).from_json(msg))
         elif 'retrieveplate' in msgcompact: #export one plate
             self.bus.tell(events.ExportRequest(None, None).from_json(msg))
-            #self.bus.handle(events.ExportRequest(msg))
-        elif 'pick' in msgcompact:
-            self.bus.tell(events.PickRequest(msg))
-            #self.bus.handle(events.PickRequest(msg))
+        elif 'picktube' in msgcompact:
+            self.bus.tell(events.PickRequest().from_json(msg))
         else:
             logger.info("no command found, skipping handling msg - ")
         return

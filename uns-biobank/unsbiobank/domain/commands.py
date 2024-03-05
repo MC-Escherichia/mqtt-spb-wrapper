@@ -90,7 +90,28 @@ class ExportCommand(Command):
 
 @dataclass
 class PickCommand(Command):
-    pass 
+    cmdid: str #uses timestamp to create unique iding of command sent
+    userid: str
+    partition: str=None #optional
+    parameters: List[str]=None
+    tubes: List[str] = None #for pick tubes will need to be a customized list of json
+        
+    def toxml(self): #convert tube positions to px pya among other things in xml file
+        json_data = {"STXRequest": {
+                            "Command": {
+                                "ID": self.cmdid,
+                                "Cmd": "PickTubes",
+                                "User": "jason.cariaga"
+                            }
+                            
+                        }
+                     }
+        if self.parameters != None:
+            json_data['STXRequest']['Command']['Parameters'] = self.parameters
+        json_data['STXRequest']["Tubes"] = self.tubes
+        
+        ic(json_data)
+        return util.json_to_xml(json.dumps(json_data))
 
 #command as an abstraction of the request/API from UNS
 #

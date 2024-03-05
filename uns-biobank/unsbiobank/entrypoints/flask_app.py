@@ -39,7 +39,13 @@ def create_app(bus=None):#bootstrap=bootstrap, bus = None):
             uow.mqttpub.publish_test_export()
         
         return "Testing export now"
+    
+    @app.route('/pick')
+    def pick():
+        with app.bus.ask('uow') as uow:
+            uow.mqttpub.publish_test_pick()
         
+        return "Testing pick now"
     
     
     #Posts and receives data to/from Liconic and moves to handlers for processing
@@ -54,6 +60,4 @@ def create_app(bus=None):#bootstrap=bootstrap, bus = None):
 
 #if flask app is being run, will run subscribe (threaded) and flaskapp (main thread) at same time
 if __name__ == "__main__":
-    # clientsub = HiveMQSubscribe("tarpmpdapp03d", 1883, development=True)
-    # clientsub.run()
     create_app().run(use_reloader=False, debug=True, host='0.0.0.0') 
