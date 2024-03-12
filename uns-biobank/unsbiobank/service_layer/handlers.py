@@ -42,27 +42,29 @@ def handle_import_cmd(cmd: commands.ImportCommand, uow: unit_of_work.AbstractUni
         uow.mqttpub.publish_entry("test", "")
         logger.info(cmd)
         response=uow.biobank.importing(cmd)
-        #logger.info(response.encoding)
-        logger.info(response.content.decode("utf-8")) #this is what will go to the actual import response, NOT content
+        #TODO: how to handle disconnects
+        
+        
+        #logger.info(response.content.decode("utf-8")) #this is what will go to the actual import response, NOT content
         #sending response content into response event
-        uow.enqueue(events.ImportResponse().fromxml(ic(response.content), cmd.transferstation)) #using evt to provide request data for context in response
+        uow.enqueue(events.ImportResponse().fromxml(ic(response), cmd.transferstation)) #using evt to provide request data for context in response
     return response 
 
 def handle_export_cmd(cmd: commands.ExportCommand, uow: unit_of_work.AbstractUnitOfWork):
     logger.info(cmd)
     with uow:
         response = uow.biobank.exporting(cmd)
-        logger.info(response.content.decode("utf-8"))
+        logger.info(response)
         
-        uow.enqueue(events.ExportResponse().fromxml(response.content, cmd.transferstation))
+        uow.enqueue(events.ExportResponse().fromxml(response, cmd.transferstation))
     return response
 
 def handle_pick_cmd(cmd: commands.PickCommand, uow: unit_of_work.AbstractUnitOfWork):
     with uow:
         response = uow.biobank.exporting(cmd)
-        logger.info(response.content.decode("utf-8"))
+        logger.info(response)
         
-        uow.enqueue(events.PickResponse().fromxml(response.content, cmd.transferstation))
+        uow.enqueue(events.PickResponse().fromxml(response, cmd.transferstation))
     return response
 
 

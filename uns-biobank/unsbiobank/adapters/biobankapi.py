@@ -24,7 +24,7 @@ class LiconicBioBankAPI():
         except Exception as e:
             logger.warning(e)
             return "Connection to the Liconic API is broken.  Please check if Liconic system is running Apache server."
-        return response
+        return response.content
             
         
     def importing(self, cmd: commands.ImportCommand):

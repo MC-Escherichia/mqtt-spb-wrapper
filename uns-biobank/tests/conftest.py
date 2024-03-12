@@ -6,7 +6,7 @@ from dataclasses import dataclass, field
 from typing import Any
 from loguru import logger
 import pytest
-from unsbiobank.service_layer import handlers, unit_of_work
+from unsbiobank.service_layer import handlers, unit_of_work, messagebus
 from unittest.mock import MagicMock
 from unsbiobank.domain import events, commands
 from icecream import ic
@@ -15,10 +15,14 @@ import os
 import traceback
 import pytest
 from unittest.mock import MagicMock
-from unsbiobank.bootstrap import bootstrap
+from unsbiobank.bootstrap import bootstrap #import bootstrap
 from unsbiobank.entrypoints.flask_app import create_app
 from unsbiobank.adapters import biobankapi
 from unsbiobank.domain import commands
+
+@pytest.fixture()
+def consumer_mock(mocker):
+    return mocker.Mock()
 
 @pytest.fixture
 def import_job_xml():
@@ -69,6 +73,7 @@ def fake_uow(mocker):
 def bootstrap_test():
     def function(evt_handlers, cmd_handlers):
         def inner(*args, **kwargs):
+            logger.info("reached")
             logger.warning("Bootstrap test if overriding all args and kwargs")
             return  bootstrap(
                 False, FakeUnitOfWork(), False, evt_handlers, cmd_handlers, True
@@ -76,6 +81,13 @@ def bootstrap_test():
         return inner
     return function
 
+@pytest.fixture
+def fake_messagebus(consumer_mock, evt_handlers, cmd_handlers):
+    proxy = messagebus.MessageBus(fake_uow, evt_handlers, cmd_handlers).start(consumer_mock).proxy()
+    yield proxy
+    proxy.stop()
+    
+    
 @pytest.fixture
 def flask_client(bootstrap_test, mocker):
     event_stub = mocker.stub(name="Event Handler")
@@ -93,13 +105,26 @@ def flask_client(bootstrap_test, mocker):
         evt_handlers = {**handlers.EVENT_HANDLERS, **{evt_type: [event_handler]}}
         cmd_handlers = {**handlers.COMMAND_HANDLERS, **{cmd_type: cmd_handler}}
         app = create_app(bootstrap_test(evt_handlers, cmd_handlers))
+        ic(app.test_client())
         with app.test_client() as client:
-            return client, app, event_stub, cmd_stub
+            #app.bus does not seem to pass attribute ask, will try to directly call messagebus here
+            return client, app.bus(), event_stub, cmd_stub
 
     return create_client
 
 
+@pytest.fixture(scope="function")
+def real_client():
+    def create_client(import_lims=None):
+        def pseudo_bootstrap(*args, **kwargs):
+            return bootstrap(*args, **{**kwargs, **{"start_orm": False, "import_lims": import_lims}})
+        app = create_app(pseudo_bootstrap)
+        with app.test_client() as client:
+            with app.bus.uow as uow:
+                ic(uow)
+            return client, app.bus
 
+    yield create_client
 
 
 

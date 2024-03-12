@@ -19,11 +19,10 @@ def bootstrap(
     isinitschema: bool = False #used for running on adminschema
 ) -> messagebus.MessageBus:
     
-    with uow:
-        #uow.publish_entry("biobank/dev/test", 'Hello World')
-        if not ispytest:
+    if not ispytest:
+        with uow:
+            #uow.publish_entry("biobank/dev/test", 'Hello World')
             uow.mqttpub.clear_entry("test")
-            #uow.mqttpub.publish_test_import()
             
     dependencies = {"uow": uow}
 
@@ -44,9 +43,9 @@ def bootstrap(
         command_handlers=injected_command_handlers,
     )
 
-    #making client another actor reference for flask/bootstrap
-    clientsub = HiveMQSubscribe.start("tarpmpdapp03d", 1883, development=True, bus=bus) #topic subscribed to changes to ".../prod is development is False"
-    # clientsub.start()
+    if not ispytest:
+        #making client another actor reference for flask/bootstrap
+        clientsub = HiveMQSubscribe.start("tarpmpdapp03d", 1883, development=True, bus=bus) #topic subscribed to changes to ".../prod is development is False"
     
     logger.info("starting bus")
     return bus
