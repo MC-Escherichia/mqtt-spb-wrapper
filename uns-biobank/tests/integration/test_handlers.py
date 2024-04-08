@@ -1,40 +1,21 @@
 import pytest
-from unsbiobank.entrypoints import mqtt_eventconsumer
-from unsbiobank.service_layer import handlers, unit_of_work
-from unsbiobank.domain import commands
-from unsbiobank.adapters import mqtt_eventpublisher
+from unsbiobank.domain import util, commands, udt, events
 from icecream import ic  
 import json
 import xml.etree.ElementTree as ET
-from unsbiobank import bootstrap
+import xmltodict
+from unittest.mock import call
+import time
 
-json_file = '''{
-    "STXRequest": {
-        "Command": {
-            "ID": "00093457A",
-            "Cmd": "StorePlate",
-            "User": "ADMIN",
-            "Partition": "A",
-            "Transferstation": "1"
-        },
-        "Plates": {
-            "PltBCR": "00900935",
-            "PltMat": "Serum",
-            "PltTPos": {
-                "PX": "1",
-                "PY": "1",
-                "PYA": "A",
-                "PTV": "0"
-            },
-            "PltType": "0"
-        }
-    }
-}'''
-
-@pytest.mark.integration
-def test_import_handle(mqtt_client):
-    
-    client = mqtt_client()
-    client.handle_message(json_file)
-        
-    assert False
+@pytest.mark.app
+def test_evt_flask_client(flask_client,import_job_json):
+    _, bus, evt_stub, cmd_stub = flask_client(events.ImportRequest)
+    #with fake_uow as uow:
+    with bus.ask('uow') as uow:
+        try:
+            bus.ask(events.ImportRequest('1', 'A', []))
+            #evt_stub.assert_has_calls([call(events.ImportRequest('1','A', []))])
+            time.sleep(1)
+        except Exception as e:
+            ic(e)
+            assert False

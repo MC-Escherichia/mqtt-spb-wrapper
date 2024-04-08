@@ -75,7 +75,7 @@ class HiveMQPublish():
             "ID": "00093457A",
             "Cmd": "StorePlate",
             "User": "ADMIN",
-            "Partition": "Storage1",
+            "Partition": "Storage11",
             "Transferstation": "1"
         },
         "Plates": {
@@ -104,7 +104,7 @@ class HiveMQPublish():
                 "Transferstation": "1",
                 "Parameters": [{
                     "Parameter": "Target Partition",
-                    "Value": "Storage1"
+                    "Value": "Storage11"
                 }]
             },
             "Plates": {
@@ -124,11 +124,11 @@ class HiveMQPublish():
                 "User": "ADMIN",
                 "Parameters": [{
                     "Parameter": "Target Partition",
-                    "Value": "Storage1"
+                    "Value": "Storage11"
                 },
                 {
                     "Parameter": "Source Partition",
-                    "Value": "Storage1"
+                    "Value": "Storage11"
                 }]
             },
             "Tubes": [{

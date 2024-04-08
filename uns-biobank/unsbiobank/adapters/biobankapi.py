@@ -37,14 +37,14 @@ class LiconicBioBankAPI():
         response = self.send_liconic_cmd(xmlcommand)
         return response
           
-    def exporting(self, cmd):
+    def exporting(self, cmd: commands.ExportCommand):
         self.url = 'http://TTLSWNPR149153:8080/Scheduler/webresources/xml/export' 
         logger.info("sending export command")
         xmlcommand = ic(cmd.toxml())
         response = self.send_liconic_cmd(xmlcommand)
         return response
     
-    def picking(self, cmd):
+    def picking(self, cmd: commands.PickCommand):
         self.url = 'http://TTLSWNPR149153:8080/Scheduler/webresources/xml/pick' 
         logger.info("sending pick command")
         xmlcommand = ic(cmd.toxml())

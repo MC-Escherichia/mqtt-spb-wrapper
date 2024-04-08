@@ -4,7 +4,6 @@ from loguru import logger
 from . import commands, events
 import sys
 
-#TODO: request to command for domain to start
 
 #make below abstract
 class JobQueue(metaclass=ABCMeta):
@@ -21,11 +20,13 @@ class BioBankQueue(JobQueue):
     def __init__(self):
         super().__init__()
         self.request = ''
-        
-    def get_job(self):
-        
-        
-        return 
+        self.queue = []
+    
+    def _get_job(self):
+        return self.queue.pop(0)
+    
+    def add_job(self, job):
+        self.queue.append(job)
 
 #to handle future commands that are in queue to be sent to Liconic API
 def dispatch_request():

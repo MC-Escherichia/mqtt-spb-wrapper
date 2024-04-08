@@ -29,7 +29,7 @@ class ImportRequest(Event):
     purpose: str #alternative naming for partitions (TBD)
     plates: List[Plate]
     parameters: List[str]=None #representative of the Liconic interface entries/inputs in simulation
-    barcode: str=None
+    barcode: str=None #optional as plate should contain barcode already
     
     #we need to know what mqtt will consume from UNS before finalizing function
     def from_json(self, request):
@@ -55,7 +55,8 @@ class ImportRequest(Event):
                 except:
                     logger.info("No PTb found. using rest of plate data for tube context:")
                     tubes.append( Tube('', plate_fld[key], plate_fld[key]['PTV']) )
-        
+        self.barcode = plate_fld['PltBCR'] if 'PltUID' not in plate_fld else plate_fld['PltUID']
+            
         for key in cmd:
             if 'Parameters' == key: 
                 params = cmd[key]
@@ -99,6 +100,7 @@ class ExportRequest(Event):
         try: #since plate field is optional...
             plate_fld = ic(request_load['Plates'])
             self.barcode = plate_fld['PltBCR'] if 'PltUID' not in plate_fld else plate_fld['PltUID']
+            ic("here")
         except:
             logger.info("Either barcode for plate was not provided or plate in request does NOT exist.")
         
@@ -173,7 +175,11 @@ class ImportResponse(Event):
         json_data = json.loads(util.xml_to_json(xml_data))
         ic(json_data)
         #self.cmdid = json_data["STXRequest"]["Command"]["Cmd"]
-        self.errormsg = "None" if json_data["STXRequest"]["Answer"]["Status"] == "OK" else json_data["STXRequest"]["Answer"]["ErrMsg"]
+        try:
+            self.errormsg = "None" if json_data["STXRequest"]["Answer"]["Status"] == "OK" else json_data["STXRequest"]["Answer"]["ErrMsg"]
+        except Exception as e: #covers when connection to API is broken or if server is turned off:
+            logger.warning(e)
+            self.errormsg = json_data["Error"]
         ic(self.errormsg)
         self.transferstation = transferstation
         

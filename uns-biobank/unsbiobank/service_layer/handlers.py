@@ -13,14 +13,14 @@ def handle_import_request(evt: events.ImportRequest, uow: unit_of_work.AbstractU
         #TODO: figure out what to do with current import event before sending data to import command
         response = uow.enqueue(commands.ImportCommand(f"{util.nearest_second()}_Import_jason.cariaga", 'jason.cariaga', evt.purpose_to_partition(), evt.transferstation, evt.plates)) 
         
-    return
+    return response
 
 def handle_export_request(evt: events.ImportRequest, uow: unit_of_work.AbstractUnitOfWork):
     ic(evt)
     with uow:
         response = uow.enqueue(commands.ExportCommand(f"{util.nearest_second()}_Import_jason.cariaga", 'jason.cariaga',  evt.transferstation, evt.parameters, evt.barcode)) 
 
-    return
+    return response
 
 def handle_pick_request(evt: events.ImportRequest, uow: unit_of_work.AbstractUnitOfWork):
     with uow:
@@ -29,7 +29,7 @@ def handle_pick_request(evt: events.ImportRequest, uow: unit_of_work.AbstractUni
             return
         else:
             response = uow.enqueue(commands.PickCommand(f"{util.nearest_second()}_Import_jason.cariaga", 'jason.cariaga', evt.purpose_to_partition(), evt.parameters, evt.tubes)) 
-    return
+    return response
 
 
 #-----------Command Handlers--------------#

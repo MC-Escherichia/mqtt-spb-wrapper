@@ -16,7 +16,8 @@ class MessageBus(pykka.ThreadingActor):
         self,
         uow: unit_of_work.AbstractUnitOfWork,
         event_handlers: Dict[Type[events.Event], List[Callable]],
-        command_handlers: Dict[Type[commands.Command], Callable]
+        command_handlers: Dict[Type[commands.Command], Callable],
+        ispytest=False
     ):
         super().__init__()
         self.queue = deque([])

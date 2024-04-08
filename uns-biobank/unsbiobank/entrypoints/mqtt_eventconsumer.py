@@ -9,7 +9,6 @@ from unsbiobank.domain import events, commands
 
 #Subscribing for messages to MQTT HiveMQ using the REDIS style connector 
 class HiveMQSubscribe(pykka.ThreadingActor):
-    #TODO: will need a bus for accessing handlers? need handlers to determine 
     #which job we use and how to process message from that answer 
     def __init__(self, broker_address, port, development = False, bus = None):
         super().__init__()
