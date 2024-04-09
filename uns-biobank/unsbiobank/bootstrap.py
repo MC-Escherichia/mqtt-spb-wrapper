@@ -29,11 +29,11 @@ def bootstrap(
     injected_event_handlers = {
         event_type: [
             inject_dependencies(handler, dependencies) for handler in handlers]
-        for event_type, handlers in handlers.EVENT_HANDLERS.items()
+        for event_type, handlers in event_handlers.items()
     }
     injected_command_handlers = {
         command_type: inject_dependencies(handler, dependencies)
-        for command_type, handler in handlers.COMMAND_HANDLERS.items()
+        for command_type, handler in command_handlers.items()
     }
 
     #making bus an actor reference

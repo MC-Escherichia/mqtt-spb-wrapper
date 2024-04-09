@@ -152,7 +152,7 @@ def stub_bus(bootstrap_test, mocker, fake_uow): #appears to run without errors b
     event_stub = mocker.stub(name="Event Handler")
     cmd_stub = mocker.stub(name="Command Handler")
 
-    def event_handler(event):
+    def event_handler(event, uow):
         logger.debug(event)
         return event_stub(event)
 
@@ -162,9 +162,10 @@ def stub_bus(bootstrap_test, mocker, fake_uow): #appears to run without errors b
 
 
     def create_bus(evt_type=None, cmd_type=None):
-        evt_handlers = {**handlers.EVENT_HANDLERS, **{evt_type: [event_handler]}}
+        evt_handlers = ic({**handlers.EVENT_HANDLERS, **{evt_type: [event_handler]}})
         cmd_handlers = {**handlers.COMMAND_HANDLERS, **{cmd_type: cmd_handler}}
-        bus = messagebus.MessageBus.start(fake_uow, event_handlers=evt_handlers, command_handlers=cmd_handlers)
+        bus = bootstrap(uow = fake_uow, event_handlers=evt_handlers, command_handlers=cmd_handlers, ispytest = True)
+        #bus = messagebus.MessageBus.start(fake_uow, event_handlers=evt_handlers, command_handlers=cmd_handlers)
         def stop():
             bus.stop()
         return bus, event_stub, cmd_stub, stop

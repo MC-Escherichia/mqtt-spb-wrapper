@@ -11,11 +11,11 @@ import time
 #need to call try, finally in order to stop thread 
 @pytest.mark.app
 def test_cmd_stub_bus(stub_bus):
-    bus, _, cmd_stub, stop = stub_bus(commands.ImportCommand)
+    bus, _, cmd_stub, stop = stub_bus(cmd_type = commands.ImportCommand)
     try:
         #_, bus, evt_stub, cmd_stub = flask_client(events.ImportRequest, commands.ImportCommand)
         bus.tell(commands.ImportCommand('StorePlate', 'ADMIN', 'A', '1', []))
-        time.sleep(3)
+        time.sleep(1)
         cmd_stub.assert_called_once_with(commands.ImportCommand('StorePlate', 'ADMIN', 'A', '1', []))
         #assert True
     finally:
