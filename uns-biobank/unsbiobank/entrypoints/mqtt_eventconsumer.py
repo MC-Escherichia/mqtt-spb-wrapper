@@ -10,7 +10,7 @@ from unsbiobank.domain import events, commands
 #Subscribing for messages to MQTT HiveMQ using the REDIS style connector 
 class HiveMQSubscribe(pykka.ThreadingActor):
     #which job we use and how to process message from that answer 
-    def __init__(self, broker_address, port, development = False, bus = None):
+    def __init__(self, broker_address, port, development = True, bus = None):
         super().__init__()
         self.client = mqtt.Client()
         self.client.on_connect = self.on_connect

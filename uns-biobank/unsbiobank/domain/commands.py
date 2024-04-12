@@ -57,7 +57,8 @@ class ImportCommand(Command):
     #maps a plate's size to a specific type
     def size_to_type(self, plate):
         ic(plate.size)
-        pass
+        #if plate size matches a type, reiterate which partition it will go to by the size. return self
+        return self
 
 @dataclass
 class ExportCommand(Command):

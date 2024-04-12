@@ -8,15 +8,23 @@ from unittest.mock import call
 import time
 
 
-#need to call try, finally in order to stop thread 
 @pytest.mark.app
-def test_cmd_stub_bus(stub_bus):
-    bus, _, cmd_stub, stop = stub_bus(cmd_type = commands.ImportCommand)
-    try:
-        #_, bus, evt_stub, cmd_stub = flask_client(events.ImportRequest, commands.ImportCommand)
-        bus.tell(commands.ImportCommand('StorePlate', 'ADMIN', 'A', '1', []))
-        time.sleep(1)
-        cmd_stub.assert_called_once_with(commands.ImportCommand('StorePlate', 'ADMIN', 'A', '1', []))
-        #assert True
-    finally:
-        stop()
+def test_cmd_to_xml(fake_uow):
+    with fake_uow as uow:
+        cmd = commands.ImportCommand('storeplate', 'ADMIN', 'A', '1', [])
+        result = ic(cmd.toxml()) #translating python dataclass to xml
+        ic(cmd)
+        assert cmd.transferstation == '1'
+        assert '<ID>storeplate</ID>' in result
+
+#TODO: tests how plate size will alter the dataclass for its command
+@pytest.mark.app
+@pytest.mark.skip
+def test_cmd_sizetotype(fake_uow):
+    with fake_uow as uow:
+        cmd = commands.ImportCommand('storeplate', 'ADMIN', 'A', '1', [])
+        result = ic(cmd.size_to_type()) #translating python dataclass to xml
+        ic(cmd)
+        #need to get proper data to work with size mapping
+        assert False
+

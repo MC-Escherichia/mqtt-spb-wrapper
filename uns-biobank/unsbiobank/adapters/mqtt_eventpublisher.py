@@ -20,14 +20,14 @@ from loguru import logger
 
 #Publishing to MQTT HiveMQ using the REDIS style connector 
 class HiveMQPublish():
-    def __init__(self, broker_address, port):
+    def __init__(self, broker_address, port, development = True):
         super().__init__()
         self.client = mqtt.Client()
         self.client.on_connect = self.on_connect
         logger.info("initializing MQTT publisher")
         self.client.connect(broker_address, port,  60)
         #assign landing topic here:
-        self.topic = "biobank/dev/"
+        self.topic = "biobank/dev/" if development else "biobank/prod"
     
     def __enter__(self):
         self.start()

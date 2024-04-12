@@ -6,16 +6,29 @@ import xml.etree.ElementTree as ET
 import xmltodict
 from unittest.mock import call
 import time
+            
+#need to call try, finally in order to stop thread 
+#TODO: works as intended make other tests be defined based on stub bus instead of other versions
+@pytest.mark.integration
+def test_importrequest_stub_bus(stub_bus):
+    bus, evt_stub, _, stop = stub_bus(events.ImportRequest)
+    try:
+        bus.tell(events.ImportRequest('1', 'A', []))
+        time.sleep(1)
+        evt_stub.assert_called_once_with(events.ImportRequest('1', 'A', []))
+        #assert True
+    finally:
+        stop()
 
-@pytest.mark.app
-def test_evt_flask_client(flask_client,import_job_json):
-    _, bus, evt_stub, cmd_stub = flask_client(events.ImportRequest)
-    #with fake_uow as uow:
-    with bus.ask('uow') as uow:
-        try:
-            bus.ask(events.ImportRequest('1', 'A', []))
-            #evt_stub.assert_has_calls([call(events.ImportRequest('1','A', []))])
-            time.sleep(1)
-        except Exception as e:
-            ic(e)
-            assert False
+
+#testing command implementation
+@pytest.mark.integration
+def test_importcmd_stub_bus(stub_bus):
+    bus, _, cmd_stub, stop = stub_bus(cmd_type = commands.ImportCommand)
+    try:
+        bus.tell(commands.ImportCommand('StorePlate', 'ADMIN', 'A', '1', []))
+        time.sleep(1)
+        cmd_stub.assert_called_once_with(commands.ImportCommand('StorePlate', 'ADMIN', 'A', '1', []))
+        #assert True
+    finally:
+        stop()
