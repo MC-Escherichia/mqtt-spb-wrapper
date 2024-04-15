@@ -2,7 +2,7 @@
 	"STXRequest": {
 		"Command": {
 			"ID": "2552",
-			"Cmd": "Import",
+			"Cmd": "StorePlate",
 			"User": "ram.raman",
 			"Partition": "DEV-0.5mL Matrix",
 			"Transferstation": "1"

@@ -180,10 +180,23 @@ def flask_client(bootstrap_test, mocker): #appears to run without errors but can
 
 
 @pytest.fixture(scope="function")
-def real_client(): #issue, runs with mqtt consumer and liconic publisher (dont need this), doesnt stop running either
-    def create_client(import_lims=None, mqttsub = False):
+def real_client(mocker): #issue, runs with mqtt consumer and liconic publisher (dont need this), doesnt stop running either
+    event_stub = mocker.stub(name="Event Handler")
+    cmd_stub = mocker.stub(name="Command Handler")
+    
+    def event_handler(event):
+        logger.debug(event)
+        return event_stub(event)
+
+    def cmd_handler(cmd):
+        logger.debug(cmd)
+        return cmd_stub(cmd)
+    
+    def create_client(mqttsub = False, evt_type=None, cmd_type=None):
         def pseudo_bootstrap(*args, **kwargs):
-            return bootstrap(*args, **{**kwargs, **{"ispytest": True}})
+            evt_handlers = {**handlers.EVENT_HANDLERS, **{evt_type: [event_handler]}} if evt_type is not None else handlers.EVENT_HANDLERS
+            cmd_handlers = {**handlers.COMMAND_HANDLERS, **{cmd_type: cmd_handler}} if cmd_type is not None else handlers.COMMAND_HANDLERS
+            return bootstrap(*args, **{**kwargs, **{"ispytest": True, "event_handlers": evt_handlers, "command_handlers": cmd_handlers}})
         def stop():
             bus.stop()
             if mqttsub:
@@ -194,7 +207,7 @@ def real_client(): #issue, runs with mqtt consumer and liconic publisher (dont n
             if mqttsub:
                 clientsub = HiveMQSubscribe.start("tarpmpdapp03d", 1883, development=True, bus=bus)
                 
-            return client, bus, stop
+            return client, bus, event_stub, cmd_stub, stop
 
     yield create_client
 
