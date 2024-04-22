@@ -27,7 +27,7 @@ class ExpiredJob(Event):
 class ImportRequest(Event):
     transferstation: str
     purpose: str #alternative naming for partitions (TBD)
-    plates: List[Plate]
+    plates: List[Plate] #if multiple plates yield different sizes make into separate jobs
     parameters: List[str]=None #representative of the Liconic interface entries/inputs in simulation
     barcode: str=None #optional as plate should contain barcode already
     
@@ -83,7 +83,9 @@ class ExportRequest(Event):
     #purpose: str #alternative naming for partitions (TBD)
     #plates: Plate #one plate being exported at a time
     parameters: List[str]=None #includes the partition/purpose and whether is a pickjob export
-    barcode: str=None #we just need this to identify plate
+    barcode: str=None #main way to identify plate (either stores barcode or userid)
+    pltuid: str=None #secondary identification for plate references in export (dont recommend to use)
+    plttype: str=None
     
     def from_json(self, request):
         request_load = ic(json.loads(request))
@@ -99,7 +101,13 @@ class ExportRequest(Event):
         params = []
         try: #since plate field is optional...
             plate_fld = ic(request_load['Plates'])
-            self.barcode = plate_fld['PltBCR'] if 'PltUID' not in plate_fld else plate_fld['PltUID']
+            if 'PltUID' not in plate_fld:
+                self.barcode = plate_fld['PltBCR'] 
+            else:
+                self.pltuid = plate_fld['PltUID']
+                
+                
+                
             ic("here")
         except:
             logger.info("Either barcode for plate was not provided or plate in request does NOT exist.")
@@ -110,10 +118,19 @@ class ExportRequest(Event):
                 #params.append( Parameter(cmd[key]['Parameter'], cmd[key]['Value'] if 'Value' in cmd[key] else None) )
                 params = cmd[key]
         self.parameters = params if params != [] else None
+        self.plttype = cmd['PltType']
         #self.purpose = cmd['Partition']
         self.transferstation = cmd['Transferstation']
         
         return self
+    
+    def platetype_to_cmd(self):
+        if '1.9' in self.plttype:
+            return 1
+        elif '.5' in self.plttype:
+            return 2
+        else: 
+            return 3 
     
     # def purpose_to_partition(self):
     #     return self.purpose
@@ -125,6 +142,7 @@ class PickRequest(Event):
     tubes: List[str]=None
     parameters: List[str]=None #representative of the Liconic interface entries/inputs in simulation
     purpose: str=None #alternative naming for partitions (TBD)
+    plttype: str=None
     
     def from_json(self, request):
         request_load = ic(json.loads(request))
@@ -154,7 +172,17 @@ class PickRequest(Event):
         if "Partition" in cmd:
             self.purpose = cmd["Partition"]
         
+        self.plttype = cmd['PltType']
+        
         return self
+    
+    def platetype_to_cmd(self):
+        if '1.9' in self.plttype:
+            return 1
+        elif '.5' in self.plttype:
+            return 2
+        else: 
+            return 3 
     
     def purpose_to_partition(self):
         #eventually map purpose (user definited definition of partition) to Liconic partition type
@@ -236,6 +264,16 @@ class PickResponse(Event):
     cmdid: str="Pick Job"
     purpose: str=None #partition type: do we need in response?
     errormsg: str=None
+
+    #assign xml response from liconic to dataclass content
+    def fromxml(self, xml_data):
+        json_data = json.loads(util.xml_to_json(xml_data))
+        ic(json_data)
+        #self.cmdid = json_data["STXRequest"]["Command"]["Cmd"]
+        self.errormsg = "None" if json_data["STXRequest"]["Answer"]["Status"] == "OK" else json_data["STXRequest"]["Answer"]["ErrMsg"]
+        ic(self.errormsg)
+        
+        return self
 
     def tojson(self):
         json_data = {

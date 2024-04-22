@@ -5,6 +5,7 @@ from loguru import logger
 from icecream import ic
 import itertools as it
 from unsbiobank.adapters import biobankapi, mqtt_eventpublisher
+from unsbiobank.domain import model
 
 
 #are we assuming many commands will be entered during the duration 
@@ -15,8 +16,10 @@ class AbstractUnitOfWork(abc.ABC):
     #mqttpub: mqtt_eventpublisher.HiveMQPublish
     def __init__(self):
         self.biobank = biobankapi.LiconicBioBankAPI()
+        self.biobank2 = biobankapi.LiconicBiobankAPI_2()
         self.transients = []
-        
+        #trying out queue here
+        self.biobankqueue = model.BioBankQueue()
         
     def __enter__(self) -> AbstractUnitOfWork:
         self.committed = False
@@ -34,6 +37,7 @@ class AbstractUnitOfWork(abc.ABC):
 
 
     def enqueue(self, *messages):
+        
         return self.transients.extend(messages)
 
     def collect_new_events(self):

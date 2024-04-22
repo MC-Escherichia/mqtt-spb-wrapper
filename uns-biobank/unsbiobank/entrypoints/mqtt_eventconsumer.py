@@ -18,10 +18,12 @@ class HiveMQSubscribe(pykka.ThreadingActor):
         self.bus = bus
         logger.info("initializing MQTT subscriber")
         self.client.connect(broker_address, port,  60)
+        
         if development:
             self.client.subscribe("biobank/dev/#") #replace path at some point
         else:
             self.client.subscribe("biobank/prod/#")
+            
         logger.info(f"initializing subscriber at: {threading.current_thread()}")
         # thread1 = threading.Thread(target=self.run(), name="runThread")
         # thread1.start()
@@ -45,6 +47,7 @@ class HiveMQSubscribe(pykka.ThreadingActor):
         logger.info(f"Handling message: {msg}")
         logger.info(f"subscriber handler starting at: {threading.current_thread()}")
         msgcompact = ''.join(msg.split()).lower()
+        
         #need to figure out how to determine MQTT request to event request type:
         if  'storeplate' in msgcompact: #import one plate
             self.bus.tell(events.ImportRequest(None, None, []).from_json(msg))

@@ -23,7 +23,9 @@ class ImportCommand(Command):
     userid: str #do we need a new ID primarily for this project?
     partition: str #so far we only know one partition per system
     transferstation: str
-    plates: List[Plate] #plates will also have tube data within each one..
+    plate: Plate #plates will also have tube data within each one..
+    biobankid: str=None #use it to figure out which hostname to send to by using tube size of the plate
+
     #parameters: List[str] #for additional functional params
     #barcode: str
     
@@ -39,23 +41,31 @@ class ImportCommand(Command):
                             }
                         }
                      }
-        #adding in plates:
-        for plate in self.plates:
+
+        #for multiple plates in a command
+        #for plate in self.plates:
             #make tube position json before setting up new plate json
-            tube_json = [tube.position for tube in plate.tubes]
-            
-            json_data["STXRequest"]["Plates"] = {
-                                "PltBCR": plate.barcode,   #TODO needs work as barcode solution still TBD either use this or PltUID
-                                "PltTPos": tube_json,
-                                "PltType": plate.size
-                            }
+        tube_json = [tube.position for tube in self.plate.tubes]
+        
+        json_data["STXRequest"]["Plates"] = {
+                            "PltBCR": self.plate.barcode,   #TODO needs work as barcode solution still TBD either use this or PltUID
+                            "PltTPos": tube_json,
+                            "PltType": self.plate.size
+                        }
+        if '1.9' in self.plate.size:
+            self.biobankid = 1
+        elif '.5' in self.plate.size:
+            self.biobankid = 2
+        else: 
+            self.biobankid = 3 #TODO: what to do for sizes outside of 2 tube sizes
+        ic(self.biobankid)
         #picks out platetype from plates
         #throws error if plate is empty
         ic(json_data)
         return util.json_to_xml(json.dumps(json_data))
 
     #maps a plate's size to a specific type
-    def size_to_type(self, plate):
+    def tube_size_to_host(self, plate):
         ic(plate.size)
         #if plate size matches a type, reiterate which partition it will go to by the size. return self
         return self
@@ -68,6 +78,7 @@ class ExportCommand(Command):
     #plates: List[Plate] #plates will also have tube data within each one..
     parameters: List[str]=None #assuming 
     barcode: str=None #barcode of plate being extracted
+    biobankid: str=None
     
     def toxml(self): #convert tube positions to px pya among other things in xml file
         json_data = {"STXRequest": {
@@ -86,7 +97,14 @@ class ExportCommand(Command):
         ic(json_data)
         return util.json_to_xml(json.dumps(json_data))
     
-    
+    # def tube_size_to_host(self, platetype):
+    #     if '1.9' in platetype:
+    #         self.biobankid = 1
+    #     elif '.5' in platetype:
+    #         self.biobankid = 2
+    #     else: 
+    #         self.biobankid = 3 
+    #     ic(self.biobankid)
     
 
 @dataclass
@@ -96,6 +114,7 @@ class PickCommand(Command):
     partition: str=None #optional
     parameters: List[str]=None
     tubes: List[str] = None #for pick tubes will need to be a customized list of json
+    biobankid: str=None
         
     def toxml(self): #convert tube positions to px pya among other things in xml file
         json_data = {"STXRequest": {

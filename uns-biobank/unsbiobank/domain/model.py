@@ -27,6 +27,14 @@ class BioBankQueue(JobQueue):
     
     def add_job(self, job):
         self.queue.append(job)
+        
+    #have threshold of 5 jobs, > 5 wait, <5 send jobs all through
+    def send_job(self):
+        if len(self.queue) >= 5:
+            
+            return None
+        else:
+            return self.get_job()
 
 #to handle future commands that are in queue to be sent to Liconic API
 def dispatch_request():

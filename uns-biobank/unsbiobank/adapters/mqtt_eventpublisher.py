@@ -66,7 +66,7 @@ class HiveMQPublish():
         logger.info("Message success with result: " + str(result))
         #self.client.loop_stop()
 
-    def publish_test_import(self):
+    def publish_test_import(self, topic = 'test'):
         #TODO figure out final request outlook for all commands 
         #should we assume PltTPos from UNS will be stored as a dict of json structs?
         json_struct = '''{
@@ -87,11 +87,11 @@ class HiveMQPublish():
                 "PYA": "A",
                 "PTV": "1"
             },
-            "PltType": "1"
+            "PltType": "1.9ml"
         }
     }
 }'''
-        self.publish_entry('test', json_struct)
+        self.publish_entry(topic, json_struct)
         
     def publish_test_export(self):
         #for repeating keys like parameters, we should assume coming in from UNS is that they are stored as a dictionary of json structs
@@ -102,6 +102,7 @@ class HiveMQPublish():
                 "Cmd": "RetrievePlate",
                 "User": "ADMIN",
                 "Transferstation": "1",
+                "PltType": "1.9ml", 
                 "Parameters": [{
                     "Parameter": "Target Partition",
                     "Value": "Storage11"
@@ -122,22 +123,26 @@ class HiveMQPublish():
                 "ID": "20201",
                 "Cmd": "PickTubes",
                 "User": "ADMIN",
+                "PltType" : "1.9ml", 
                 "Parameters": [{
                     "Parameter": "Target Partition",
                     "Value": "Storage11"
                 },
                 {
                     "Parameter": "Source Partition",
-                    "Value": "Storage11"
+                    "Value": "Storage12"
                 }]
             },
             "Tubes": [{
-                    "Tube": "num1_96_03_12_8"
+                    "Tube": "TestPlateRDE_96_02_1_1"
                 }, 
                 {
-                    "Tube": "num1_96_03_11_8"
+                    "Tube": "TestPlateRDE_96_02_3_1"
                 } 
-                ]
+                ],
+            "Plates": {
+                "PltType": "1.9ml"
+            }
             }
         }'''    
         #may need to refactor tubes can have plate, and pltTPos with it

@@ -22,7 +22,7 @@ def test_mqtt_import(real_client, import_job_json):
     try:
         with bus.ask("uow") as uow:
             with open(import_job_json) as json_data:
-                query = ic(json.load(json_data))
+                query = json.load(json_data)
                 query = json.dumps(query)
                 uow.mqttpub.publish_entry("testmqtt", query)
             time.sleep(3)
@@ -30,4 +30,4 @@ def test_mqtt_import(real_client, import_job_json):
             evt_stub.assert_called_once_with(events.ImportRequest(transferstation='1', purpose='DEV-0.5mL Matrix', plates=[Plate(barcode='318221', tubes=[], size='Matrix 0.5ml')], parameters=None, barcode='318221'))
     finally:
         stop()
-        #assert False
+        assert False
