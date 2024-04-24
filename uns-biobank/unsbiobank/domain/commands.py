@@ -128,7 +128,33 @@ class PickCommand(Command):
                      }
         if self.parameters != None:
             json_data['STXRequest']['Command']['Parameters'] = self.parameters
-        json_data['STXRequest']["Tubes"] = self.tubes
+            
+        #dealing with customized tube setup: will and can include plate barcode and will need
+        #to be processed in xml
+        json_data['STXRequest']["Tubes"] = []
+        for tube in self.tubes:
+            if "PlateBCR" in tube:
+                tube_json = {
+                        "Tube": tube["Tube"],
+                        "Plate": {
+                        "PlateBCR": tube["PlateBCR"],
+                        "PltType": tube["PltType"]
+                        }
+                    }
+                if "PltTPos" in tube:
+                    tube_json["PltTPos"] = tube['PltTPos']
+                    
+                # json_data['STXRequest']["Tubes"].append({ 
+                #     "Tube": tube["Tube"],
+                #     "Plate": {
+                #         "PlateBCR": tube["PlateBCR"]
+                #     }})
+                json_data['STXRequest']["Tubes"].append(tube_json)
+                
+            else:
+                json_data['STXRequest']["Tubes"].append(tube)
+        
+        #json_data['STXRequest']["Tubes"] = self.tubes
         
         ic(json_data)
         return util.json_to_xml(json.dumps(json_data))

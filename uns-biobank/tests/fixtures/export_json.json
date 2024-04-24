@@ -1,0 +1,18 @@
+{
+	"STXRequest": {
+		"Command": {
+			"ID": "00138486DF",
+			"Cmd": "RetrievePlate",
+			"User": "ADMIN",
+			"Transferstation": "1",
+			"PltType": "1.9ml", 
+			"Parameters": [{
+				"Parameter": "Target Partition",
+				"Value": "Storage11"
+			}]
+		},
+		"Plates": {
+			"PltBCR": "00900935"
+		}
+	}
+}

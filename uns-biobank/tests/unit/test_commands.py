@@ -9,9 +9,17 @@ import time
 
 
 @pytest.mark.app
-def test_cmd_to_xml(fake_uow):
+def test_cmd_to_xml(fake_uow, import_job_json):
     with fake_uow as uow:
-        cmd = commands.ImportCommand('storeplate', 'ADMIN', 'A', '1', [])
+        with open(import_job_json) as json_data:
+            query = json.load(json_data)
+            #tubepos = query['STXRequest']['Plates']['Tubes'][]
+        cmd = commands.ImportCommand('storeplate', 'ADMIN', 'A', '1', udt.Plate('',udt.Tube('',{
+                "PX": "1",
+                "PY": "1",
+                "PYA": "A",
+                "PTV": "1"
+            },''),''))
         result = ic(cmd.toxml()) #translating python dataclass to xml
         ic(cmd)
         assert cmd.transferstation == '1'

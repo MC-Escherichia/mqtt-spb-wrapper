@@ -1,0 +1,41 @@
+{"STXRequest": {
+    "Command": {
+        "ID": "20201",
+        "Cmd": "PickTubes",
+        "User": "ADMIN",
+        "PltType" : "1.9ml", 
+        "Parameters": [{
+            "Parameter": "Target Partition",
+            "Value": "Storage11"
+        },
+        {
+            "Parameter": "Source Partition",
+            "Value": "Storage12"
+        }]
+    },
+    "Tubes": [{
+            "Tube": "TestPlateRDE_96_02_1_1",
+            "PlateBCR": "TestPlateRDE2",
+            "PltTPos": {
+                "PX": "1",
+                "PY": "1",
+                "PYA": "A"
+            },
+            "PltType": "FluidX 0.5ml"
+        }, 
+        {
+            "Tube": "TestPlateRDE_96_02_3_1",
+            "PlateBCR": "TestPlateRDE2",
+            "PltTPos": {
+                "PX": "3",
+                "PY": "1",
+                "PYA": "A"
+            },
+            "PltType": "FluidX 0.5ml"
+        }
+        ],
+    "Plates": {
+        "PltType": "1.9ml"
+    }
+    }
+}

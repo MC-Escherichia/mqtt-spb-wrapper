@@ -16,23 +16,48 @@ def test_realbiobank_import(real_client):
     stop()
     assert False
 
+@pytest.mark.integration
+@pytest.mark.skip
+def test_realbiobank_export(real_client):
+    _, bus, evt_stub, cmd_stub, stop = real_client(mqttsub = True)
+    with bus.ask("uow") as uow:
+        uow.mqttpub.publish_test_export(topic = 'testexport')
+        time.sleep(3)
+        uow.mqttpub.clear_entry("testexport")
+    stop()
+    
+    assert False
+    
+@pytest.mark.integration
+@pytest.mark.skip
+def test_realbiobank_pick(real_client):
+    _, bus, evt_stub, cmd_stub, stop = real_client(mqttsub = True)
+    with bus.ask("uow") as uow:
+        uow.mqttpub.publish_test_pick(topic = 'testpick')
+        time.sleep(3)
+        uow.mqttpub.clear_entry("testpick")
+    stop()
+    
+    assert False
 
 
 @pytest.mark.integration 
-def test_fakebiobank_import(fake_uow, import_job_json):
+def test_fakebiobank_import(fake_uow):
     uow = fake_uow
-    cmd = commands.ImportCommand("Import", "ADMIN", "A", "1", [udt.Plate('00900935', '', '0')])
+    cmd = commands.ImportCommand("Import", "ADMIN", "A", "1", udt.Plate('00900935', '', '0'))
     assert isinstance(uow.biobank.importing(cmd).decode(), str)
 
 
 @pytest.mark.integration
-def test_biobank_export(fake_uow):
+@pytest.mark.skip
+def test_fakebiobank_export(fake_uow):
     uow = fake_uow
     
     assert False
     
 @pytest.mark.integration
-def test_biobank_pick(fake_uow):
+@pytest.mark.skip
+def test_fakebiobank_pick(fake_uow):
     uow = fake_uow
     
     assert False

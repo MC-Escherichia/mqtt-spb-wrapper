@@ -106,8 +106,6 @@ class ExportRequest(Event):
             else:
                 self.pltuid = plate_fld['PltUID']
                 
-                
-                
             ic("here")
         except:
             logger.info("Either barcode for plate was not provided or plate in request does NOT exist.")

@@ -3,7 +3,6 @@ from unsbiobank.domain import model,events, commands
 from unsbiobank.service_layer import unit_of_work
 from datetime import datetime
 from unittest.mock import call
-import pandas as pd
 import re
 import itertools as it
 from icecream import ic

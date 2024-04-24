@@ -6,7 +6,7 @@ import xml.etree.ElementTree as ET
 import xmltodict
 
 @pytest.mark.app
-def test_util_to_xml(import_job_xml):
+def test_util_to_xml():
     json_string = '{"STXRequest": {"name": "Jason", "age": "26" , "hobbies": [ {"1": "coding","2": "running"} ] } } ' #simulates json coming thru request as a json wrapped string
     result = util.json_to_xml(json_string)
     #logger.info(result.get_xml_data())

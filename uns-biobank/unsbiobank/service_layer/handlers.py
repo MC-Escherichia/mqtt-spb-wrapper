@@ -64,7 +64,7 @@ def handle_export_cmd(cmd: commands.ExportCommand, uow: unit_of_work.AbstractUni
 
 def handle_pick_cmd(cmd: commands.PickCommand, uow: unit_of_work.AbstractUnitOfWork):
     with uow:
-        response = uow.biobank.exporting(cmd)
+        response = uow.biobank.picking(cmd)
         logger.info(response)
         
         uow.enqueue(events.PickResponse().fromxml(response))

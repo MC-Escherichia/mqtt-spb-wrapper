@@ -134,11 +134,15 @@ class HiveMQPublish():
                 }]
             },
             "Tubes": [{
-                    "Tube": "TestPlateRDE_96_02_1_1"
-                }, 
-                {
-                    "Tube": "TestPlateRDE_96_02_3_1"
-                } 
+                    "Tube": "TestPlateRDE_96_02_1_1",
+                    "PlateBCR": "TestPlateRDE2",
+                    "PltTPos": {
+                        "PX": "1",
+                        "PY": "1",
+                        "PYA": "A"
+                    },
+                    "PltType": "FluidX 0.5ml"
+                }
                 ],
             "Plates": {
                 "PltType": "1.9ml"
