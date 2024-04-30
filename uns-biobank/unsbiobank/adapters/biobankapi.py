@@ -8,6 +8,7 @@ import xml.etree.ElementTree as ET
 from unsbiobank.domain import util
 import requests
 from unsbiobank.domain import commands
+import xml.dom.minidom
 
 #TODO: two biobankapi's to represent the two hostnames based on tube/plate size (1.9 , .5 ) 
 
@@ -37,6 +38,8 @@ class LiconicBioBankAPI():
         
         logger.info("sending import command")
         xmlcommand = ic(cmd.toxml())
+        dom = xml.dom.minidom.parseString(xmlcommand) # or xml.dom.minidom.parseString(xml_string)
+        pretty_xml_as_string = ic(dom.toprettyxml())
         response = self.send_liconic_cmd(xmlcommand)
         return response
           
@@ -51,6 +54,7 @@ class LiconicBioBankAPI():
         self.url = 'http://TTLSWNPR149153:8080/Scheduler/webresources/xml/pick' 
         logger.info("sending pick command")
         xmlcommand = ic(cmd.toxml())
+        pretty_xml_as_string = ic(xmlcommand.toprettyxml())
         response = self.send_liconic_cmd(xmlcommand)
         return response
 

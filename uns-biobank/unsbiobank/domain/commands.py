@@ -45,7 +45,11 @@ class ImportCommand(Command):
         #for multiple plates in a command
         #for plate in self.plates:
             #make tube position json before setting up new plate json
-        tube_json = [tube.position for tube in self.plate.tubes]
+        tube_json = []
+        for tube in self.plate.tubes:
+            tube.position["PTb"] = {"TbBCR": tube.barcode}
+            tube_json.append(tube.position)
+        #tube_json = [tube.position for tube in self.plate.tubes]
         
         json_data["STXRequest"]["Plates"] = {
                             "PltBCR": self.plate.barcode,   #TODO needs work as barcode solution still TBD either use this or PltUID
@@ -58,7 +62,6 @@ class ImportCommand(Command):
             self.biobankid = 2
         else: 
             self.biobankid = 3 #TODO: what to do for sizes outside of 2 tube sizes
-        ic(self.biobankid)
         #picks out platetype from plates
         #throws error if plate is empty
         ic(json_data)

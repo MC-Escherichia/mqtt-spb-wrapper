@@ -1,1 +1,16 @@
-<?xml version="1.0" encoding="UTF-8" standalone="yes"?><STXRequest xmlns="http://regeneron.liconic.com"><Command><ID>2552</ID><Cmd>Import</Cmd><User>ram.raman</User><Status>Done</Status></Command><Plates><Plate><PlateBarcode>318221</PlateBarcode><PlatePartition>DEV-0.5mL Matrix</PlatePartition><PlateType>Matrix 0.5ml</PlateType><Tubes><Tube><PX>9</PX><PY>D</PY><Barcode>0337804141</Barcode></Tube><Tube><PX>10</PX><PY>B</PY><Barcode>0337807594</Barcode></Tube><Tube><PX>11</PX><PY>F</PY><Barcode>0337810240</Barcode></Tube><Tube><PX>12</PX><PY>B</PY><Barcode>0337804163</Barcode></Tube><Tube><PX>12</PX><PY>D</PY><Barcode>0180259226</Barcode></Tube></Tubes></Plate></Plates></STXRequest>
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?><STXRequest xmlns="http://regeneron.liconic.com"><Command><ID>2552</ID><Cmd>Import</Cmd><User>ram.raman</User><Status>Done</Status></Command>
+<Plates>
+    <Plate>
+        <PlateBarcode>318221</PlateBarcode>
+        <PlatePartition>DEV-0.5mL Matrix</PlatePartition>
+        <PlateType>Matrix 0.5ml</PlateType>
+        <Tubes>
+            <Tube><PX>9</PX><PY>D</PY><Barcode>0337804141</Barcode></Tube>
+            <Tube><PX>10</PX><PY>B</PY><Barcode>0337807594</Barcode></Tube>
+            <Tube><PX>11</PX><PY>F</PY><Barcode>0337810240</Barcode></Tube>
+            <Tube><PX>12</PX><PY>B</PY><Barcode>0337804163</Barcode></Tube>
+            <Tube><PX>12</PX><PY>D</PY><Barcode>0180259226</Barcode></Tube>
+        </Tubes>
+    </Plate>
+</Plates>
+</STXRequest>

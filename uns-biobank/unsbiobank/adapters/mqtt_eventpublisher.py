@@ -72,23 +72,25 @@ class HiveMQPublish():
         json_struct = '''{
     "STXRequest": {
         "Command": {
-            "ID": "00093457A",
             "Cmd": "StorePlate",
             "User": "ADMIN",
             "Partition": "Storage11",
             "Transferstation": "1"
         },
-        "Plates": {
-            "PltBCR": "00900935",
+        "Plates": [
+            {
+            "PltBCR": "00900939",
             "PltMat": "Serum",
-            "PltTPos": {
+            "PltTPos": [{
                 "PX": "1",
                 "PY": "1",
                 "PYA": "A",
-                "PTV": "1"
-            },
+                "PTV": "1",
+                "TbBCR": "0090093911"
+            }],
             "PltType": "1.9ml"
         }
+        ]
     }
 }'''
         self.publish_entry(topic, json_struct)
@@ -98,7 +100,6 @@ class HiveMQPublish():
         json_struct = '''
         {"STXRequest": {
             "Command": {
-                "ID": "00138486DF",
                 "Cmd": "RetrievePlate",
                 "User": "ADMIN",
                 "Transferstation": "1",
@@ -109,7 +110,7 @@ class HiveMQPublish():
                 }]
             },
             "Plates": {
-                "PltBCR": "00900935"
+                "PltBCR": "00900938"
             }
             }
         }'''    

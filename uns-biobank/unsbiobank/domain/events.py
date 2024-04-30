@@ -43,26 +43,38 @@ class ImportRequest(Event):
             #second case: if UNS request is not like the intended XML import command (most likely in prod)
             ic("request is a partial json command. will need to parse through")
         cmd = request_load['Command']
-        tubes = []
+        #tubes = []
         params = []
         plate_fld = ic(request_load['Plates'])
-        for key in plate_fld: #covers duplicate fields for listing tube pos's
-            ic(key)
-            if 'PltTPos' == key: #all tube information goes here
-                try:
-                    if 'PTb' in plate_fld['PltTpos']: #PTb is tube metadata including tube barcode, material, concentration, etc
-                        tubes.append( Tube(plate_fld[key]['PTb']['TbBCR'], plate_fld[key], plate_fld[key]['PTV']) )
-                except:
-                    logger.info("No PTb found. using rest of plate data for tube context:")
-                    tubes.append( Tube('', plate_fld[key], plate_fld[key]['PTV']) )
-        self.barcode = plate_fld['PltBCR'] if 'PltUID' not in plate_fld else plate_fld['PltUID']
+        
+        for plate in plate_fld:  #covers duplicate plates
+            tubes = []
+            ic(plate)
+
+            # for key in plate: #checking all keys but not needed
+            #ic(key)
+            if 'PltTPos' in plate: #all tube information goes here
+                #try:
+                for tube in plate['PltTPos']:
+                    ic(tube) 
+                    tubepos = {"PX": tube["PX"], "PY":tube["PY"], "PYA":tube["PYA"], "PTV":tube["PTV"]}
+                    tubes.append(Tube(tube['TbBCR'], tubepos, tube['PTV']) )
+                    # if 'PTb' in plate['PltTPos']: #PTb is tube metadata including tube barcode, material, concentration, etc
+                    #     tubes.append(Tube(plate['PltTPos']['TbBCR'], plate_fld['PltTPos'], plate_fld['PltTPos']['PTV']) )
+                    #     ## tubes.append( Tube(plate[key]['PTb']['TbBCR'], plate_fld[key], plate_fld[key]['PTV']) ) #We are assuming PTb also has TbBCR..
+                    # else:
+                    #     logger.info("No PTb found. using rest of plate data for tube context:")
+                    #     tubes.append(Tube(plate['PltTPos']['TbBCR'], plate['PltTPos'], plate['PltTPos']['PTV']) )
+                    
+            self.plates.append(Plate(plate['PltBCR'], tubes, plate['PltType']))
+        #self.barcode = plate_fld['PltBCR'] if 'PltUID' not in plate_fld else plate_fld['PltUID']
             
         for key in cmd:
             if 'Parameters' == key: 
                 params = cmd[key]
         self.parameters = params if params != [] else None
 
-        self.plates.append(Plate(plate_fld['PltBCR'], tubes, plate_fld['PltType']))
+        # self.plates.append(Plate(plate_fld['PltBCR'], tubes, plate_fld['PltType']))
         self.purpose = cmd['Partition']
         self.transferstation = cmd['Transferstation']
         ic(self)

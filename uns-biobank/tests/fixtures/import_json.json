@@ -7,7 +7,8 @@
 			"Partition": "DEV-0.5mL Matrix",
 			"Transferstation": "1"
 		},
-		"Plates": {
+		"Plates": [
+			{
 			"PltBCR": "318221",
 			"PltType": "Matrix 0.5ml",
 			"Tubes": {
@@ -15,6 +16,8 @@
 					{
 						"PX": "9",
 						"PY": "D",
+						"PYA": "A",
+						"PTV": "1",
 						"TbBCR": "0337804141"
 					},
 					{
@@ -40,6 +43,6 @@
 				]
 			}
 			
-		}
+		}]
 	}
 }
