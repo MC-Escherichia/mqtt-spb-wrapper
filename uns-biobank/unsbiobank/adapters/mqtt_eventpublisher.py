@@ -88,7 +88,7 @@ class HiveMQPublish():
                 "PTV": "1",
                 "TbBCR": "0090093911"
             }],
-            "PltType": "1.9ml"
+            "PltType": "0.5ml"
         }
         ]
     }
@@ -103,10 +103,10 @@ class HiveMQPublish():
                 "Cmd": "RetrievePlate",
                 "User": "ADMIN",
                 "Transferstation": "1",
-                "PltType": "1.9ml", 
+                "PltType": "0.5ml", 
                 "Parameters": [{
                     "Parameter": "Target Partition",
-                    "Value": "Storage11"
+                    "Value": "Interface11"
                 }]
             },
             "Plates": {
@@ -124,19 +124,19 @@ class HiveMQPublish():
                 "ID": "20201",
                 "Cmd": "PickTubes",
                 "User": "ADMIN",
-                "PltType" : "1.9ml", 
+                "PltType" : "0.5ml", 
                 "Parameters": [{
                     "Parameter": "Target Partition",
-                    "Value": "Storage11"
+                    "Value": "Interface11"
                 },
                 {
                     "Parameter": "Source Partition",
-                    "Value": "Storage12"
+                    "Value": "Storage11"
                 }]
             },
             "Tubes": [{
-                    "Tube": "TestPlateRDE_96_02_1_1",
-                    "PlateBCR": "TestPlateRDE2",
+                    "Tube": "0090093911",
+                    "PlateBCR": "00900938",
                     "PltTPos": {
                         "PX": "1",
                         "PY": "1",
@@ -146,7 +146,7 @@ class HiveMQPublish():
                 }
                 ],
             "Plates": {
-                "PltType": "1.9ml"
+                "PltType": "0.5ml"
             }
             }
         }'''    

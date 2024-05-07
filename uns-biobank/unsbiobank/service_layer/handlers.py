@@ -21,7 +21,7 @@ def handle_import_request(evt: events.ImportRequest, uow: unit_of_work.AbstractU
 def handle_export_request(evt: events.ImportRequest, uow: unit_of_work.AbstractUnitOfWork):
     ic(evt)
     with uow:
-        response = uow.enqueue(commands.ExportCommand(f"{util.nearest_second()}_Import_jason.cariaga", 'jason.cariaga',  evt.transferstation, evt.parameters, evt.barcode if evt.barcode is not None else evt.pltuid, evt.platetype_to_cmd())) 
+        response = uow.enqueue(commands.ExportCommand(f"{util.nearest_second()}_Export_jason.cariaga", 'jason.cariaga',  evt.transferstation, evt.parameters, evt.barcode if evt.barcode is not None else evt.pltuid, evt.platetype_to_cmd())) 
 
     return response
 
@@ -31,7 +31,7 @@ def handle_pick_request(evt: events.ImportRequest, uow: unit_of_work.AbstractUni
             logger.error("Tubes not found in command. Aborting now:")
             return
         else:
-            response = uow.enqueue(commands.PickCommand(f"{util.nearest_second()}_Import_jason.cariaga", 'jason.cariaga', evt.purpose_to_partition(), evt.parameters, evt.tubes, evt.platetype_to_cmd())) 
+            response = uow.enqueue(commands.PickCommand(f"{util.nearest_second()}_Pick_jason.cariaga", 'jason.cariaga', evt.purpose_to_partition(), evt.parameters, evt.tubes, evt.platetype_to_cmd())) 
     return response
 
 

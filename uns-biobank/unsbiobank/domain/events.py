@@ -10,6 +10,15 @@ from unsbiobank.domain import util
 
 #writing events and commands having an event class (internal) and an external event class which specifies the topic (would be a class property) to publish to
 class Event:
+    
+    def platetype_to_cmd(self):
+        if '1.9' in self.plttype:
+            return 2
+        elif '.5' in self.plttype:
+            return 1
+        else: 
+            return 3 
+        
     pass
 
 # @dataclass
@@ -134,13 +143,13 @@ class ExportRequest(Event):
         
         return self
     
-    def platetype_to_cmd(self):
-        if '1.9' in self.plttype:
-            return 1
-        elif '.5' in self.plttype:
-            return 2
-        else: 
-            return 3 
+    # def platetype_to_cmd(self):
+    #     if '1.9' in self.plttype:
+    #         return 2
+    #     elif '.5' in self.plttype:
+    #         return 1
+    #     else: 
+    #         return 3 
     
     # def purpose_to_partition(self):
     #     return self.purpose
@@ -186,13 +195,13 @@ class PickRequest(Event):
         
         return self
     
-    def platetype_to_cmd(self):
-        if '1.9' in self.plttype:
-            return 1
-        elif '.5' in self.plttype:
-            return 2
-        else: 
-            return 3 
+    # def platetype_to_cmd(self):
+    #     if '1.9' in self.plttype: 
+    #         return 2
+    #     elif '.5' in self.plttype:
+    #         return 1
+    #     else: 
+    #         return 3 
     
     def purpose_to_partition(self):
         #eventually map purpose (user definited definition of partition) to Liconic partition type

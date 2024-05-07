@@ -51,17 +51,20 @@ class ImportCommand(Command):
             tube_json.append(tube.position)
         #tube_json = [tube.position for tube in self.plate.tubes]
         
+        if '1.9' in self.plate.size:
+            self.biobankid = 2
+        elif '.5' in self.plate.size:
+            self.biobankid = 1
+        else: 
+            self.biobankid = 3 #TODO: what to do for sizes outside of 2 tube sizes
+            return
+            
         json_data["STXRequest"]["Plates"] = {
                             "PltBCR": self.plate.barcode,   #TODO needs work as barcode solution still TBD either use this or PltUID
                             "PltTPos": tube_json,
-                            "PltType": self.plate.size
+                            "PltType": "1" if self.biobankid == 1 else "2" #1 is .5ml 2 is 1.9ml need to reverse at some point
                         }
-        if '1.9' in self.plate.size:
-            self.biobankid = 1
-        elif '.5' in self.plate.size:
-            self.biobankid = 2
-        else: 
-            self.biobankid = 3 #TODO: what to do for sizes outside of 2 tube sizes
+        
         #picks out platetype from plates
         #throws error if plate is empty
         ic(json_data)
@@ -140,8 +143,8 @@ class PickCommand(Command):
                 tube_json = {
                         "Tube": tube["Tube"],
                         "Plate": {
-                        "PlateBCR": tube["PlateBCR"],
-                        "PltType": tube["PltType"]
+                        "PltBCR": tube["PlateBCR"],
+                        "PltType": '1' if '0.5' in tube["PltType"] else '2'
                         }
                     }
                 if "PltTPos" in tube:

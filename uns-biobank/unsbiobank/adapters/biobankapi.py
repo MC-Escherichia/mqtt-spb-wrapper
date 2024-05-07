@@ -37,7 +37,7 @@ class LiconicBioBankAPI():
         self.url = 'http://TTLSWNPR149153:8080/Scheduler/webresources/xml/import' 
         
         logger.info("sending import command")
-        xmlcommand = ic(cmd.toxml())
+        xmlcommand = cmd.toxml()
         dom = xml.dom.minidom.parseString(xmlcommand) # or xml.dom.minidom.parseString(xml_string)
         pretty_xml_as_string = ic(dom.toprettyxml())
         response = self.send_liconic_cmd(xmlcommand)
@@ -46,15 +46,18 @@ class LiconicBioBankAPI():
     def exporting(self, cmd: commands.ExportCommand):
         self.url = 'http://TTLSWNPR149153:8080/Scheduler/webresources/xml/export' 
         logger.info("sending export command")
-        xmlcommand = ic(cmd.toxml())
+        xmlcommand = cmd.toxml()
+        dom = xml.dom.minidom.parseString(xmlcommand) # or xml.dom.minidom.parseString(xml_string)
+        pretty_xml_as_string = ic(dom.toprettyxml())
         response = self.send_liconic_cmd(xmlcommand)
         return response
     
     def picking(self, cmd: commands.PickCommand):
         self.url = 'http://TTLSWNPR149153:8080/Scheduler/webresources/xml/pick' 
         logger.info("sending pick command")
-        xmlcommand = ic(cmd.toxml())
-        pretty_xml_as_string = ic(xmlcommand.toprettyxml())
+        xmlcommand = cmd.toxml()
+        dom = xml.dom.minidom.parseString(xmlcommand) # or xml.dom.minidom.parseString(xml_string)
+        pretty_xml_as_string = ic(dom.toprettyxml())
         response = self.send_liconic_cmd(xmlcommand)
         return response
 
