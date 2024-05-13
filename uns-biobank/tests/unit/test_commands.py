@@ -14,12 +14,15 @@ def test_cmd_to_xml(fake_uow, import_job_json):
         with open(import_job_json) as json_data:
             query = json.load(json_data)
             #tubepos = query['STXRequest']['Plates']['Tubes'][]
-        cmd = commands.ImportCommand('storeplate', 'ADMIN', 'A', '1', udt.Plate('',udt.Tube('',{
-                "PX": "1",
-                "PY": "1",
-                "PYA": "A",
-                "PTV": "1"
-            },''),''))
+        cmd = commands.ImportCommand('storeplate', 'ADMIN', 'A', '1', 
+                                     udt.Plate('platebarcode1',[udt.Tube(
+                                    'testbarcode11',{
+                                    "PX": "1",
+                                    "PY": "1",
+                                    "PYA": "A",
+                                    "PTV": "1",
+                                    "TbBCR": "testbarcode11"
+            },'')],'.5ml'))
         result = ic(cmd.toxml()) #translating python dataclass to xml
         ic(cmd)
         assert cmd.transferstation == '1'

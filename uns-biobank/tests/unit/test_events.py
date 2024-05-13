@@ -15,8 +15,10 @@ def test_event_from_json(fake_uow, import_job_json):
             result = ic(json.load(json_data))
             evt.from_json(json.dumps(result)) #insert json string here for loading into evt
         ic(evt)
-        assert evt.barcode == '318221'
-
+        assert evt.transferstation == '1'
+        assert evt.purpose == 'DEV-0.5mL Matrix'
+        assert len(evt.plates) == 1
+        assert len(evt.plates[0].tubes) == 2 #number of tubes in firstly listed plate
 
 
 @pytest.mark.app

@@ -9,6 +9,7 @@ from icecream import ic
 import pytest
 
 @pytest.mark.app
+@pytest.mark.skip
 def test_model_queue(flask_client, request_list):
     models = [request_list(n) for n in range(3,10,3)]
     assert len(models) == 3

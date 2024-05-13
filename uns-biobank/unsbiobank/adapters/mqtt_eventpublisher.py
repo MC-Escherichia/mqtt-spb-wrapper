@@ -106,7 +106,7 @@ class HiveMQPublish():
                 "PltType": "0.5ml", 
                 "Parameters": [{
                     "Parameter": "Target Partition",
-                    "Value": "Interface11"
+                    "Value": "Storage11"
                 }]
             },
             "Plates": {
@@ -127,16 +127,20 @@ class HiveMQPublish():
                 "PltType" : "0.5ml", 
                 "Parameters": [{
                     "Parameter": "Target Partition",
-                    "Value": "Interface11"
+                    "Value": "Storage11"
                 },
                 {
                     "Parameter": "Source Partition",
-                    "Value": "Storage11"
-                }]
+                    "Value": "Interface11"
+                },
+                {
+                    "Parameter": "Consolidation"
+                }
+                ]
             },
             "Tubes": [{
                     "Tube": "0090093911",
-                    "PlateBCR": "00900938",
+                    "PlateBCR": "00900939",
                     "PltTPos": {
                         "PX": "1",
                         "PY": "1",

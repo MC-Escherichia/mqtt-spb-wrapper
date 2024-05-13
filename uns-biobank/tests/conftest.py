@@ -47,6 +47,7 @@ class FakeBiobank(biobankapi.LiconicBioBankAPI, MagicMock):
         # self.configure_mock(**mocked_methods)
         
     def importing(self, cmd: commands.ImportCommand): #simulate POST to liconic api
+        ic(cmd)
         xmlcommand = ic(cmd.toxml())
         
         root = ET.fromstring(xmlcommand)
@@ -201,13 +202,13 @@ def real_client(mocker): #issue, runs with mqtt consumer and liconic publisher (
             bus.stop()
             if mqttsub:
                 clientsub.stop()
-        app = create_app(pseudo_bootstrap)
+        app = create_app(pseudo_bootstrap())
         with app.test_client() as client:
-            bus = app.bus()
+            bus = app.bus
             if mqttsub:
                 clientsub = HiveMQSubscribe.start("tarpmpdapp03d", 1883, development=True, bus=bus)
-                
-            return client, bus, event_stub, cmd_stub, stop
+            with bus.ask("uow") as uow:
+                return client, uow, event_stub, cmd_stub, stop
 
-    yield create_client
+    return create_client
 

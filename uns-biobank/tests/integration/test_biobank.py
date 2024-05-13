@@ -44,7 +44,8 @@ def test_realbiobank_pick(real_client):
 @pytest.mark.integration 
 def test_fakebiobank_import(fake_uow):
     uow = fake_uow
-    cmd = commands.ImportCommand("Import", "ADMIN", "A", "1", udt.Plate('00900935', '', '0'))
+    cmd = commands.ImportCommand("Import", "ADMIN", "A", "1", udt.Plate('00900935', '', '.5ml'), 1)
+    ic(uow.biobank.importing(cmd).decode())
     assert isinstance(uow.biobank.importing(cmd).decode(), str)
 
 

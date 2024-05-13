@@ -57,7 +57,7 @@ class ImportCommand(Command):
             self.biobankid = 1
         else: 
             self.biobankid = 3 #TODO: what to do for sizes outside of 2 tube sizes
-            return
+            return #if wrong ml type how to handle?
             
         json_data["STXRequest"]["Plates"] = {
                             "PltBCR": self.plate.barcode,   #TODO needs work as barcode solution still TBD either use this or PltUID
