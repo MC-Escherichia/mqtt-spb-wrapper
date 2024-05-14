@@ -6,8 +6,17 @@
   inputs.tirlib = {
     url = "git+ssh://ritscm.regeneron.com/pmpd/tiramisu?dir=lib";
   };
+  inputs.deploy-rs = {
+    url =
+      "github:serokell/deploy-rs?rev=1776009f1f3fb2b5d236b84d9815f2edee463a9b";
+  };
+  inputs.systemd = {
+    url = "git+ssh://ritscm.regeneron.com/pmpd/systemd-nix";
+    inputs.nixpkgs.follows = "nixpkgs";
+  };
 
-  outputs = { self, nixpkgs, tirlib, flake-utils, poetry2nix }:
+  outputs =
+    { self, nixpkgs, tirlib, flake-utils, poetry2nix, systemd, deploy-rs }:
     flake-utils.lib.eachDefaultSystem (system:
       let
         # see https://github.com/nix-community/poetry2nix/tree/master#api for more functions and examples.
@@ -26,7 +35,8 @@
         };
       in {
         packages = {
-          uns-biobank = mkPoetryApplication ({ projectDir = ./uns-biobank; } // envVars);
+          uns-biobank =
+            mkPoetryApplication ({ projectDir = ./uns-biobank; } // envVars);
           container = let uns-biobank = self.packages.x86_64-linux.uns-biobank;
           in pkgs.dockerTools.buildImage {
             name = "uns-biobank";
@@ -35,9 +45,38 @@
             copyToRoot = uns-biobank;
             config = { Cmd = [ "/bin/biobank" "watch" ]; };
           };
+          rawService =
+            systemd.lib.${system}.generateSystemd "service" "unsbiobank" {
+              description =
+                "REST-MQTT interface for connecting UNS to PMPD Biobank";
+              after = [ "network.target" ];
+              wantedBy = "default.target";
+              path = [ self.packages.${system}.uns-biobank ];
+              serviceConfig = {
+                Type = "simple";
+                ExecStart =
+                  "${self.packages.${system}.uns-biobank}/bin/runflask";
+              };
+            };
+
+          service =
+            systemd.lib.${system}.mkSystemUnit "service" "unsbiobank" true {
+              description =
+                "REST-MQTT interface for connecting UNS to PMPD Biobank";
+              after = [ "network.target" ];
+              wantedBy = "default.target";
+              path = [ self.packages.${system}.uns-biobank ];
+              serviceConfig = {
+                Type = "simple";
+                ExecStart =
+                  "${self.packages.${system}.uns-biobank}/bin/runflask";
+              };
+            };
+          test = pkgs.writeText "test" ''
+            ${builtins.toJSON self.deploy}
+          '';
           default = self.packages.${system}.uns-biobank.dependencyEnv;
         };
-
         devShells = {
 
           poetry = pkgs.mkShell {
@@ -45,11 +84,30 @@
             CURL_CA_BUNDLE = "/etc/ssl/certs/ca-certificates.crt";
           };
           default = pkgs.mkShell ({
-            packages = [ self.packages.${system}.default pkgs.poetry ];
+            packages =
+              [ self.packages.${system}.default pkgs.poetry pkgs.deploy-rs ];
             shellHook = ''
               echo "Welcome to uns-biobank"
             '';
           } // envVars);
         };
-      });
+      }) // {
+        checks = builtins.mapAttrs
+          (system: deployLib: deployLib.deployChecks self.deploy) deploy-rs.lib;
+        deploy = {
+          sshUser = "s.matthew.conway";
+          nodes = {
+            app03t = {
+              hostname = "tarpmpdapp03t";
+              profiles = {
+                unsbiobank = {
+                  path = deploy-rs.lib.x86_64-linux.activate.custom
+                    self.packages.x86_64-linux.service
+                    "bin/unsbiobank-service-activate";
+                };
+              };
+            };
+          };
+        };
+      };
 }

@@ -59,5 +59,9 @@ def create_app(bus=None):#bootstrap=bootstrap, bus = None):
     return app
 
 #if flask app is being run, will run subscribe (threaded) and flaskapp (main thread) at same time
+
+def runflask():
+    create_app().run(use_reloader=False, debug=False, host='0.0.0.0')
+
 if __name__ == "__main__":
-    create_app().run(use_reloader=False, debug=True, host='0.0.0.0') 
+    create_app().run(use_reloader=False, debug=True, host='0.0.0.0')

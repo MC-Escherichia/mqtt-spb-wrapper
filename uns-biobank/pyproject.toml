@@ -6,6 +6,9 @@ authors = ["Matthew Conway <matthew.conway@regeneron.com>"]
 license = "Copyright Regeneron Pharmaceuticals, 2024"
 readme = "README.md"
 
+[tool.poetry.scripts]
+runflask = "unsbiobank.entrypoints.flask_app:runflask"
+
 [tool.poetry.dependencies]
 python = "^3.11"
 loguru = "^0.7.2"
