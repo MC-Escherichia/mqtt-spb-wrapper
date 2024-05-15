@@ -19,6 +19,7 @@ paho-mqtt = "^1.6.1"
 requests = "^2.31.0"
 pykka = "^4.0.1"
 xmltodict = "0.13.0"
+mqtt-spb-wrapper = "^1.0.20"
 
 [tool.poetry.group.dev.dependencies]
 pytest = "^7.4.4"
