@@ -36,7 +36,15 @@
       in {
         packages = {
           uns-biobank =
-            mkPoetryApplication ({ projectDir = ./uns-biobank; } // envVars);
+            mkPoetryApplication ({ projectDir = ./uns-biobank; 
+            overrides = overrides.withDefaults (self: super: {
+              mqtt-spb-wrapper = super.mqtt-spb-wrapper.overridePythonAttrs
+                (old: {
+                  nativeBuildInputs = (old.nativeBuildInputs or [ ])
+                    ++ [ self.setuptools ];
+                });
+            });
+            } // envVars);
           container = let uns-biobank = self.packages.x86_64-linux.uns-biobank;
           in pkgs.dockerTools.buildImage {
             name = "uns-biobank";
