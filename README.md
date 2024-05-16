@@ -17,7 +17,7 @@
 
 #Adding in new dependencies
 1. Go to nix development shell and run `poetry search <package>`
-2. add in the wanted version in pyproject.toml
+2. add in the wanted version in pyproject.toml (you can also substitute manually adding in package by doing 'poetry add --lock packagename)
 3. direnv reload . to restart flake and have package installed for poetry and python usage
 4. if step 3 doesn't work for poetry commands, use `poetry add <package>@<version>`
 

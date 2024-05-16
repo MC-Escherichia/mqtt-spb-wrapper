@@ -22,7 +22,7 @@
         # see https://github.com/nix-community/poetry2nix/tree/master#api for more functions and examples.
         pkgs = import "${nixpkgs}" { system = system; };
         inherit (poetry2nix.lib.mkPoetry2Nix { inherit pkgs; })
-          mkPoetryApplication overrides;
+          mkPoetryApplication mkPoetryEnv overrides;
 
         lib = pkgs.lib;
         libPath = "${pkgs.stdenv.cc.cc.lib}/lib64";
@@ -45,6 +45,16 @@
                 });
             });
             } // envVars);
+          uns-biobank-env =
+          mkPoetryEnv ({ projectDir = ./uns-biobank; 
+          overrides = overrides.withDefaults (self: super: {
+            mqtt-spb-wrapper = super.mqtt-spb-wrapper.overridePythonAttrs
+              (old: {
+                nativeBuildInputs = (old.nativeBuildInputs or [ ])
+                  ++ [ self.setuptools ];
+              });
+          });
+          } );
           container = let uns-biobank = self.packages.x86_64-linux.uns-biobank;
           in pkgs.dockerTools.buildImage {
             name = "uns-biobank";
@@ -93,7 +103,7 @@
           };
           default = pkgs.mkShell ({
             packages =
-              [ self.packages.${system}.default pkgs.poetry pkgs.deploy-rs ];
+              [ self.packages.${system}.uns-biobank-env pkgs.poetry pkgs.deploy-rs ];
             shellHook = ''
               echo "Welcome to uns-biobank"
             '';

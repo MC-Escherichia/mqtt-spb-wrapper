@@ -6,6 +6,9 @@ from threading import Thread
 import pykka
 from unsbiobank.service_layer import handlers, unit_of_work, messagebus
 from unsbiobank.domain import events, commands
+import time
+from mqtt_spb_wrapper import *
+import datetime
 
 #Subscribing for messages to MQTT HiveMQ using the REDIS style connector 
 class HiveMQSubscribe(pykka.ThreadingActor):
@@ -18,6 +21,8 @@ class HiveMQSubscribe(pykka.ThreadingActor):
         self.bus = bus
         logger.info("initializing MQTT subscriber")
         self.client.connect(broker_address, port,  60)
+        
+        #_payload_parser = MqttSpbPayload()
         
         if development:
             self.client.subscribe("biobank/dev/#") #replace path at some point
@@ -36,6 +41,17 @@ class HiveMQSubscribe(pykka.ThreadingActor):
         logger.info("Connected with result code " + str(rc))
         
     def on_message(self, client, userdata, msg):
+        
+        # global _payload_parser, DECODE_PAYLOAD
+        
+        # _data = ""
+        # if DECODE_PAYLOAD:
+        #     try:
+        #         _data = str(_payload_parser.parse_payload(msg.payload))
+        #         print(datetime.datetime.utcnow().isoformat() + " " + msg.topic + "\n\t\t" + _data)
+        #     except:
+        #         pass
+        
         decodemsg = str(msg.payload.decode())
         self.handle_message(decodemsg)
         
