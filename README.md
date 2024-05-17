@@ -13,6 +13,7 @@
 3. Run "poetry install" to install all added packages inside the python src folder
 4. Test poetry with something like "poetry run pytest tests/unit/test_biobank.py" 
 5. Run flask_app on entrypoints by running 'poetry run python -- -m unsbiobank.entrypoints.flask_app
+6. If 4 or 5 does not work, chances are that the poetry environment is not meant to be run at the moment. Sometimes installing a package mayh not have been imported correctly.  Try `python -m unsbiobank.entrypoints.flask_app` or for tests: `python -m pytest tests/unit/test_events.py`
 
 
 #Adding in new dependencies

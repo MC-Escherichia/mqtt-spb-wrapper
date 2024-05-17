@@ -4,17 +4,22 @@ from loguru import logger
 import threading
 from threading import Thread
 import pykka
-from unsbiobank.service_layer import handlers, unit_of_work, messagebus
+from unsbiobank.service_layer import handlers, unit_of_work, messagebus, config
 from unsbiobank.domain import events, commands
 import time
-from mqtt_spb_wrapper import *
+from mqtt_spb_wrapper import MqttSpbPayload, MqttSpbEntityDevice
 import datetime
+
+#TODO: create config.py to gather username/password and spb edge node information
 
 #Subscribing for messages to MQTT HiveMQ using the REDIS style connector 
 class HiveMQSubscribe(pykka.ThreadingActor):
     #which job we use and how to process message from that answer 
     def __init__(self, broker_address, port, development = True, bus = None):
         super().__init__()
+        conf = config.configfile["dev"] #TODO: change depending on where application is placed
+        if not conf["mqtt_redis"]["password"] == "":
+            self.client.username_pw_set(conf["mqtt_redis"]["username"], conf["mqtt_redis"]["password"])
         self.client = mqtt.Client()
         self.client.on_connect = self.on_connect
         self.client.on_message = self.on_message
@@ -22,7 +27,19 @@ class HiveMQSubscribe(pykka.ThreadingActor):
         logger.info("initializing MQTT subscriber")
         self.client.connect(broker_address, port,  60)
         
-        #_payload_parser = MqttSpbPayload()
+        
+        self.DECODE_PAYLOAD = True #enable/disable payload
+        # Create the spB entity object - namespace/group_id/message_type/edge_node_id/[device_id]
+        # group_name = "ignition"
+        # edge_node_name = "unsbiobank"
+        # device_name = "LiconicAPI"
+        _debug = True
+        device = MqttSpbEntityDevice(conf["mqtt_redis"]["group_name"], \
+            conf["mqtt_redis"]["edge_node"], \
+                conf["mqtt_redis"]["device"], _debug)
+        logger.info(device)
+        
+        self._payload_parser = MqttSpbPayload()
         
         if development:
             self.client.subscribe("biobank/dev/#") #replace path at some point
@@ -40,17 +57,14 @@ class HiveMQSubscribe(pykka.ThreadingActor):
     def on_connect(self, client, userdata, flags, rc):
         logger.info("Connected with result code " + str(rc))
         
-    def on_message(self, client, userdata, msg):
-        
-        # global _payload_parser, DECODE_PAYLOAD
-        
-        # _data = ""
-        # if DECODE_PAYLOAD:
-        #     try:
-        #         _data = str(_payload_parser.parse_payload(msg.payload))
-        #         print(datetime.datetime.utcnow().isoformat() + " " + msg.topic + "\n\t\t" + _data)
-        #     except:
-        #         pass
+    def on_message(self, client, userdata, msg):        
+        _data = ""
+        if self.DECODE_PAYLOAD:
+            try:
+                _data = str(self._payload_parser.parse_payload(msg.payload))
+                print("RECEIVED PAYLOAD: \n" + datetime.datetime.utcnow().isoformat() + " " + msg.topic + "\n\t\t" + _data)
+            except:
+                pass
         
         decodemsg = str(msg.payload.decode())
         self.handle_message(decodemsg)

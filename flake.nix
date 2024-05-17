@@ -106,6 +106,7 @@
               [ self.packages.${system}.uns-biobank-env pkgs.poetry pkgs.deploy-rs ];
             shellHook = ''
               echo "Welcome to uns-biobank"
+              alias pyt='python -m pytest'
             '';
           } // envVars);
         };
