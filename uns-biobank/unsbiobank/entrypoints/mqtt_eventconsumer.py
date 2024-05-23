@@ -68,6 +68,7 @@ class HiveMQSubscribe():
             if False in _connected:
                 logger.info(" ERROR: no connection made.  Trying again: ")
             time.sleep(1.5)
+        self.app.commands.set_value("STXRequest", '')
         self.app.publish_birth()
         
         #self.app.loop_start()
@@ -85,6 +86,9 @@ class HiveMQSubscribe():
     #TODO: use this to process as ndata/ddata messages
     def on_message(self, topic, msg):        
         _data = ""
+        logger.info(topic)
+        if "NCMD" in str(topic): 
+            return None
         if self.DECODE_PAYLOAD:
             # try:
             #     logger.info(msg)
@@ -160,7 +164,7 @@ class HiveMQSubscribe():
             }'''
         }
         #need to set a command value message:
-        self.devscada.commands.set_value("STXRequest", json_struct)
+        # self.app.commands.set_value("STXRequest", '')
         self.devscada.publish_command_edge_node(self.conf["mqtt_redis"]["edge_node"], json_struct)  
         # self.app.publish_command_device(self.conf["liconicapi1"]["hostname"], json_struct)
     
