@@ -215,6 +215,7 @@ class ImportResponse(Event):
     purpose: str=None #partition type: do we need in response?
     errormsg: str=None
     barcode: str=None 
+    hostname: str = None
 
     #assign xml response from liconic to dataclass content
     def fromxml(self, xml_data, transferstation):
@@ -236,13 +237,14 @@ class ImportResponse(Event):
         #convert python dataclass fields to response json going to MQTT publisher on handlers
         
         json_data = {
-                    "Response": {
+                    "Response": json.dumps({
                         "Cmd": self.cmdid,
                         "User": "jason.cariaga",
                         "Transferstation": self.transferstation,
                         "Error": self.errormsg                       
-                    }
+                    })
                      }
+        logger.info(json_data)
         return json.dumps(json_data)
 
     
@@ -253,6 +255,7 @@ class ExportResponse(Event):
     purpose: str=None #partition type: do we need in response?
     errormsg: str=None
     barcode: str=None 
+    hostname: str = None
     
     #assign xml response from liconic to dataclass content
     def fromxml(self, xml_data, transferstation):
@@ -269,12 +272,12 @@ class ExportResponse(Event):
         #convert python dataclass fields to response json going to MQTT publisher on handlers
         
         json_data = {
-                    "Response": {
+                    "Response": str({
                         "Cmd": self.cmdid,
                         "User": "jason.cariaga",
                         "Transferstation": self.transferstation,
                         "Error": self.errormsg                       
-                    }
+                    })
                      }
         return json.dumps(json_data)
     
@@ -283,6 +286,7 @@ class PickResponse(Event):
     cmdid: str="Pick Job"
     purpose: str=None #partition type: do we need in response?
     errormsg: str=None
+    hostname: str = None
 
     #assign xml response from liconic to dataclass content
     def fromxml(self, xml_data):
@@ -296,11 +300,11 @@ class PickResponse(Event):
 
     def tojson(self):
         json_data = {
-                    "Response": {
+                    "Response": str({
                         "Cmd": self.cmdid,
                         "User": "jason.cariaga",
                         "Error": self.errormsg                       
-                    }
+                    })
                      }
         return json.dumps(json_data)
 

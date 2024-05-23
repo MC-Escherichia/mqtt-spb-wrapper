@@ -19,10 +19,9 @@ def bootstrap(
     isinitschema: bool = False #used for running on adminschema
 ) -> messagebus.MessageBus:
     
-    if not ispytest:
-        with uow:
-            #uow.publish_entry("biobank/dev/test", 'Hello World')
-            uow.mqttpub.clear_entry("test")
+    # if not ispytest:
+    #     with uow:
+    #         uow.mqttpub.clear_entry("test")
             
     dependencies = {"uow": uow}
 

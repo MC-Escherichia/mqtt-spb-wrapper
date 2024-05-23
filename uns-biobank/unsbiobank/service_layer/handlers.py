@@ -42,7 +42,7 @@ def handle_pick_request(evt: events.ImportRequest, uow: unit_of_work.AbstractUni
 def handle_import_cmd(cmd: commands.ImportCommand, uow: unit_of_work.AbstractUnitOfWork):
 
     with uow:
-        uow.mqttpub.publish_entry("test", "")
+        #uow.mqttpub.publish_entry("test", "")
         logger.info(cmd)
         response=uow.biobank.importing(cmd)
         #TODO: how to handle disconnects
@@ -50,7 +50,7 @@ def handle_import_cmd(cmd: commands.ImportCommand, uow: unit_of_work.AbstractUni
         
         #logger.info(response.content.decode("utf-8")) #this is what will go to the actual import response, NOT content
         #sending response content into response event
-        uow.enqueue(events.ImportResponse().fromxml(ic(response), cmd.transferstation)) #using evt to provide request data for context in response
+        uow.enqueue(events.ImportResponse(hostname=cmd.biobankid).fromxml(ic(response), cmd.transferstation)) #using evt to provide request data for context in response
     return response 
 
 def handle_export_cmd(cmd: commands.ExportCommand, uow: unit_of_work.AbstractUnitOfWork):
@@ -59,7 +59,7 @@ def handle_export_cmd(cmd: commands.ExportCommand, uow: unit_of_work.AbstractUni
         response = uow.biobank.exporting(cmd)
         logger.info(response)
         
-        uow.enqueue(events.ExportResponse().fromxml(response, cmd.transferstation))
+        uow.enqueue(events.ExportResponse(hostname=cmd.biobankid).fromxml(response, cmd.transferstation))
     return response
 
 def handle_pick_cmd(cmd: commands.PickCommand, uow: unit_of_work.AbstractUnitOfWork):
@@ -67,7 +67,7 @@ def handle_pick_cmd(cmd: commands.PickCommand, uow: unit_of_work.AbstractUnitOfW
         response = uow.biobank.picking(cmd)
         logger.info(response)
         
-        uow.enqueue(events.PickResponse().fromxml(response))
+        uow.enqueue(events.PickResponse(hostname=cmd.biobankid).fromxml(response))
     return response
 
 
@@ -76,7 +76,7 @@ def handle_pick_cmd(cmd: commands.PickCommand, uow: unit_of_work.AbstractUnitOfW
 def handle_import_response(evt: events.ImportResponse, uow: unit_of_work.AbstractUnitOfWork):
     with uow:
         logger.info(f"handling import response here: {evt}" )
-        uow.mqttpub.publish_entry("test", evt.tojson())
+        uow.spblistener.publish_response(evt.tojson(), device = evt.hostname)
         
         
     return
@@ -84,7 +84,7 @@ def handle_import_response(evt: events.ImportResponse, uow: unit_of_work.Abstrac
 def handle_export_response(evt: events.ExportResponse, uow: unit_of_work.AbstractUnitOfWork):
     with uow:
         logger.info(f"handling export response here: {evt}" )
-        uow.mqttpub.publish_entry("test", evt.tojson())
+        uow.spblistener.publish_response(evt.tojson(), device = evt.hostname)
         
         
     return
@@ -92,7 +92,7 @@ def handle_export_response(evt: events.ExportResponse, uow: unit_of_work.Abstrac
 def handle_pick_response(evt: events.PickResponse, uow: unit_of_work.AbstractUnitOfWork):
     with uow:
         logger.info(f"handling export response here: {evt}" )
-        uow.mqttpub.publish_entry("test", evt.tojson())
+        uow.spblistener.publish_response(evt.tojson(), device = evt.hostname)
         
         
     return

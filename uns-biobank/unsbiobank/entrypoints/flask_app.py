@@ -30,20 +30,20 @@ def create_app(bus=None):#bootstrap=bootstrap, bus = None):
         
         with app.bus.ask('uow') as uow:
             #uow.mqttpub.publish_test_import()
-            uow.spblistener.publish_spb_message()
+            uow.spblistener.publish_spb_import()
         return "Testing import now"#render_template("home.html")#'Hello World!'
 
     @app.route('/export')
     def export():
         with app.bus.ask('uow') as uow:
-            uow.mqttpub.publish_test_export()
+            uow.spblistener.publish_spb_export()
         
         return "Testing export now"
     
     @app.route('/pick')
     def pick():
         with app.bus.ask('uow') as uow:
-            uow.mqttpub.publish_test_pick()
+            uow.spblistener.publish_spb_pick()
         
         return "Testing pick now"
     
