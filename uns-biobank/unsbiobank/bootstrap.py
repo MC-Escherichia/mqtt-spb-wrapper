@@ -45,7 +45,8 @@ def bootstrap(
 
     if not ispytest:
         #making client another actor reference for flask/bootstrap
-        clientsub = HiveMQSubscribe.start("tarpmpdapp03d", 1883, development=True, bus=bus) #topic subscribed to changes to ".../prod is development is False"
+        clientsub = HiveMQSubscribe("tarpmpdapp03d", 1883, development=True, bus=bus) #topic subscribed to changes to ".../prod is development is False"
+        uow.spblistener = clientsub
     
     logger.info("starting bus")
     return bus

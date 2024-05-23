@@ -52,6 +52,8 @@ class AbstractUnitOfWork(abc.ABC):
 class MQTTUnitOfWork(AbstractUnitOfWork):
     def __init__(self, *args):
         super().__init__()
+        #circular reference for mqtt spb subscriber
+        self.spblistener = None
         
     def __enter__(self) -> AbstractUnitOfWork:
         self.mqttpub = mqtt_eventpublisher.HiveMQPublish("tarpmpdapp03d", 1883)

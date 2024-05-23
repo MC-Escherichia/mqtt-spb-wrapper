@@ -29,8 +29,8 @@ def create_app(bus=None):#bootstrap=bootstrap, bus = None):
     def storeplate():
         
         with app.bus.ask('uow') as uow:
-            uow.mqttpub.publish_test_import()
-            logger.info("here")
+            #uow.mqttpub.publish_test_import()
+            uow.spblistener.publish_spb_message()
         return "Testing import now"#render_template("home.html")#'Hello World!'
 
     @app.route('/export')
