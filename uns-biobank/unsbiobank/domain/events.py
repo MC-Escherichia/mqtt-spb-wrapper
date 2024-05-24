@@ -262,7 +262,11 @@ class ExportResponse(Event):
         json_data = json.loads(util.xml_to_json(xml_data))
         ic(json_data)
         #self.cmdid = json_data["STXRequest"]["Command"]["Cmd"]
-        self.errormsg = "None" if json_data["STXRequest"]["Answer"]["Status"] == "OK" else json_data["STXRequest"]["Answer"]["ErrMsg"]
+        try:
+            self.errormsg = "None" if json_data["STXRequest"]["Answer"]["Status"] == "OK" else json_data["STXRequest"]["Answer"]["ErrMsg"]
+        except Exception as e: #covers when connection to API is broken or if server is turned off:
+            logger.warning(e)
+            self.errormsg = json_data["Error"]
         ic(self.errormsg)
         self.transferstation = transferstation
         
@@ -293,7 +297,11 @@ class PickResponse(Event):
         json_data = json.loads(util.xml_to_json(xml_data))
         ic(json_data)
         #self.cmdid = json_data["STXRequest"]["Command"]["Cmd"]
-        self.errormsg = "None" if json_data["STXRequest"]["Answer"]["Status"] == "OK" else json_data["STXRequest"]["Answer"]["ErrMsg"]
+        try:
+            self.errormsg = "None" if json_data["STXRequest"]["Answer"]["Status"] == "OK" else json_data["STXRequest"]["Answer"]["ErrMsg"]
+        except Exception as e: #covers when connection to API is broken or if server is turned off:
+            logger.warning(e)
+            self.errormsg = json_data["Error"]
         ic(self.errormsg)
         
         return self

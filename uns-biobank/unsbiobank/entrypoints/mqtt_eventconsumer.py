@@ -62,7 +62,7 @@ class HiveMQSubscribe():
         self.app.commands.set_value("STXRequest", '')
         self.liconicapi1.data.set_value("Response", "")
         self.liconicapi2.data.set_value("Response", "")
-        self.liconicapi1.attributes.set_value("Info", "")
+        self.liconicapi1.attributes.set_value("Info", "") #using this for other metadata outside of a request response
         self.liconicapi2.attributes.set_value("Info", "")
         
         # self.app.publish_birth()
@@ -176,10 +176,63 @@ class HiveMQSubscribe():
         self.devscada.publish_command_edge_node(self.conf["mqtt_redis"]["edge_node"], json_struct)  
     
     def publish_spb_export(self):
-        pass
-    
+        json_struct = {
+            "STXRequest": '''{
+                "Command": {
+                    "Cmd": "RetrievePlate",
+                    "User": "ADMIN",
+                    "Transferstation": "1",
+                    "PltType": "0.5ml", 
+                    "Parameters": [{
+                        "Parameter": "Target Partition",
+                        "Value": "Storage11"
+                    }]
+                },
+                "Plates": {
+                    "PltBCR": "00900938"
+                }
+            }'''
+            }      
+        
+        self.devscada.publish_command_edge_node(self.conf["mqtt_redis"]["edge_node"], json_struct)
     
     def publish_spb_pick(self):
-        pass
-    
+        json_struct = {
+            "STXRequest": '''{
+                "Command": {
+                    "ID": "20201",
+                    "Cmd": "PickTubes",
+                    "User": "ADMIN",
+                    "PltType" : "0.5ml", 
+                    "Parameters": [{
+                        "Parameter": "Target Partition",
+                        "Value": "Storage11"
+                    },
+                    {
+                        "Parameter": "Source Partition",
+                        "Value": "Interface11"
+                    },
+                    {
+                        "Parameter": "Consolidation"
+                    }
+                    ]
+                },
+                "Tubes": [{
+                        "Tube": "0090093911",
+                        "PlateBCR": "00900939",
+                        "PltTPos": {
+                            "PX": "1",
+                            "PY": "1",
+                            "PYA": "A"
+                        },
+                        "PltType": "FluidX 0.5ml"
+                    }
+                    ],
+                "Plates": {
+                    "PltType": "0.5ml"
+                }
+            }'''
+        }
+        
+        self.devscada.publish_command_edge_node(self.conf["mqtt_redis"]["edge_node"], json_struct)
 #clientsub = HiveMQSubscribe("tarpmpdapp03d", 1883)
