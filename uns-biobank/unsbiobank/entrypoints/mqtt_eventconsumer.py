@@ -142,7 +142,9 @@ class HiveMQSubscribe():
         else:
             logger.error("Issue handling response. This should not happen.")
             return 
-        
+    
+    def publish_custom_cmd(self, msg):
+        self.devscada.publish_command_edge_node(self.conf["mqtt_redis"]["edge_node"], msg)  
      
     # publishing NCMD data messages
     def publish_spb_import(self):

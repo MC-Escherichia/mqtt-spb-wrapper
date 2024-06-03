@@ -1,9 +1,8 @@
 {
 	"STXRequest": {
 		"Command": {
-			"ID": "2552",
 			"Cmd": "StorePlate",
-			"User": "ram.raman",
+			"User": "ADMIN",
 			"Partition": "DEV-0.5mL Matrix",
 			"Transferstation": "1"
 		},
