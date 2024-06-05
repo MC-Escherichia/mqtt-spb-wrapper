@@ -175,6 +175,9 @@ class HiveMQSubscribe():
                 ]
             }'''.replace("\n", '')
         }
+        #sample type: protein lot, upstream/downstream sample name as replacement for partition
+        #want to store sample types in layout of the biobank
+        #need mapping of sample type to partition
         #need to publish a command value message:
         self.devscada.publish_command_edge_node(self.conf["mqtt_redis"]["edge_node"], json_struct)  
     

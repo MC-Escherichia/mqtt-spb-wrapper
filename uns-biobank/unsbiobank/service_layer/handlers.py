@@ -93,8 +93,7 @@ def handle_pick_response(evt: events.PickResponse, uow: unit_of_work.AbstractUni
     with uow:
         logger.info(f"handling export response here: {evt}" )
         uow.spblistener.publish_response(evt.tojson(), device = evt.hostname)
-        
-        
+            
     return
 
 EVENT_HANDLERS = {
@@ -105,7 +104,8 @@ EVENT_HANDLERS = {
     events.ExportResponse: [handle_export_response],
     events.PickResponse: [handle_pick_response],
     #events.CurrentJob: [handle_currentjob],
-    #events.FinishedJob: [handle_finishedjob],
+    #events.FinishedJob: [handle_dispatch_nextjob], #for different finished jobs make multiple functions
+    #events.FinishedJob: [handle_hold_nextjob],
 }
 COMMAND_HANDLERS = {
     #commands.StoreResponse: handle_store_response,

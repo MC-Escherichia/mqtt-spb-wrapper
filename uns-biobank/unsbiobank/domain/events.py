@@ -96,7 +96,8 @@ class ImportRequest(Event):
     
     def purpose_to_partition(self):
         #eventually map purpose (user definited definition of partition) to Liconic partition type
-        return self.purpose
+        #return self.purpose
+        return "Storage11" #use this for the main partition 
 
 @dataclass
 class ExportRequest(Event):
@@ -151,8 +152,8 @@ class ExportRequest(Event):
     #     else: 
     #         return 3 
     
-    # def purpose_to_partition(self):
-    #     return self.purpose
+    def purpose_to_partition(self):
+        return "Storage11" 
 
     
 
@@ -206,7 +207,8 @@ class PickRequest(Event):
     
     def purpose_to_partition(self):
         #eventually map purpose (user definited definition of partition) to Liconic partition type
-        return self.purpose
+        #return self.purpose
+        return "Storage11" 
 
 
 @dataclass
