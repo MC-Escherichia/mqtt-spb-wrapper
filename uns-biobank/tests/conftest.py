@@ -39,6 +39,14 @@ def import_job_xml():
 def import_job_json():
     return "tests/fixtures/import_json.json"
 
+@pytest.fixture
+def export_job_json():
+    return "tests/fixtures/export_json.json"
+
+@pytest.fixture
+def pick_job_json():
+    return "tests/fixtures/pick_json.json"
+
 class FakeBiobank(biobankapi.LiconicBioBankAPI, MagicMock):
     
     def __init__(self):

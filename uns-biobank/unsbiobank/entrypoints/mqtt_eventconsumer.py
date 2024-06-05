@@ -150,6 +150,7 @@ class HiveMQSubscribe():
     def publish_spb_import(self):
         #how command is constructed: make a dictionary for the metrics of the payload
         #first item would be the name of the command itself followed by its value as a string
+        #STXRequest to be changed in future
         json_struct = {
             "STXRequest": '''{
                 "Command": {

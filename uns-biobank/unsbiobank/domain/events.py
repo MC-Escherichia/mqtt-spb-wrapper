@@ -193,6 +193,7 @@ class PickRequest(Event):
         
         self.plttype = cmd['PltType']
         
+        logger.info(self)
         return self
     
     # def platetype_to_cmd(self):
