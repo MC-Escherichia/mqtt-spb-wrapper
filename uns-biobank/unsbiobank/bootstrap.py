@@ -5,8 +5,9 @@ from icecream import ic
 from loguru import logger
 import sys
 from unsbiobank.entrypoints.mqtt_eventconsumer import HiveMQSubscribe
-from unsbiobank.adapters import mqtt_eventpublisher
-import threading
+from unsbiobank.adapters import mqtt_eventpublisher, biobankapi
+from threading import Thread
+import asyncio
 
 def bootstrap(
     start_orm: bool = True,
@@ -46,7 +47,13 @@ def bootstrap(
         #making client another actor reference for flask/bootstrap
         clientsub = HiveMQSubscribe("tarpmpdapp03d", 1883, development=True, bus=bus) #topic subscribed to changes to ".../prod is development is False"
         uow.spblistener = clientsub
-    
+        biobankwebsocket1 = biobankapi.BiobankWebSocket_1(uow = uow)        
+        # ws1thread = Thread(target = uow.biobankwebsocket1.start_ws())
+        # ws1thread.start()
+        
+        # uow.biobankwebsocket1 = biobankapi.BiobankWebSocket_1(uow = uow)
+        asyncio.run(biobankwebsocket1.start_ws())
+        
     logger.info("starting bus")
     return bus
 

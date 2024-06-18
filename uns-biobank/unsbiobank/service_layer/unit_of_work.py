@@ -54,6 +54,9 @@ class MQTTUnitOfWork(AbstractUnitOfWork):
         super().__init__()
         #circular reference for mqtt spb subscriber
         self.spblistener = None
+        #placing web sockets for here to use for queue
+        self.biobankwebsocket1 = None
+        self.biobankwebsocket2 = None
         
     def __enter__(self) -> AbstractUnitOfWork:
         self.mqttpub = mqtt_eventpublisher.HiveMQPublish("tarpmpdapp03d", 1883)

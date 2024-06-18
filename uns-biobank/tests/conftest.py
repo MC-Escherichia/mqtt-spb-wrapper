@@ -50,7 +50,8 @@ def pick_job_json():
 class FakeBiobank(biobankapi.LiconicBioBankAPI, MagicMock):
     
     def __init__(self):
-        super().__init__()
+        pass
+        #super().__init__()
         # mocked_methods = {f"{method}.return_value": [] for method in biobankapi.LiconicBioBankAPI.__abstractmethods__}
         # self.configure_mock(**mocked_methods)
         

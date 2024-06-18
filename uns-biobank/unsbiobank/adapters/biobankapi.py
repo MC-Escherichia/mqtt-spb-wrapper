@@ -8,8 +8,12 @@ import xml.etree.ElementTree as ET
 from unsbiobank.domain import util
 import requests
 from unsbiobank.domain import commands
-from unsbiobank.service_layer import config
+from unsbiobank.service_layer import config, unit_of_work
 import xml.dom.minidom
+from websockets import connect
+import pykka
+import time
+import asyncio
 
 #TODO: two biobankapi's to represent the two hostnames based on tube/plate size (1.9 , .5 ) 
 
@@ -101,6 +105,59 @@ class LiconicBiobankAPI_2():
         response = self.send_liconic_cmd(xmlcommand)
         return response
     
-# json_string = '{"name": "Jason", "age": 26}'
-# my_class = ToBioBankAPI(json_string)
-# logger.info(my_class.get_xml_data())
+class BiobankWebSocket_1():
+    url: str
+    def __init__(self, uow): #need uow to take biobankqueue and process new bus enqueues: 
+        # super().__init__()
+        conf = config.configfile["dev"]["liconicapi1"]
+        self.url = f'ws://{conf["hostname"]}:{conf["port"]}/stcdriver/eventsws'
+        self.status = "open"
+        self.uow = uow
+        #asyncio.run(self.start_ws())
+    
+    def on_receive(self, message):
+        pass
+    
+    async def start_ws(self):
+        while True:
+            try:
+                async with connect(self.url) as websocket:
+                    message = await websocket.recv()
+                    logger.info(json.loads(message)["Device"]["ready"])
+                    if json.loads(message)["Device"]["ready"] == 1:
+                        logger.info("open to send jobs")
+                        self.status = "open"
+                        with self.uow:
+                            nextjob = self.uow.biobankqueue.send_job()
+                            logger.info(f"next job is: {str(nextjob)}")
+                            self.uow.enqueue(nextjob)
+                    else: 
+                        self.status = "closed"
+                    print(f"RECEIVED: {message}")
+            except ConnectionError as e:
+                logger.warning(e)
+                time.sleep(3)
+                continue
+                
+#TODO: reserve web socket for second Liconic server
+class BiobankWebSocket_2():
+    url: str
+    def __init__(self, uow): #need bus to: 
+        conf = config.configfile["dev"]["liconicapi2"]
+        self.url = f'ws://{conf["hostname"]}:{conf["port"]}/stcdriver/eventsws'
+        self.status = "open"
+        self.uow = uow
+        #asyncio.run(self.start_ws())
+    
+    def start_ws(self):
+        while True:
+            with connect(self.url) as websocket:
+                message = websocket.recv()
+                if json.loads(message)["Device"]["ready"] == 1:
+                    self.status = "open"
+                    nextjob = self.uow.biobankqueue.send_job()
+                    self.uow.enqueue(nextjob)
+                else: 
+                    self.status = "closed"
+                print(f"RECEIVED: {message}")
+    

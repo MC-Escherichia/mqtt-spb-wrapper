@@ -43,6 +43,11 @@
                   nativeBuildInputs = (old.nativeBuildInputs or [ ])
                     ++ [ self.setuptools ];
                 });
+              asyncio = super.asyncio.overridePythonAttrs
+                (old: {
+                  nativeBuildInputs = (old.nativeBuildInputs or [ ])
+                    ++ [ self.setuptools ];
+                });
             });
             } // envVars);
           uns-biobank-env =
@@ -53,6 +58,11 @@
                 nativeBuildInputs = (old.nativeBuildInputs or [ ])
                   ++ [ self.setuptools ];
               });
+              asyncio = super.asyncio.overridePythonAttrs
+                (old: {
+                  nativeBuildInputs = (old.nativeBuildInputs or [ ])
+                    ++ [ self.setuptools ];
+                });
           });
           } );
           container = let uns-biobank = self.packages.x86_64-linux.uns-biobank;

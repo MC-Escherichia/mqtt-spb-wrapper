@@ -14,6 +14,21 @@ class JobQueue(metaclass=ABCMeta):
     
     def get_job(self):
         return self._get_job()
+    
+    @abstractmethod
+    def _add_job(self, job):
+        raise NotImplemented
+    
+    def add_job(self, job):
+        return self._add_job(job)
+    
+    @abstractmethod
+    def _send_job(self):
+        raise NotImplemented
+    
+    def send_job(self):
+        return self._send_job()
+    
 
 #FIFO queue the implementation of the biobankq
 class BioBankQueue(JobQueue):
@@ -23,13 +38,16 @@ class BioBankQueue(JobQueue):
         self.queue = []
     
     def _get_job(self):
-        return self.queue.pop(0)
+        if len(self.queue) > 0:
+            return self.queue.pop(0)
+        else:
+            return
     
-    def add_job(self, job):
+    def _add_job(self, job):
         self.queue.append(job)
         
     #have threshold of 5 jobs, > 5 wait, <5 send jobs all through
-    def send_job(self):
+    def _send_job(self):
         if len(self.queue) >= 5:
             
             return None
