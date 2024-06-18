@@ -1,6 +1,26 @@
-# uns-biobank
+# UNS-Biobank API Wrapper
 
-TODO Add goals of project
+## Purpose
+1. To perform as an API Wrapper between an MQTT broker that communicates with a Unified NameSpace and the Liconic Biobank's Customized WADL server.
+2. Translates JSON messages from MQTT and communicates those requests as commands for the Biobank server to use.
+3. Receives Biobank responses as XML and converts to JSON for messaging back to UNS for diagnostics.
+4. Implements a FIFO queue system so that any commands going to WADL server is controlled and in order according to UNS user's commands.
+5. Utilizes Flask App to receive responses from Liconic and MQTT-paho for UOW communications with the UNS
+
+## Starting up development
+1. Make sure flake.nix has Curl_Ca_Bundle in devshells as well as in the envVars
+2. Save and run "direnv reload ." to trigger flake.nix and add in the packages for using poetry and potentially docker containers (might need to also run direnv allow if not approved content)
+3. Run "poetry install" to install all added packages inside the python src folder
+4. Test poetry with something like "poetry run pytest tests/unit/test_biobank.py" 
+5. Run flask_app on entrypoints by running 'poetry run python -- -m unsbiobank.entrypoints.flask_app
+6. If 4 or 5 does not work, chances are that the poetry environment is not meant to be run at the moment. Sometimes installing a package mayh not have been imported correctly.  Try `python -m unsbiobank.entrypoints.flask_app` or for tests: `python -m pytest tests/unit/test_events.py`
+
+
+### Adding in new dependencies
+1. Go to nix development shell and run `poetry search <package>`
+2. add in the wanted version in pyproject.toml (you can also substitute manually adding in package by doing 'poetry add --lock packagename)
+3. direnv reload . to restart flake and have package installed for poetry and python usage
+4. if step 3 doesn't work for poetry commands, use `poetry add <package>@<version>`
 
 ## Development 
 

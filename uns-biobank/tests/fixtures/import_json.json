@@ -1,0 +1,35 @@
+{
+	"STXRequest": {
+		"Command": {
+			"Cmd": "StorePlate",
+			"User": "ADMIN",
+			"Partition": "DEV-0.5mL Matrix",
+			"Transferstation": "1"
+		},
+		"Plates": [
+			{
+			"PltBCR": "318221",
+			"PltType": "Matrix 0.5ml",
+			"PltTPos": [
+					{
+					"PX": "1",
+					"PY": "1",
+					"PYA": "A",
+					"PTV": "1",
+					"TbBCR": "31822111"
+				},
+				{
+					"PX": "1",
+					"PY": "2",
+					"PYA": "A",
+					"PTV": "1",
+					"TbBCR": "31822112"
+				}
+		
+		
+		
+		]
+			
+		}]
+	}
+}

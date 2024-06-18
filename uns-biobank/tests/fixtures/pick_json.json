@@ -1,0 +1,34 @@
+{"STXRequest": {
+    "Command": {
+        "Cmd": "PickTubes",
+        "User": "ADMIN",
+        "PltType" : "0.5ml", 
+        "Parameters": [{
+            "Parameter": "Target Partition",
+            "Value": "Storage11"
+        },
+        {
+            "Parameter": "Source Partition",
+            "Value": "Interface11"
+        },
+        {
+            "Parameter": "Consolidation"
+        }
+        ]
+    },
+    "Tubes": [{
+            "Tube": "0090093911",
+            "PlateBCR": "00900939",
+            "PltTPos": {
+                "PX": "1",
+                "PY": "1",
+                "PYA": "A"
+            },
+            "PltType": "FluidX 0.5ml"
+        }
+        ],
+    "Plates": {
+        "PltType": "0.5ml"
+    }
+    }
+}

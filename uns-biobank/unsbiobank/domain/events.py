@@ -1,0 +1,322 @@
+from dataclasses import dataclass, asdict
+import abc
+from typing import List
+import json
+from loguru import logger
+from icecream import ic
+from unsbiobank.domain.udt import Plate, Tube, Parameter
+import threading
+from unsbiobank.domain import util
+
+#writing events and commands having an event class (internal) and an external event class which specifies the topic (would be a class property) to publish to
+class Event:
+    
+    def platetype_to_cmd(self):
+        if '1.9' in self.plttype:
+            return 2
+        elif '.5' in self.plttype:
+            return 1
+        else: 
+            return 3 
+        
+    pass
+
+# @dataclass
+# class JobResponse(Event):
+#     pass
+
+#need this for case on jobs being in limbo 
+@dataclass
+class ExpiredJob(Event):
+    pass
+
+#takes mqtt-uns request, processes a import command
+#import request takes from store plate command, so it will only take 1 plate for now
+@dataclass
+class ImportRequest(Event):
+    transferstation: str
+    purpose: str #alternative naming for partitions (TBD)
+    plates: List[Plate] #if multiple plates yield different sizes make into separate jobs
+    parameters: List[str]=None #representative of the Liconic interface entries/inputs in simulation
+    barcode: str=None #optional as plate should contain barcode already
+    
+    #we need to know what mqtt will consume from UNS before finalizing function
+    def from_json(self, request):
+        logger.info(f"handling message in bus at: {threading.current_thread()}")
+        request_load = ic(json.loads(request))
+        #first case: if request is a WHOLE import request from mqtt (using for dev testing)
+        if "STXRequest" in request_load:
+            ic("request is a whole json command. processing now")
+            request_load = request_load["STXRequest"]
+        else:
+            #second case: if UNS request is not like the intended XML import command (most likely in prod)
+            ic("request is a partial json command. will need to parse through")
+        cmd = request_load['Command']
+        #tubes = []
+        params = []
+        plate_fld = ic(request_load['Plates'])
+        
+        for plate in plate_fld:  #covers duplicate plates
+            tubes = []
+            ic(plate)
+
+            # for key in plate: #checking all keys but not needed
+            #ic(key)
+            if 'PltTPos' in plate: #all tube information goes here
+                #try:
+                for tube in plate['PltTPos']:
+                    ic(tube) 
+                    tubepos = {"PX": tube["PX"], "PY":tube["PY"], "PYA":tube["PYA"], "PTV":tube["PTV"]}
+                    tubes.append(Tube(tube['TbBCR'], tubepos, tube['PTV']) )
+                    # if 'PTb' in plate['PltTPos']: #PTb is tube metadata including tube barcode, material, concentration, etc
+                    #     tubes.append(Tube(plate['PltTPos']['TbBCR'], plate_fld['PltTPos'], plate_fld['PltTPos']['PTV']) )
+                    #     ## tubes.append( Tube(plate[key]['PTb']['TbBCR'], plate_fld[key], plate_fld[key]['PTV']) ) #We are assuming PTb also has TbBCR..
+                    # else:
+                    #     logger.info("No PTb found. using rest of plate data for tube context:")
+                    #     tubes.append(Tube(plate['PltTPos']['TbBCR'], plate['PltTPos'], plate['PltTPos']['PTV']) )
+                    
+            self.plates.append(Plate(plate['PltBCR'], tubes, plate['PltType']))
+        #self.barcode = plate_fld['PltBCR'] if 'PltUID' not in plate_fld else plate_fld['PltUID']
+            
+        for key in cmd:
+            if 'Parameters' == key: 
+                params = cmd[key]
+        self.parameters = params if params != [] else None
+
+        # self.plates.append(Plate(plate_fld['PltBCR'], tubes, plate_fld['PltType']))
+        self.purpose = cmd['Partition']
+        self.transferstation = cmd['Transferstation']
+        ic(self)
+                    
+        return self
+    
+    #transfers data to import command?
+    def to_command(self):
+        pass
+    
+    def purpose_to_partition(self):
+        #eventually map purpose (user definited definition of partition) to Liconic partition type
+        #return self.purpose
+        return "Storage11" #use this for the main partition 
+
+@dataclass
+class ExportRequest(Event):
+    transferstation: str
+    #purpose: str #alternative naming for partitions (TBD)
+    #plates: Plate #one plate being exported at a time
+    parameters: List[str]=None #includes the partition/purpose and whether is a pickjob export
+    barcode: str=None #main way to identify plate (either stores barcode or userid)
+    pltuid: str=None #secondary identification for plate references in export (dont recommend to use)
+    plttype: str=None
+    
+    def from_json(self, request):
+        request_load = ic(json.loads(request))
+        #first case: if request is a WHOLE import request from mqtt (using for dev testing)
+        #will test this option before moving to second case
+        if "STXRequest" in request_load:
+            ic("request is a whole json command. processing now")
+            request_load = request_load["STXRequest"]
+        else:
+            #second case: if UNS request is not like the intended XML import command (most likely in prod)
+            ic("request is a partial json command. will need to parse through")
+        cmd = request_load['Command']
+        params = []
+        try: #since plate field is optional...
+            plate_fld = ic(request_load['Plates'])
+            if 'PltUID' not in plate_fld:
+                self.barcode = plate_fld['PltBCR'] 
+            else:
+                self.pltuid = plate_fld['PltUID']
+                
+            ic("here")
+        except:
+            logger.info("Either barcode for plate was not provided or plate in request does NOT exist.")
+        
+        #check for parameters
+        for key in cmd:
+            if 'Parameters' == key: #covers duplicate parameters in json
+                #params.append( Parameter(cmd[key]['Parameter'], cmd[key]['Value'] if 'Value' in cmd[key] else None) )
+                params = cmd[key]
+        self.parameters = params if params != [] else None
+        self.plttype = cmd['PltType']
+        #self.purpose = cmd['Partition']
+        self.transferstation = cmd['Transferstation']
+        
+        return self
+    
+    # def platetype_to_cmd(self):
+    #     if '1.9' in self.plttype:
+    #         return 2
+    #     elif '.5' in self.plttype:
+    #         return 1
+    #     else: 
+    #         return 3 
+    
+    def purpose_to_partition(self):
+        return "Storage11" 
+
+    
+
+@dataclass
+class PickRequest(Event):
+    tubes: List[str]=None
+    parameters: List[str]=None #representative of the Liconic interface entries/inputs in simulation
+    purpose: str=None #alternative naming for partitions (TBD)
+    plttype: str=None
+    
+    def from_json(self, request):
+        request_load = ic(json.loads(request))
+        #first case: if request is a WHOLE import request from mqtt (using for dev testing)
+        #will test this option before moving to second case
+        if "STXRequest" in request_load:
+            ic("request is a whole json command. processing now")
+            request_load = request_load["STXRequest"]
+        else:
+            #second case: if UNS request is not like the intended XML import command (most likely in prod)
+            ic("request is a partial json command. will need to parse through")
+        cmd = request_load['Command']
+        params = []
+        
+        #check for parameters
+        for key in cmd:
+            if 'Parameters' == key: #covers duplicate parameters in json
+                #params.append( Parameter(cmd[key]['Parameter'], cmd[key]['Value'] if 'Value' in cmd[key] else None) )
+                params = cmd[key]
+        self.parameters = params if params != [] else None
+        
+        try: 
+            self.tubes = ic(request_load['Tubes']) #we will just keep anything inside tubes as is as rest of items are provided here:
+        except:
+            logger.info("No information provided on list of tubes. Request will not be continued..")
+            #need to make sure that command does not process to a xml command if this occurs
+        if "Partition" in cmd:
+            self.purpose = cmd["Partition"]
+        
+        self.plttype = cmd['PltType']
+        
+        logger.info(self)
+        return self
+    
+    # def platetype_to_cmd(self):
+    #     if '1.9' in self.plttype: 
+    #         return 2
+    #     elif '.5' in self.plttype:
+    #         return 1
+    #     else: 
+    #         return 3 
+    
+    def purpose_to_partition(self):
+        #eventually map purpose (user definited definition of partition) to Liconic partition type
+        #return self.purpose
+        return "Storage11" 
+
+
+@dataclass
+class ImportResponse(Event):
+    cmdid: str="Single Import"
+    transferstation: str=None
+    purpose: str=None #partition type: do we need in response?
+    errormsg: str=None
+    barcode: str=None 
+    hostname: str = None
+
+    #assign xml response from liconic to dataclass content
+    def fromxml(self, xml_data, transferstation):
+        ic(xml_data)
+        json_data = json.loads(util.xml_to_json(xml_data))
+        ic(json_data)
+        #self.cmdid = json_data["STXRequest"]["Command"]["Cmd"]
+        try:
+            self.errormsg = "None" if json_data["STXRequest"]["Answer"]["Status"] == "OK" else json_data["STXRequest"]["Answer"]["ErrMsg"]
+        except Exception as e: #covers when connection to API is broken or if server is turned off:
+            logger.warning(e)
+            self.errormsg = json_data["Error"]
+        ic(self.errormsg)
+        self.transferstation = transferstation
+        
+        return self
+    
+    def tojson(self):
+        #convert python dataclass fields to response json going to MQTT publisher on handlers
+        
+        json_data = {
+                    "Response": json.dumps({
+                        "Cmd": self.cmdid,
+                        "User": "jason.cariaga",
+                        "Transferstation": self.transferstation,
+                        "Error": self.errormsg                       
+                    })
+                     }
+        logger.info(json_data)
+        return json.dumps(json_data)
+
+    
+@dataclass
+class ExportResponse(Event):
+    cmdid: str="Single Export"
+    transferstation: str=None
+    purpose: str=None #partition type: do we need in response?
+    errormsg: str=None
+    barcode: str=None 
+    hostname: str = None
+    
+    #assign xml response from liconic to dataclass content
+    def fromxml(self, xml_data, transferstation):
+        json_data = json.loads(util.xml_to_json(xml_data))
+        ic(json_data)
+        #self.cmdid = json_data["STXRequest"]["Command"]["Cmd"]
+        try:
+            self.errormsg = "None" if json_data["STXRequest"]["Answer"]["Status"] == "OK" else json_data["STXRequest"]["Answer"]["ErrMsg"]
+        except Exception as e: #covers when connection to API is broken or if server is turned off:
+            logger.warning(e)
+            self.errormsg = json_data["Error"]
+        ic(self.errormsg)
+        self.transferstation = transferstation
+        
+        return self
+    
+    def tojson(self):
+        #convert python dataclass fields to response json going to MQTT publisher on handlers
+        
+        json_data = {
+                    "Response": str({
+                        "Cmd": self.cmdid,
+                        "User": "jason.cariaga",
+                        "Transferstation": self.transferstation,
+                        "Error": self.errormsg                       
+                    })
+                     }
+        return json.dumps(json_data)
+    
+@dataclass
+class PickResponse(Event):
+    cmdid: str="Pick Job"
+    purpose: str=None #partition type: do we need in response?
+    errormsg: str=None
+    hostname: str = None
+
+    #assign xml response from liconic to dataclass content
+    def fromxml(self, xml_data):
+        json_data = json.loads(util.xml_to_json(xml_data))
+        ic(json_data)
+        #self.cmdid = json_data["STXRequest"]["Command"]["Cmd"]
+        try:
+            self.errormsg = "None" if json_data["STXRequest"]["Answer"]["Status"] == "OK" else json_data["STXRequest"]["Answer"]["ErrMsg"]
+        except Exception as e: #covers when connection to API is broken or if server is turned off:
+            logger.warning(e)
+            self.errormsg = json_data["Error"]
+        ic(self.errormsg)
+        
+        return self
+
+    def tojson(self):
+        json_data = {
+                    "Response": str({
+                        "Cmd": self.cmdid,
+                        "User": "jason.cariaga",
+                        "Error": self.errormsg                       
+                    })
+                     }
+        return json.dumps(json_data)
+
+#what API posts to us, or what we receive on MQTT json side before transforming to an xml command 
