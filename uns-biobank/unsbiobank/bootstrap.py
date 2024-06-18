@@ -52,10 +52,10 @@ def bootstrap(
         # ws1thread.start()
         
         # uow.biobankwebsocket1 = biobankapi.BiobankWebSocket_1(uow = uow)
-        asyncio.run(biobankwebsocket1.start_ws())
+        coroutines = asyncio.gather(biobankwebsocket1.start_ws())
         
     logger.info("starting bus")
-    return bus
+    return bus, coroutines
 
 def inject_dependencies(handler, dependencies):
     params = inspect.signature(handler).parameters

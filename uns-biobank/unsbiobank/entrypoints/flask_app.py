@@ -18,11 +18,12 @@ def create_app(bus=None):#bootstrap=bootstrap, bus = None):
     app.secret_key = "aaaaabbbbccccdddddeeeeefffff11111222233333"
     #Bootstrap(app)
     if bus == None:
-        app.bus = bootstrap.bootstrap(app)
+        app.bus, coroutines = bootstrap.bootstrap(app)
         # with app.bus.ask('uow') as uow:
         #     ws = BiobankWebSocket_1(uow = uow)
     else:
         app.bus = bus
+        coroutines = asyncio.sleep(1) # if passed a bus, no coroutines are initialized
 
 
     @app.route("/")
@@ -62,13 +63,20 @@ def create_app(bus=None):#bootstrap=bootstrap, bus = None):
         # response = requests.get('http://TTLSWNPR149153:8080/RegeneronReport/webresources/Report')
         # logger.info(response.content.decode('utf-8'))
         # return response.content.decode('utf-8')
-    
+
+    def async_run(*args,**kwargs):
+        return asyncio.run(asyncio.gather(
+            asyncio.to_thread(app.run(*args,**kwargs)),
+            coroutines
+    ))
+
+    app.async_run = async_run
     return app
 
 #if flask app is being run, will run subscribe (threaded) and flaskapp (main thread) at same time
 
 def runflask():
-    create_app().run(use_reloader=False, debug=False, host='0.0.0.0')
+    create_app().async_run(use_reloader=False, debug=False, host='0.0.0.0')
 
 if __name__ == "__main__":
-    create_app().run(use_reloader=False, debug=True, host='0.0.0.0')
+    create_app().async_run(use_reloader=False, debug=True, host='0.0.0.0')
