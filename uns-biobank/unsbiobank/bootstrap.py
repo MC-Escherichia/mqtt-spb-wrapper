@@ -7,7 +7,6 @@ import sys
 from unsbiobank.entrypoints.mqtt_eventconsumer import HiveMQSubscribe
 from unsbiobank.adapters import mqtt_eventpublisher, biobankapi
 from threading import Thread
-import asyncio
 
 def bootstrap(
     start_orm: bool = True,
@@ -47,15 +46,17 @@ def bootstrap(
         #making client another actor reference for flask/bootstrap
         clientsub = HiveMQSubscribe("tarpmpdapp03d", 1883, development=True, bus=bus) #topic subscribed to changes to ".../prod is development is False"
         uow.spblistener = clientsub
-        biobankwebsocket1 = biobankapi.BiobankWebSocket_1(uow = uow)        
-        # ws1thread = Thread(target = uow.biobankwebsocket1.start_ws())
-        # ws1thread.start()
-        
+        biobankwebsocket1 = biobankapi.BiobankWebSocket_1.start(uow = uow).proxy() 
+        ws_result = biobankwebsocket1.start_ws() 
+        uow.biobankwebsocket1 = ws_result
         # uow.biobankwebsocket1 = biobankapi.BiobankWebSocket_1(uow = uow)
-        coroutines = asyncio.gather(biobankwebsocket1.start_ws())
+                
+        # uow.biobankwebsocket1 = biobankapi.BiobankWebSocket_1(uow = uow)
+        #coroutines = biobankwebsocket1.start_ws()
+        #coroutines = [asyncio.to_thread(biobankwebsocket1.start_ws())]
         
     logger.info("starting bus")
-    return bus, coroutines
+    return bus#, coroutines
 
 def inject_dependencies(handler, dependencies):
     params = inspect.signature(handler).parameters

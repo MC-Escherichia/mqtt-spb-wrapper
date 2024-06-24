@@ -8,26 +8,26 @@ import sys
 #make below abstract
 class JobQueue(metaclass=ABCMeta):
     
+    def get_job(self):
+        return self._get_job()
+    
+    def add_job(self, job):
+        return self._add_job(job)
+    
+    def send_job(self):
+        return self._send_job()
+    
     @abstractmethod
     def _get_job(self):
         raise NotImplemented
-    
-    def get_job(self):
-        return self._get_job()
     
     @abstractmethod
     def _add_job(self, job):
         raise NotImplemented
     
-    def add_job(self, job):
-        return self._add_job(job)
-    
     @abstractmethod
     def _send_job(self):
         raise NotImplemented
-    
-    def send_job(self):
-        return self._send_job()
     
 
 #FIFO queue the implementation of the biobankq
@@ -36,6 +36,11 @@ class BioBankQueue(JobQueue):
         super().__init__()
         self.request = ''
         self.queue = []
+    
+    def check_job(self):
+        if self.queue == []:
+            return None
+        return self.queue[0]
     
     def _get_job(self):
         if len(self.queue) > 0:
@@ -52,7 +57,7 @@ class BioBankQueue(JobQueue):
             
             return None
         else:
-            return self.get_job()
+            return self.get_job()        
 
 #to handle future commands that are in queue to be sent to Liconic API
 def dispatch_request():
