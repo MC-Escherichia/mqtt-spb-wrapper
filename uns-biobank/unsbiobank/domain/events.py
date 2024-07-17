@@ -11,6 +11,7 @@ from unsbiobank.domain import util
 #writing events and commands having an event class (internal) and an external event class which specifies the topic (would be a class property) to publish to
 class Event:
     
+    #function only used for export, pick commands because of mqtt context: import's version is handled in commands.py
     def platetype_to_cmd(self):
         if '1.9' in self.plttype:
             return 2
@@ -318,5 +319,25 @@ class PickResponse(Event):
                     })
                      }
         return json.dumps(json_data)
+
+#created when determining that queue is ready to send next event to commands
+#take info from websocket and handle
+#store whole message from start_ws into here and then run handler
+@dataclass
+class BiobankStatusChange(Event):
+    device: str
+    init: bool
+    busy: bool
+    ready: bool
+    disabled: bool
+    error: int=None
+    door: str=None
+    
+    pass
+
+@dataclass
+class ErrJobResponse(Event):
+    cmdtype: str
+    hostname: str = None
 
 #what API posts to us, or what we receive on MQTT json side before transforming to an xml command 

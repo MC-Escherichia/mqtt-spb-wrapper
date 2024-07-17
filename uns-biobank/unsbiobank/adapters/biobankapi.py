@@ -16,6 +16,7 @@ import time
 import asyncio
 import websocket
 import rel
+from icecream import ic
 
 #TODO: two biobankapi's to represent the two hostnames based on tube/plate size (1.9 , .5 ) 
 
@@ -109,37 +110,32 @@ class LiconicBiobankAPI_2():
     
 class BiobankWebSocket_1(pykka.ThreadingActor):
     url: str
-    def __init__(self, uow): #need uow to take biobankqueue and process new bus enqueues: 
+    def __init__(self, uow, bus): #need uow to take biobankqueue and process new bus enqueues: 
         super().__init__()
         websocket.enableTrace(True)
         conf = config.configfile["dev"]["liconicapi1"]
         self.url = f'ws://{conf["hostname"]}:{conf["port"]}/stcdriver/eventsws'
-        self.status = "open"
+        self.imp_status = "open"
+        self.exp_status = "open"
+        self.pick_status = "open"
+        self.status = "open" #helps soft-force cmds to run one at a time
         self.uow = uow
-        
-        # self.ws = websocket.WebSocketApp(self.url, \
-        #     on_message = self.on_message, \
-        #         on_open = self.on_open, \
-        #             on_error = self.on_error, \
-        #                 on_close = self.on_close)
-    
-    # def start_ws(self):
-    #     self.ws.run_forever(reconnect=5)  # Set dispatcher to automatic reconnection, 5 second reconnect delay if connection closed unexpectedly
-    #     # rel.signal(2, rel.abort)  # Keyboard Interrupt
-    #     # rel.dispatch()
-        
-    # def on_open(self, ws):
-    #     logger.info("open")\
+        self.bus = bus
             
-    # def on_error(self, ws, error):
-    #     logger.info("open")
-    #     pass
-    
-    # def on_message(self, ws, message):
-    #     logger.info("RECEIVED MSG: " + message)
-        
-    # def on_close(self, ws, status_code, close_msg):
-    #     logger.info("closed")
+    def reset_status(self, message):
+        ic("reached reset status hello")
+        if message == "import":
+            ic("reached")
+            self.imp_status = "open"
+            self.status = "open"
+        elif message == "export":
+            self.exp_status = "open"
+            self.status = "open" 
+        elif message == "pick":
+            self.pick_status = "open"
+            self.status = "open" 
+        else:
+            logger.warning("incorrect message value. please correct in development.")
     
     #how the web socket in Liconic works
     #upon connection, liconic sends bunch of messages: 1 status from every device
@@ -147,18 +143,58 @@ class BiobankWebSocket_1(pykka.ThreadingActor):
     #basically sends messages when needing to react to new cmds
     #TODO: have start_ws able to deal with current statuses and progress queue
     #TODO: take statuses of all objects and return a spb message to publish back to uns
+    #creates the events/commands for handlers to respond on
+    #TODO: remodel just to do a events for the biobankstatus change
     def start_ws(self):
         logger.info("starting web socket")
         while True:
             try:                    
                 with connect(self.url) as websocket:
                     while True:
+                        #decide before receiving message if nextjob up could be run based on dev status
+                        #if conditions meet close the dev status and run the correlating job
+                        #TODO: change closed/open to boolean open=1 
+                        def check_devices():
+                            ic(nextjob)
+                            if isinstance(nextjob, commands.ImportCommand) and self.imp_status == "open" :
+                                self.imp_status = "closed"
+                                self.status = "closed"
+                            elif isinstance(nextjob, commands.ExportCommand) and self.exp_status == "open":
+                                self.exp_status = "closed"
+                                self.status = "closed"
+                            elif isinstance(nextjob, commands.PickCommand) and self.pick_status == "open":
+                                self.pick_status = "closed"
+                                self.status = "closed"
+                            else: 
+                                logger.info("not sending job, device not ready yet. resetting web socket?")
+                                return 'break'
+                                # return
+                            if self.status == "closed":
+                                logger.info(f"sending job: {str(nextjob)}")
+                                #self.uow.enqueue(self.uow.biobankqueue.send_job())
+                                self.bus.tell(self.uow.biobankqueue.send_job())
+                                self.status = "open"                                
+                        
+                        #grab current job to be run     
+                        #if job has content move to function  
                         nextjob = self.uow.biobankqueue.check_job()
+                        # ic(nextjob)
+                        # ic(self.status)
+                        check = ''
+                        if nextjob is not None:
+                            check = check_devices()
+                            if check == 'break':
+                                break
                         
+                        #running web socket recv with timeout: no msg === exception
+                        try:
+                            message = json.loads(websocket.recv(timeout = 2))
+                        except Exception as e:
+                            #logger.warning("No messages received")
+                            continue
                         
-                        message = json.loads(websocket.recv(timeout = 2))
-                        # check if device matches job to be popped from queue, 
-                        # if so, check if ready, and if ready then enqueue command
+                        # check for device type in msg
+                        # if device involves a job device, check if ready and assign open statuses
                         id = message["Device"]["id"]
                         if message["Device"]["ready"] == 1 and id in ["Interface11", "TubePicker11", "Storage11"]:
                             logger.info("open to send jobs")
@@ -166,28 +202,33 @@ class BiobankWebSocket_1(pykka.ThreadingActor):
                             with self.uow:
                                 #need to check if device to run job is ready
                                 # nextjob = self.uow.biobankqueue.check_job()
-                                if isinstance(nextjob, commands.ImportCommand) and id == "Interface11":
-                                    self.status = "closed"
-                                elif isinstance(nextjob, commands.ExportCommand) and id == "Storage11":
-                                    self.status = "closed"
-                                elif isinstance(nextjob, commands.PickCommand) and id == "TubePicker11":
-                                    self.status = "closed"
-                                if self.status == "closed":
-                                    logger.info(f"sending job: {str(nextjob)}")
-                                    self.uow.enqueue(self.uow.biobankqueue.send_job())
-                                else:
-                                    logger.info("not sending job, device not ready yet")
-                        else: 
-                            self.status = "closed"
+                                if id == "Interface11":
+                                    self.imp_status = "open"
+                                elif id == "Storage11":
+                                    self.exp_status = "open"
+                                elif id == "TubePicker11":
+                                    self.pick_status = "open"
+
+                        if "closed" in [self.imp_status, self.exp_status, self.pick_status]: 
+                            self.status = "closed" 
+                        else:
+                            self.status = "open"
+                            
                         print(f"RECEIVED: {message}")
                         
+                    #this exception should only raise when inner while loop breaks due to error received
+                    # from command being sent
+                    raise Exception('breaking because of command error')
             except ConnectionError as e:
                 logger.warning(e)
-                time.sleep(5)
+                time.sleep(3)
                 continue
             except Exception as e:
-                logger.info(e)
+                logger.warning(e)
                 break
+        time.sleep(1)
+        ic("resetting nowwww")
+        self.start_ws()
                 
                 
     
@@ -196,22 +237,18 @@ class BiobankWebSocket_1(pykka.ThreadingActor):
 #TODO: reserve web socket for second Liconic server
 class BiobankWebSocket_2():
     url: str
-    def __init__(self, uow): #need bus to: 
+    def __init__(self, uow, bus): #need uow to take biobankqueue and process new bus enqueues: 
+        super().__init__()
+        websocket.enableTrace(True)
         conf = config.configfile["dev"]["liconicapi2"]
         self.url = f'ws://{conf["hostname"]}:{conf["port"]}/stcdriver/eventsws'
+        self.imp_status = "open"
+        self.exp_status = "open"
+        self.pick_status = "open"
         self.status = "open"
         self.uow = uow
-        #asyncio.run(self.start_ws())
+        self.bus = bus
     
     def start_ws(self):
-        while True:
-            with connect(self.url) as websocket:
-                message = websocket.recv()
-                if json.loads(message)["Device"]["ready"] == 1:
-                    self.status = "open"
-                    nextjob = self.uow.biobankqueue.send_job()
-                    self.uow.enqueue(nextjob)
-                else: 
-                    self.status = "closed"
-                print(f"RECEIVED: {message}")
+        pass
     

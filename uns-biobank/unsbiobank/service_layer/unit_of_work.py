@@ -20,6 +20,8 @@ class AbstractUnitOfWork(abc.ABC):
         self.transients = []
         #trying out queue here
         self.biobankqueue = model.BioBankQueue()
+        self.biobankwebsocket1 = None
+        self.biobankwebsocket2 = None
         
     def __enter__(self) -> AbstractUnitOfWork:
         self.committed = False
@@ -37,7 +39,6 @@ class AbstractUnitOfWork(abc.ABC):
 
 
     def enqueue(self, *messages):
-        
         return self.transients.extend(messages)
 
     def collect_new_events(self):
@@ -55,11 +56,10 @@ class MQTTUnitOfWork(AbstractUnitOfWork):
         #circular reference for mqtt spb subscriber
         self.spblistener = None
         #placing web sockets for here to use for queue
-        self.biobankwebsocket1 = None
-        self.biobankwebsocket2 = None
+
         
     def __enter__(self) -> AbstractUnitOfWork:
-        self.mqttpub = mqtt_eventpublisher.HiveMQPublish("tarpmpdapp03d", 1883)
+        #self.mqttpub = mqtt_eventpublisher.HiveMQPublish("tarpmpdapp03d", 1883)
         super().__enter__()
         return self
         

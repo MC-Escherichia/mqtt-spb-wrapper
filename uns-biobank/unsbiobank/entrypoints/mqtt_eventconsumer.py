@@ -195,7 +195,7 @@ class HiveMQSubscribe():
                     }]
                 },
                 "Plates": {
-                    "PltBCR": "00900938"
+                    "PltBCR": "00900939"
                 }
             }'''
             }      

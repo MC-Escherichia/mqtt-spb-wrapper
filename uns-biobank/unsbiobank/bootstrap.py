@@ -46,10 +46,9 @@ def bootstrap(
         #making client another actor reference for flask/bootstrap
         clientsub = HiveMQSubscribe("tarpmpdapp03d", 1883, development=True, bus=bus) #topic subscribed to changes to ".../prod is development is False"
         uow.spblistener = clientsub
-        biobankwebsocket1 = biobankapi.BiobankWebSocket_1.start(uow = uow).proxy() 
-        ws_result = biobankwebsocket1.start_ws() 
-        uow.biobankwebsocket1 = ws_result
-        # uow.biobankwebsocket1 = biobankapi.BiobankWebSocket_1(uow = uow)
+        uow.biobankwebsocket1 = biobankapi.BiobankWebSocket_1.start(uow = uow, bus = bus).proxy() 
+        ws_result = uow.biobankwebsocket1.start_ws() 
+        #uow.biobankwebsocket1 = ws_result
                 
         # uow.biobankwebsocket1 = biobankapi.BiobankWebSocket_1(uow = uow)
         #coroutines = biobankwebsocket1.start_ws()

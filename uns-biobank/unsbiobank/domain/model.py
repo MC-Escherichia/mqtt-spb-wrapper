@@ -57,6 +57,7 @@ class BioBankQueue(JobQueue):
             
             return None
         else:
+            logger.info("job to be sent is: " + str(self.check_job()))
             return self.get_job()        
 
 #to handle future commands that are in queue to be sent to Liconic API

@@ -83,7 +83,18 @@ def handle_import_response(evt: events.ImportResponse, uow: unit_of_work.Abstrac
     with uow:
         logger.info(f"handling import response here: {evt}" )
         uow.spblistener.publish_response(evt.tojson(), device = evt.hostname)
-        
+        #if response event has a error, use errormsg to trigger web socket to stay open
+        if not evt.errormsg == "None":
+            with uow:
+                if evt.hostname == 1:
+                    logger.info("error found, resetting status on web socket")
+                    # logger.info(uow.biobankwebsocket1.imp_status)
+                    # uow.biobankwebsocket1.imp_status = "open"
+                    # uow.biobankwebsocket1.status = "open"
+                else:
+                    logger.info("use hostname socket 2")
+                    # uow.biobankwebsocket2.imp_status = "open"
+                    # uow.biobankwebsocket2.status = "open"
         
     return
 
@@ -91,16 +102,44 @@ def handle_export_response(evt: events.ExportResponse, uow: unit_of_work.Abstrac
     with uow:
         logger.info(f"handling export response here: {evt}" )
         uow.spblistener.publish_response(evt.tojson(), device = evt.hostname)
-        
-        
+        ic(evt.errormsg)
+        if not evt.errormsg == "None": #keep status open because of error: nothing running on that device
+            if evt.hostname == 1:
+                logger.info(uow.biobankwebsocket1.exp_status)
+                # uow.biobankwebsocket1.exp_status = "open"
+                # uow.biobankwebsocket1.status = "open"
+            else:
+                logger.info(uow.biobankwebsocket1.exp_status)
+                # uow.biobankwebsocket2.exp_status = "open"
+                # uow.biobankwebsocket2.status = "open"
+        logger.info(uow.biobankwebsocket1.exp_status)
     return
 
 def handle_pick_response(evt: events.PickResponse, uow: unit_of_work.AbstractUnitOfWork):
     with uow:
         logger.info(f"handling export response here: {evt}" )
         uow.spblistener.publish_response(evt.tojson(), device = evt.hostname)
-            
+        if not evt.errormsg == "None":
+            if evt.hostname == 1:
+                uow.biobankwebsocket1.pick_status = "open"
+                uow.biobankwebsocket1.status = "open"
+                
+            else:
+                uow.biobankwebsocket2.pick_status = "open"
+                uow.biobankwebsocket2.status = "open"
+                    
     return
+
+#TODO:make case statement to determine if it needs to be handled
+def handle_ready(evt: events.BiobankStatusChange, uow: unit_of_work.AbstractUnitOfWork):
+    
+    pass
+
+#make case statement to determine if it needs to be handled
+def handle_status_change(evt: events.BiobankStatusChange, uow: unit_of_work.AbstractUnitOfWork):
+    
+    pass
+
 
 EVENT_HANDLERS = {
     events.ImportRequest: [handle_import_request],
@@ -109,7 +148,9 @@ EVENT_HANDLERS = {
     events.ImportResponse: [handle_import_response],
     events.ExportResponse: [handle_export_response],
     events.PickResponse: [handle_pick_response],
+    events.BiobankStatusChange: [handle_ready, handle_status_change] #status change publsihes to mqtt, ready checks if ready and enqueues next up in queue if so
     #events.CurrentJob: [handle_currentjob],
+    #events.ErrJobResponse: [handle_error_job]
     #events.FinishedJob: [handle_dispatch_nextjob], #for different finished jobs make multiple functions
     #events.FinishedJob: [handle_hold_nextjob],
 }
