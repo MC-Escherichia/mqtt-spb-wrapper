@@ -132,13 +132,25 @@ def handle_pick_response(evt: events.PickResponse, uow: unit_of_work.AbstractUni
 
 #TODO:make case statement to determine if it needs to be handled
 def handle_ready(evt: events.BiobankStatusChange, uow: unit_of_work.AbstractUnitOfWork):
-    
-    pass
+    with uow:
+        logger.info("handling biobank status change")
+        if evt.ready:
+            cmd = uow.biobankqueue.check_job()
+            ic(cmd)
+            if not cmd == None:
+                if (evt.device == "Interface11" and isinstance(cmd, commands.ImportCommand)) \
+                    or (evt.device == "Storage11" and isinstance(cmd, commands.ExportCommand)) \
+                        or (evt.device == "TubePicker11" and isinstance(cmd, commands.PickCommand)):
+                    uow.enqueue(uow.biobankqueue.send_job())
+        else:
+            return
 
 #make case statement to determine if it needs to be handled
 def handle_status_change(evt: events.BiobankStatusChange, uow: unit_of_work.AbstractUnitOfWork):
     
-    pass
+    with uow:
+        logger.info(f"creating spb msg of queue/web socket here: {evt}" )
+        uow.spblistener.publish_response(evt.tojson(), device = evt.hostname) #TODO: get device to change based on hostname with web socket
 
 
 EVENT_HANDLERS = {
@@ -148,7 +160,7 @@ EVENT_HANDLERS = {
     events.ImportResponse: [handle_import_response],
     events.ExportResponse: [handle_export_response],
     events.PickResponse: [handle_pick_response],
-    events.BiobankStatusChange: [handle_ready, handle_status_change] #status change publsihes to mqtt, ready checks if ready and enqueues next up in queue if so
+    events.BiobankStatusChange: [handle_ready, handle_status_change] #status change publishes statuses to mqtt, ready checks if device is ready and enqueues next up in queue if so
     #events.CurrentJob: [handle_currentjob],
     #events.ErrJobResponse: [handle_error_job]
     #events.FinishedJob: [handle_dispatch_nextjob], #for different finished jobs make multiple functions

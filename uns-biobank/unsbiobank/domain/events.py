@@ -332,8 +332,22 @@ class BiobankStatusChange(Event):
     disabled: bool
     error: int=None
     door: str=None
+    hostname: int = None
     
-    pass
+    def tojson(self):
+        json_data = {
+            "Response": str({
+                        "Device": self.device,
+                        "init": self.init,
+                        "busy": self.busy,
+                        "ready": self.ready,
+                        "disabled": self.disabled,
+                        "error": "None" if self.error == None else self.error,
+                        "door": "None" if self.door == None else self.door                       
+                    })   
+        }
+        logger.info(json_data)
+        return json.dumps(json_data)
 
 @dataclass
 class ErrJobResponse(Event):

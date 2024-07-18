@@ -37,12 +37,12 @@ class BioBankQueue(JobQueue):
         self.request = ''
         self.queue = []
     
-    def check_job(self):
+    def check_job(self): #shows next up in queue
         if self.queue == []:
             return None
         return self.queue[0]
     
-    def _get_job(self):
+    def _get_job(self): #POPS out next in queue
         if len(self.queue) > 0:
             return self.queue.pop(0)
         else:
@@ -53,7 +53,7 @@ class BioBankQueue(JobQueue):
         
     #have threshold of 5 jobs, > 5 wait, <5 send jobs all through
     def _send_job(self):
-        if len(self.queue) >= 5:
+        if len(self.queue) >= 5: #questionable to keep this as pauses whole execution of queue
             
             return None
         else:

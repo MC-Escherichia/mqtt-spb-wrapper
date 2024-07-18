@@ -7,7 +7,7 @@ import json
 import xml.etree.ElementTree as ET
 from unsbiobank.domain import util
 import requests
-from unsbiobank.domain import commands
+from unsbiobank.domain import commands, events
 from unsbiobank.service_layer import config, unit_of_work
 import xml.dom.minidom
 from websockets.sync.client import connect
@@ -115,27 +115,12 @@ class BiobankWebSocket_1(pykka.ThreadingActor):
         websocket.enableTrace(True)
         conf = config.configfile["dev"]["liconicapi1"]
         self.url = f'ws://{conf["hostname"]}:{conf["port"]}/stcdriver/eventsws'
-        self.imp_status = "open"
-        self.exp_status = "open"
-        self.pick_status = "open"
-        self.status = "open" #helps soft-force cmds to run one at a time
+        self.imp_status = None
+        self.exp_status = None
+        self.pick_status = None
+        self.status = 1 #helps soft-force cmds to run one at a time 
         self.uow = uow
         self.bus = bus
-            
-    def reset_status(self, message):
-        ic("reached reset status hello")
-        if message == "import":
-            ic("reached")
-            self.imp_status = "open"
-            self.status = "open"
-        elif message == "export":
-            self.exp_status = "open"
-            self.status = "open" 
-        elif message == "pick":
-            self.pick_status = "open"
-            self.status = "open" 
-        else:
-            logger.warning("incorrect message value. please correct in development.")
     
     #how the web socket in Liconic works
     #upon connection, liconic sends bunch of messages: 1 status from every device
@@ -151,75 +136,74 @@ class BiobankWebSocket_1(pykka.ThreadingActor):
             try:                    
                 with connect(self.url) as websocket:
                     while True:
-                        #decide before receiving message if nextjob up could be run based on dev status
                         #if conditions meet close the dev status and run the correlating job
-                        #TODO: change closed/open to boolean open=1 
-                        def check_devices():
-                            ic(nextjob)
-                            if isinstance(nextjob, commands.ImportCommand) and self.imp_status == "open" :
-                                self.imp_status = "closed"
-                                self.status = "closed"
-                            elif isinstance(nextjob, commands.ExportCommand) and self.exp_status == "open":
-                                self.exp_status = "closed"
-                                self.status = "closed"
-                            elif isinstance(nextjob, commands.PickCommand) and self.pick_status == "open":
-                                self.pick_status = "closed"
-                                self.status = "closed"
-                            else: 
-                                logger.info("not sending job, device not ready yet. resetting web socket?")
-                                return 'break'
-                                # return
-                            if self.status == "closed":
-                                logger.info(f"sending job: {str(nextjob)}")
-                                #self.uow.enqueue(self.uow.biobankqueue.send_job())
-                                self.bus.tell(self.uow.biobankqueue.send_job())
-                                self.status = "open"                                
-                        
-                        #grab current job to be run     
-                        #if job has content move to function  
-                        nextjob = self.uow.biobankqueue.check_job()
-                        # ic(nextjob)
-                        # ic(self.status)
-                        check = ''
-                        if nextjob is not None:
-                            check = check_devices()
-                            if check == 'break':
-                                break
+                        #TODO: change closed/open to boolean open=1                        
+                
                         
                         #running web socket recv with timeout: no msg === exception
-                        try:
+                        try:                                
                             message = json.loads(websocket.recv(timeout = 2))
-                        except Exception as e:
+                        except Exception as e: #if no messages received yet, should we rerun?
                             #logger.warning("No messages received")
-                            continue
-                        
-                        # check for device type in msg
-                        # if device involves a job device, check if ready and assign open statuses
+                            nextjob = self.uow.biobankqueue.check_job()
+                            if nextjob is not None:
+                                if isinstance(nextjob, commands.ImportCommand):
+                                    message = self.imp_status
+                                elif isinstance(nextjob, commands.ExportCommand):
+                                    message = self.exp_status
+                                elif isinstance(nextjob, commands.PickCommand):
+                                    message = self.pick_status
+                                else:
+                                    logger.warning("Invalid command added to queue. should not happen")
+                                    continue
+                            else:
+                                continue
+                            
+                            pass
+                            # continue
+                        logger.info(message)
+                        # if device involves a job device, check if ready and assign statuses
                         id = message["Device"]["id"]
-                        if message["Device"]["ready"] == 1 and id in ["Interface11", "TubePicker11", "Storage11"]:
-                            logger.info("open to send jobs")
-                            self.status = "open"
-                            with self.uow:
-                                #need to check if device to run job is ready
-                                # nextjob = self.uow.biobankqueue.check_job()
-                                if id == "Interface11":
-                                    self.imp_status = "open"
-                                elif id == "Storage11":
-                                    self.exp_status = "open"
-                                elif id == "TubePicker11":
-                                    self.pick_status = "open"
+                        # try:
+                        status = events.BiobankStatusChange(device = id, init = message["Device"]["init"] \
+                                , busy = message["Device"]["busy"], ready = message["Device"]["ready"], disabled = message["Device"]["disabled"] \
+                                    , error = message["Device"]["error"] if 'error' in message["Device"] else None \
+                                        , door = message["Device"]["door"] if 'door' in message["Device"] else None, hostname = 1 ) #make hostname 1 as 2nd web socket class will be for 2nd biobank machine                    
+                        # except Exception:
+                        #     pass
+                        
+                        if id == "Interface11":
+                            self.imp_status = message
+                        elif id == "Storage11":
+                            self.exp_status = message
+                        elif id == "TubePicker11":
+                            self.pick_status = message
+                            
+                        self.bus.tell(status)
+                            
+                        # if message["Device"]["ready"] == 1 and id in ["Interface11", "TubePicker11", "Storage11"]:
+                        #     logger.info("open to send jobs")
+                        #     self.status = "open"
+                        #     with self.uow:
+                        #         #need to check if device to run job is ready
+                        #         # nextjob = self.uow.biobankqueue.check_job()
+                        #         if id == "Interface11":
+                        #             self.imp_status = "open"
+                        #         elif id == "Storage11":
+                        #             self.exp_status = "open"
+                        #         elif id == "TubePicker11":
+                        #             self.pick_status = "open"
 
-                        if "closed" in [self.imp_status, self.exp_status, self.pick_status]: 
-                            self.status = "closed" 
-                        else:
-                            self.status = "open"
+                        # if "closed" in [self.imp_status, self.exp_status, self.pick_status]: 
+                        #     self.status = "closed" 
+                        # else:
+                        #     self.status = "open"
                             
                         print(f"RECEIVED: {message}")
                         
                     #this exception should only raise when inner while loop breaks due to error received
                     # from command being sent
-                    raise Exception('breaking because of command error')
-            except ConnectionError as e:
+            except ConnectionError as e: #happens if tomcat server is not on
                 logger.warning(e)
                 time.sleep(3)
                 continue
@@ -227,7 +211,7 @@ class BiobankWebSocket_1(pykka.ThreadingActor):
                 logger.warning(e)
                 break
         time.sleep(1)
-        ic("resetting nowwww")
+        ic("starting start_ws again as error occured..")
         self.start_ws()
                 
                 
