@@ -14,7 +14,7 @@ def handle_import_request(evt: events.ImportRequest, uow: unit_of_work.AbstractU
         ic(evt.plates)
         #separates request of multi-plates into own command
         for plate in evt.plates:
-            cmd = commands.ImportCommand(f"{util.nearest_second()}_Import_jason.cariaga", 'jason.cariaga', evt.purpose_to_partition(), evt.transferstation, plate)
+            cmd = commands.ImportCommand(f"{util.nearest_second()}_Import_jason.cariaga", evt.userid, evt.purpose_to_partition(), evt.transferstation, plate)
             uow.biobankqueue.add_job(cmd)
             #response = uow.enqueue(commands.ImportCommand(f"{util.nearest_second()}_Import_jason.cariaga", 'jason.cariaga', evt.purpose_to_partition(), evt.transferstation, plate)) 
         
@@ -23,7 +23,7 @@ def handle_import_request(evt: events.ImportRequest, uow: unit_of_work.AbstractU
 def handle_export_request(evt: events.ImportRequest, uow: unit_of_work.AbstractUnitOfWork):
     ic(evt)
     with uow:
-        cmd = commands.ExportCommand(f"{util.nearest_second()}_Export_jason.cariaga", 'jason.cariaga',  evt.transferstation, evt.parameters, evt.barcode if evt.barcode is not None else evt.pltuid, evt.platetype_to_cmd())
+        cmd = commands.ExportCommand(f"{util.nearest_second()}_Export_jason.cariaga", evt.userid,  evt.transferstation, evt.parameters, evt.barcode if evt.barcode is not None else evt.pltuid, evt.platetype_to_cmd())
         uow.biobankqueue.add_job(cmd)
         # response = uow.enqueue(commands.ExportCommand(f"{util.nearest_second()}_Export_jason.cariaga", 'jason.cariaga',  evt.transferstation, evt.parameters, evt.barcode if evt.barcode is not None else evt.pltuid, evt.platetype_to_cmd())) 
 
@@ -35,10 +35,33 @@ def handle_pick_request(evt: events.ImportRequest, uow: unit_of_work.AbstractUni
             logger.error("Tubes not found in command. Aborting now:")
             return
         else:
-            cmd = commands.PickCommand(f"{util.nearest_second()}_Pick_jason.cariaga", 'jason.cariaga', evt.purpose_to_partition(), evt.parameters, evt.tubes, evt.platetype_to_cmd())
+            cmd = commands.PickCommand(f"{util.nearest_second()}_Pick_jason.cariaga", evt.userid, evt.purpose_to_partition(), evt.parameters, evt.tubes, evt.platetype_to_cmd())
             uow.biobankqueue.add_job(cmd)
             # response = uow.enqueue(commands.PickCommand(f"{util.nearest_second()}_Pick_jason.cariaga", 'jason.cariaga', evt.purpose_to_partition(), evt.parameters, evt.tubes, evt.platetype_to_cmd())) 
     return 
+
+
+#TODO:make case statement to determine if it needs to be handled
+def handle_ready(evt: events.BiobankStatusChange, uow: unit_of_work.AbstractUnitOfWork):
+    with uow:
+        logger.info("handling biobank status change")
+        if evt.ready:
+            cmd = uow.biobankqueue.check_job()
+            ic(cmd)
+            if not cmd == None:
+                if (evt.device == "Interface11" and isinstance(cmd, commands.ImportCommand)) \
+                    or (evt.device == "Storage11" and isinstance(cmd, commands.ExportCommand)) \
+                        or (evt.device == "TubePicker11" and isinstance(cmd, commands.PickCommand)):
+                    uow.enqueue(uow.biobankqueue.send_job())
+        else:
+            return
+
+#make case statement to determine if it needs to be handled
+def handle_status_change(evt: events.BiobankStatusChange, uow: unit_of_work.AbstractUnitOfWork):
+    
+    with uow:
+        logger.info(f"creating spb msg of queue/web socket here: {evt}" )
+        uow.spblistener.publish_response(evt.tojson(), device = evt.hostname) #TODO: get device to change based on hostname with web socket
 
 
 #-----------Command Handlers--------------#
@@ -84,17 +107,6 @@ def handle_import_response(evt: events.ImportResponse, uow: unit_of_work.Abstrac
         logger.info(f"handling import response here: {evt}" )
         uow.spblistener.publish_response(evt.tojson(), device = evt.hostname)
         #if response event has a error, use errormsg to trigger web socket to stay open
-        if not evt.errormsg == "None":
-            with uow:
-                if evt.hostname == 1:
-                    logger.info("error found, resetting status on web socket")
-                    # logger.info(uow.biobankwebsocket1.imp_status)
-                    # uow.biobankwebsocket1.imp_status = "open"
-                    # uow.biobankwebsocket1.status = "open"
-                else:
-                    logger.info("use hostname socket 2")
-                    # uow.biobankwebsocket2.imp_status = "open"
-                    # uow.biobankwebsocket2.status = "open"
         
     return
 
@@ -103,54 +115,15 @@ def handle_export_response(evt: events.ExportResponse, uow: unit_of_work.Abstrac
         logger.info(f"handling export response here: {evt}" )
         uow.spblistener.publish_response(evt.tojson(), device = evt.hostname)
         ic(evt.errormsg)
-        if not evt.errormsg == "None": #keep status open because of error: nothing running on that device
-            if evt.hostname == 1:
-                logger.info(uow.biobankwebsocket1.exp_status)
-                # uow.biobankwebsocket1.exp_status = "open"
-                # uow.biobankwebsocket1.status = "open"
-            else:
-                logger.info(uow.biobankwebsocket1.exp_status)
-                # uow.biobankwebsocket2.exp_status = "open"
-                # uow.biobankwebsocket2.status = "open"
-        logger.info(uow.biobankwebsocket1.exp_status)
     return
 
 def handle_pick_response(evt: events.PickResponse, uow: unit_of_work.AbstractUnitOfWork):
     with uow:
         logger.info(f"handling export response here: {evt}" )
         uow.spblistener.publish_response(evt.tojson(), device = evt.hostname)
-        if not evt.errormsg == "None":
-            if evt.hostname == 1:
-                uow.biobankwebsocket1.pick_status = "open"
-                uow.biobankwebsocket1.status = "open"
-                
-            else:
-                uow.biobankwebsocket2.pick_status = "open"
-                uow.biobankwebsocket2.status = "open"
-                    
+        ic(evt.errormsg)
     return
 
-#TODO:make case statement to determine if it needs to be handled
-def handle_ready(evt: events.BiobankStatusChange, uow: unit_of_work.AbstractUnitOfWork):
-    with uow:
-        logger.info("handling biobank status change")
-        if evt.ready:
-            cmd = uow.biobankqueue.check_job()
-            ic(cmd)
-            if not cmd == None:
-                if (evt.device == "Interface11" and isinstance(cmd, commands.ImportCommand)) \
-                    or (evt.device == "Storage11" and isinstance(cmd, commands.ExportCommand)) \
-                        or (evt.device == "TubePicker11" and isinstance(cmd, commands.PickCommand)):
-                    uow.enqueue(uow.biobankqueue.send_job())
-        else:
-            return
-
-#make case statement to determine if it needs to be handled
-def handle_status_change(evt: events.BiobankStatusChange, uow: unit_of_work.AbstractUnitOfWork):
-    
-    with uow:
-        logger.info(f"creating spb msg of queue/web socket here: {evt}" )
-        uow.spblistener.publish_response(evt.tojson(), device = evt.hostname) #TODO: get device to change based on hostname with web socket
 
 
 EVENT_HANDLERS = {

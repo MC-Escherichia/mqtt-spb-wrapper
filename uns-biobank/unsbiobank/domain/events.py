@@ -40,6 +40,7 @@ class ImportRequest(Event):
     plates: List[Plate] #if multiple plates yield different sizes make into separate jobs
     parameters: List[str]=None #representative of the Liconic interface entries/inputs in simulation
     barcode: str=None #optional as plate should contain barcode already
+    userid: str=None 
     
     #we need to know what mqtt will consume from UNS before finalizing function
     def from_json(self, request):
@@ -87,7 +88,12 @@ class ImportRequest(Event):
         # self.plates.append(Plate(plate_fld['PltBCR'], tubes, plate_fld['PltType']))
         self.purpose = cmd['Partition']
         self.transferstation = cmd['Transferstation']
-        ic(self)
+        if 'User' in cmd:
+            self.userid = cmd['User']
+        else:
+            logger.error("we need a user specified!")
+            self.userid = "UnknownUser"
+        # ic(self)
                     
         return self
     
@@ -109,6 +115,7 @@ class ExportRequest(Event):
     barcode: str=None #main way to identify plate (either stores barcode or userid)
     pltuid: str=None #secondary identification for plate references in export (dont recommend to use)
     plttype: str=None
+    userid: str=None 
     
     def from_json(self, request):
         request_load = ic(json.loads(request))
@@ -142,6 +149,11 @@ class ExportRequest(Event):
         self.plttype = cmd['PltType']
         #self.purpose = cmd['Partition']
         self.transferstation = cmd['Transferstation']
+        if 'User' in cmd:
+            self.userid = cmd['User']
+        else:
+            logger.error("we need a user specified!")
+            self.userid = "UnknownUser"
         
         return self
     
@@ -164,6 +176,7 @@ class PickRequest(Event):
     parameters: List[str]=None #representative of the Liconic interface entries/inputs in simulation
     purpose: str=None #alternative naming for partitions (TBD)
     plttype: str=None
+    userid: str=None 
     
     def from_json(self, request):
         request_load = ic(json.loads(request))
@@ -194,8 +207,13 @@ class PickRequest(Event):
             self.purpose = cmd["Partition"]
         
         self.plttype = cmd['PltType']
+        if 'User' in cmd:
+            self.userid = cmd['User']
+        else:
+            logger.error("we need a user specified!")
+            self.userid = "UnknownUser"
         
-        logger.info(self)
+        # logger.info(self)
         return self
     
     # def platetype_to_cmd(self):

@@ -155,7 +155,7 @@ class HiveMQSubscribe():
             "STXRequest": '''{
                 "Command": {
                     "Cmd": "StorePlate",
-                    "User": "ADMIN",
+                    "User": "ADMIN1",
                     "Partition": "Storage11",
                     "Transferstation": "1"
                 },
@@ -186,7 +186,7 @@ class HiveMQSubscribe():
             "STXRequest": '''{
                 "Command": {
                     "Cmd": "RetrievePlate",
-                    "User": "ADMIN",
+                    "User": "ADMIN1",
                     "Transferstation": "1",
                     "PltType": "0.5ml", 
                     "Parameters": [{
@@ -208,7 +208,7 @@ class HiveMQSubscribe():
                 "Command": {
                     "ID": "20201",
                     "Cmd": "PickTubes",
-                    "User": "ADMIN",
+                    "User": "ADMIN1",
                     "PltType" : "0.5ml", 
                     "Parameters": [{
                         "Parameter": "Target Partition",

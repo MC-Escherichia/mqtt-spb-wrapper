@@ -135,12 +135,8 @@ class BiobankWebSocket_1(pykka.ThreadingActor):
         while True:
             try:                    
                 with connect(self.url) as websocket:
-                    while True:
-                        #if conditions meet close the dev status and run the correlating job
-                        #TODO: change closed/open to boolean open=1                        
-                
-                        
-                        #running web socket recv with timeout: no msg === exception
+                    while True:                        
+                        #running web socket recv with timeout: no msg received in timeout === exception
                         try:                                
                             message = json.loads(websocket.recv(timeout = 2))
                         except Exception as e: #if no messages received yet, should we rerun?
@@ -158,19 +154,14 @@ class BiobankWebSocket_1(pykka.ThreadingActor):
                                     continue
                             else:
                                 continue
-                            
                             pass
-                            # continue
-                        logger.info(message)
-                        # if device involves a job device, check if ready and assign statuses
+                        
                         id = message["Device"]["id"]
-                        # try:
+                        #make hostname 1 as 2nd web socket class will be for 2nd biobank machine                    
                         status = events.BiobankStatusChange(device = id, init = message["Device"]["init"] \
                                 , busy = message["Device"]["busy"], ready = message["Device"]["ready"], disabled = message["Device"]["disabled"] \
                                     , error = message["Device"]["error"] if 'error' in message["Device"] else None \
-                                        , door = message["Device"]["door"] if 'door' in message["Device"] else None, hostname = 1 ) #make hostname 1 as 2nd web socket class will be for 2nd biobank machine                    
-                        # except Exception:
-                        #     pass
+                                        , door = message["Device"]["door"] if 'door' in message["Device"] else None, hostname = 1 ) 
                         
                         if id == "Interface11":
                             self.imp_status = message

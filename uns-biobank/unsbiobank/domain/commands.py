@@ -35,7 +35,7 @@ class ImportCommand(Command):
                             "Command": {
                                 "ID": self.cmdid,
                                 "Cmd": "StorePlate",
-                                "User": "jason.cariaga",
+                                "User": self.userid,
                                 "Partition": self.partition,
                                 "Transferstation": self.transferstation
                             }
@@ -91,7 +91,7 @@ class ExportCommand(Command):
                             "Command": {
                                 "ID": self.cmdid,
                                 "Cmd": "RetrievePlate",
-                                "User": "jason.cariaga",
+                                "User": self.userid,
                                 "Transferstation": self.transferstation
                             }
                         }
@@ -127,7 +127,7 @@ class PickCommand(Command):
                             "Command": {
                                 "ID": self.cmdid,
                                 "Cmd": "PickTubes",
-                                "User": "jason.cariaga"
+                                "User": self.userid,
                             }
                             
                         }
