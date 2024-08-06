@@ -47,11 +47,12 @@ def handle_ready(evt: events.BiobankStatusChange, uow: unit_of_work.AbstractUnit
         logger.info("handling biobank status change")
         if evt.ready:
             cmd = uow.biobankqueue.check_job()
-            ic(cmd)
+            
             if not cmd == None:
                 if (evt.device == "Interface11" and isinstance(cmd, commands.ImportCommand)) \
                     or (evt.device == "Storage11" and isinstance(cmd, commands.ExportCommand)) \
                         or (evt.device == "TubePicker11" and isinstance(cmd, commands.PickCommand)):
+    
                     uow.enqueue(uow.biobankqueue.send_job())
         else:
             return
@@ -61,7 +62,8 @@ def handle_status_change(evt: events.BiobankStatusChange, uow: unit_of_work.Abst
     
     with uow:
         logger.info(f"creating spb msg of queue/web socket here: {evt}" )
-        uow.spblistener.publish_response(evt.tojson(), device = evt.hostname) #TODO: get device to change based on hostname with web socket
+        uow.spblistener.publish_status(evt, device = evt.hostname)
+        #uow.spblistener.publish_response(evt.tojson(), device = evt.hostname) #TODO: get device to change based on hostname with web socket
 
 
 #-----------Command Handlers--------------#
@@ -74,8 +76,9 @@ def handle_import_cmd(cmd: commands.ImportCommand, uow: unit_of_work.AbstractUni
         #uow.mqttpub.publish_entry("test", "")
         logger.info(cmd)
         response=uow.biobank.importing(cmd)
-        #TODO: how to handle disconnects
-        
+        queuelen = uow.biobankqueue.get_queue_len()
+        ic(queuelen)
+        uow.spblistener.publish_queue_data(queuelen, device = cmd.biobankid)
         
         #logger.info(response.content.decode("utf-8")) #this is what will go to the actual import response, NOT content
         #sending response content into response event
@@ -87,6 +90,9 @@ def handle_export_cmd(cmd: commands.ExportCommand, uow: unit_of_work.AbstractUni
     with uow:
         response = uow.biobank.exporting(cmd)
         logger.info(response)
+        queuelen = uow.biobankqueue.get_queue_len()
+        ic(queuelen)
+        uow.spblistener.publish_queue_data(queuelen, device = cmd.biobankid)
         
         uow.enqueue(events.ExportResponse(hostname=cmd.biobankid).fromxml(response, cmd.transferstation))
     return response
@@ -95,6 +101,9 @@ def handle_pick_cmd(cmd: commands.PickCommand, uow: unit_of_work.AbstractUnitOfW
     with uow:
         response = uow.biobank.picking(cmd)
         logger.info(response)
+        queuelen = uow.biobankqueue.get_queue_len()
+        ic(queuelen)
+        uow.spblistener.publish_queue_data(queuelen, device = cmd.biobankid)
         
         uow.enqueue(events.PickResponse(hostname=cmd.biobankid).fromxml(response))
     return response

@@ -15,7 +15,7 @@ configfile = {
             "username": None,
             "password": None,
             "port": 1883,
-            "group_name": "ignition",
+            "group_name": "biobank",
             "edge_node": "unsbiobank",
             "device": "LiconicAPI",
             "timeout": 60
@@ -26,7 +26,7 @@ configfile = {
             "port": 8080
         },
         "liconicapi2": {
-            "hostname": "TTLSWNPR14915X", #need to find out second Liconic server name to replace here..
+            "hostname": "TTLSWNPR149071", #need to find out second Liconic server name to replace here..
             "password": "",
             "port": 8080
         }
@@ -39,7 +39,7 @@ configfile = {
             "username": None,
             "password": None,
             "port": 1883,
-            "group_name": "ignition",
+            "group_name": "biobank", #
             "edge_node": "unsbiobank",
             "device": "LiconicAPI",
             "timeout": 60
@@ -50,7 +50,7 @@ configfile = {
             "port": 8080
         },
         "liconicapi2": {
-            "hostname": "TTLSWNPR14915X", #need to find out second Liconic server name to replace here..
+            "hostname": "TTLSWNPR149071", #need to find out second Liconic server name to replace here..
             "password": "",
             "port": 8080
         }
@@ -62,7 +62,7 @@ configfile = {
             "hostname": "tarpmpdapp03d",
             "password": "",
             "port": 1883,
-            "group_name": "ignition",
+            "group_name": "biobank",
             "edge_node": "unsbiobank",
             "device": "LiconicAPI",
             "timeout": 60
@@ -73,7 +73,7 @@ configfile = {
             "port": 8080
         },
         "liconicapi2": {
-            "hostname": "TTLSWNPR14915X",
+            "hostname": "TTLSWNPR149071",
             "password": "",
             "port": 8080
         }

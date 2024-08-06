@@ -121,15 +121,14 @@ class BiobankWebSocket_1(pykka.ThreadingActor):
         self.status = 1 #helps soft-force cmds to run one at a time 
         self.uow = uow
         self.bus = bus
-    
-    #how the web socket in Liconic works
+        self.hrtbeat = 0
+            
     #upon connection, liconic sends bunch of messages: 1 status from every device
     #liconic api will stop sending messages UNTIl app sends out a new command
     #basically sends messages when needing to react to new cmds
-    #TODO: have start_ws able to deal with current statuses and progress queue
-    #TODO: take statuses of all objects and return a spb message to publish back to uns
+    #have start_ws able to deal with current statuses and progress queue
+    #take statuses of all objects and return a spb message to publish back to uns
     #creates the events/commands for handlers to respond on
-    #TODO: remodel just to do a events for the biobankstatus change
     def start_ws(self):
         logger.info("starting web socket")
         while True:
@@ -137,8 +136,13 @@ class BiobankWebSocket_1(pykka.ThreadingActor):
                 with connect(self.url) as websocket:
                     while True:                        
                         #running web socket recv with timeout: no msg received in timeout === exception
-                        try:                                
+                        try:        
+                            #we will send a mqtt message right before receiving a new message or timeout
+                            self.hrtbeat = self.hrtbeat + 1 if self.hrtbeat < 1000000 else 1
+                            self.uow.spblistener.publish_heartbeat_dev(self.hrtbeat, 1)            
+                            #will now read or wait 2 seconds for new message
                             message = json.loads(websocket.recv(timeout = 2))
+                        
                         except Exception as e: #if no messages received yet, should we rerun?
                             #logger.warning("No messages received")
                             nextjob = self.uow.biobankqueue.check_job()
@@ -157,11 +161,12 @@ class BiobankWebSocket_1(pykka.ThreadingActor):
                             pass
                         
                         id = message["Device"]["id"]
+                        #logger.info(message)
                         #make hostname 1 as 2nd web socket class will be for 2nd biobank machine                    
                         status = events.BiobankStatusChange(device = id, init = message["Device"]["init"] \
                                 , busy = message["Device"]["busy"], ready = message["Device"]["ready"], disabled = message["Device"]["disabled"] \
                                     , error = message["Device"]["error"] if 'error' in message["Device"] else None \
-                                        , door = message["Device"]["door"] if 'door' in message["Device"] else None, hostname = 1 ) 
+                                        , door = message["Device"]["door"] if 'door' in message["Device"] else None, hostname = 1 ) #hostname = 1 for first server, 2 for 2nd web socket
                         
                         if id == "Interface11":
                             self.imp_status = message
@@ -171,24 +176,6 @@ class BiobankWebSocket_1(pykka.ThreadingActor):
                             self.pick_status = message
                             
                         self.bus.tell(status)
-                            
-                        # if message["Device"]["ready"] == 1 and id in ["Interface11", "TubePicker11", "Storage11"]:
-                        #     logger.info("open to send jobs")
-                        #     self.status = "open"
-                        #     with self.uow:
-                        #         #need to check if device to run job is ready
-                        #         # nextjob = self.uow.biobankqueue.check_job()
-                        #         if id == "Interface11":
-                        #             self.imp_status = "open"
-                        #         elif id == "Storage11":
-                        #             self.exp_status = "open"
-                        #         elif id == "TubePicker11":
-                        #             self.pick_status = "open"
-
-                        # if "closed" in [self.imp_status, self.exp_status, self.pick_status]: 
-                        #     self.status = "closed" 
-                        # else:
-                        #     self.status = "open"
                             
                         print(f"RECEIVED: {message}")
                         
@@ -210,20 +197,76 @@ class BiobankWebSocket_1(pykka.ThreadingActor):
                 
                 
 #TODO: reserve web socket for second Liconic server
-class BiobankWebSocket_2():
+class BiobankWebSocket_2(pykka.ThreadingActor):
     url: str
     def __init__(self, uow, bus): #need uow to take biobankqueue and process new bus enqueues: 
         super().__init__()
         websocket.enableTrace(True)
         conf = config.configfile["dev"]["liconicapi2"]
         self.url = f'ws://{conf["hostname"]}:{conf["port"]}/stcdriver/eventsws'
-        self.imp_status = "open"
-        self.exp_status = "open"
-        self.pick_status = "open"
-        self.status = "open"
+        self.imp_status = None
+        self.exp_status = None
+        self.pick_status = None
+        self.status = 1 #helps soft-force cmds to run one at a time 
         self.uow = uow
         self.bus = bus
     
     def start_ws(self):
-        pass
+        logger.info("starting web socket")
+        while True:
+            try:                    
+                with connect(self.url) as websocket:
+                    while True:                        
+                        #running web socket recv with timeout: no msg received in timeout === exception
+                        try:                                
+                            message = json.loads(websocket.recv(timeout = 2))
+                        
+                        except Exception as e: #if no messages received yet, should we rerun?
+                            #logger.warning("No messages received")
+                            nextjob = self.uow.biobankqueue.check_job()
+                            if nextjob is not None:
+                                if isinstance(nextjob, commands.ImportCommand):
+                                    message = self.imp_status
+                                elif isinstance(nextjob, commands.ExportCommand):
+                                    message = self.exp_status
+                                elif isinstance(nextjob, commands.PickCommand):
+                                    message = self.pick_status
+                                else:
+                                    logger.warning("Invalid command added to queue. should not happen")
+                                    continue
+                            else:
+                                continue
+                            pass
+                        
+                        id = message["Device"]["id"]
+                        logger.info(message)
+                        #make hostname 1 as 2nd web socket class will be for 2nd biobank machine                    
+                        status = events.BiobankStatusChange(device = id, init = message["Device"]["init"] \
+                                , busy = message["Device"]["busy"], ready = message["Device"]["ready"], disabled = message["Device"]["disabled"] \
+                                    , error = message["Device"]["error"] if 'error' in message["Device"] else None \
+                                        , door = message["Device"]["door"] if 'door' in message["Device"] else None, hostname = 1 ) 
+                        
+                        if id == "Interface11":
+                            self.imp_status = message
+                        elif id == "Storage11":
+                            self.exp_status = message
+                        elif id == "TubePicker11":
+                            self.pick_status = message
+                            
+                        self.bus.tell(status)
+                            
+                        print(f"RECEIVED: {message}")
+                        
+                    #this exception should only raise when inner while loop breaks due to error received
+                    # from command being sent
+            except ConnectionError as e: #happens if tomcat server is not on
+                logger.warning(e)
+                time.sleep(3)
+                continue
+            except Exception as e:
+                logger.warning(e)
+                break
+        time.sleep(1)
+        ic("starting start_ws again as error occured..")
+        self.start_ws()
     

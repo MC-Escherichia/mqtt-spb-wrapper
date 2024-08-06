@@ -36,6 +36,10 @@ class BioBankQueue(JobQueue):
         super().__init__()
         self.request = ''
         self.queue = []
+        self.error_list = []
+    
+    def get_queue_len(self):
+        return len(self.queue)
     
     def check_job(self): #shows next up in queue
         if self.queue == []:
@@ -53,7 +57,7 @@ class BioBankQueue(JobQueue):
         
     #have threshold of 5 jobs, > 5 wait, <5 send jobs all through
     def _send_job(self):
-        if len(self.queue) >= 5: #questionable to keep this as pauses whole execution of queue
+        if len(self.queue) > 5: #questionable to keep this as pauses whole execution of queue
             
             return None
         else:

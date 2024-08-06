@@ -41,6 +41,7 @@ class ImportRequest(Event):
     parameters: List[str]=None #representative of the Liconic interface entries/inputs in simulation
     barcode: str=None #optional as plate should contain barcode already
     userid: str=None 
+    #hostname: str = None
     
     #we need to know what mqtt will consume from UNS before finalizing function
     def from_json(self, request):
@@ -86,7 +87,7 @@ class ImportRequest(Event):
         self.parameters = params if params != [] else None
 
         # self.plates.append(Plate(plate_fld['PltBCR'], tubes, plate_fld['PltType']))
-        self.purpose = cmd['Partition']
+        self.purpose = cmd['Partition'] if "Partition" in cmd else None
         self.transferstation = cmd['Transferstation']
         if 'User' in cmd:
             self.userid = cmd['User']
@@ -103,8 +104,8 @@ class ImportRequest(Event):
     
     def purpose_to_partition(self):
         #eventually map purpose (user definited definition of partition) to Liconic partition type
-        #return self.purpose
-        return "Storage11" #use this for the main partition 
+        #return self.purposemp
+        return self.purpose #use this for the main partition 
 
 @dataclass
 class ExportRequest(Event):
@@ -116,6 +117,7 @@ class ExportRequest(Event):
     pltuid: str=None #secondary identification for plate references in export (dont recommend to use)
     plttype: str=None
     userid: str=None 
+    #hostname: str=None
     
     def from_json(self, request):
         request_load = ic(json.loads(request))
@@ -177,6 +179,7 @@ class PickRequest(Event):
     purpose: str=None #alternative naming for partitions (TBD)
     plttype: str=None
     userid: str=None 
+    #hostname: str=None
     
     def from_json(self, request):
         request_load = ic(json.loads(request))
