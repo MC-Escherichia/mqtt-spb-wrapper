@@ -11,6 +11,8 @@ from mqtt_spb_wrapper import MqttSpbPayload, MqttSpbEntityDevice, MqttSpbEntityE
 import datetime
 import json
 from dataclasses import asdict
+from icecream import ic
+import funcy
 
 #TODO: create self.config.py to gather username/password and spb edge node information
 
@@ -63,13 +65,17 @@ class HiveMQSubscribe():
         self.DECODE_PAYLOAD = True #enable/disable payload
         self._payload_parser = MqttSpbPayload()
         self.run()
-        
+    
+    def preview_birth(self, node):
+        logger.info(node.deserialize_payload_birth(node.serialize_payload_birth()))
+        return
+    
     def run(self):
         logger.info(f"initializing subscriber at: {threading.current_thread()}")
         #we will run connections for devices and edge node here:
         _connected = []
         while not _connected:
-            _connected.append( self.app.connect(self.conf["mqtt_redis"]["hostname"], self.conf["mqtt_redis"]["port"],  self.conf["mqtt_redis"]["username"],  self.conf["mqtt_redis"]["password"]) )
+            _connected.append( self.app.connect(self.conf["mqtt_redis"]["hostname"], self.conf["mqtt_redis"]["port"],  self.conf["mqtt_redis"]["username"],  self.conf["mqtt_redis"]["password"], timeout = 60) )
             _connected.append( self.liconicapi1.connect(self.conf["mqtt_redis"]["hostname"], self.conf["mqtt_redis"]["port"],  self.conf["mqtt_redis"]["username"],  self.conf["mqtt_redis"]["password"]) )
             _connected.append( self.liconicapi2.connect(self.conf["mqtt_redis"]["hostname"], self.conf["mqtt_redis"]["port"],  self.conf["mqtt_redis"]["username"],  self.conf["mqtt_redis"]["password"]) )
             _connected.append( self.devscada.connect(self.conf["mqtt_redis"]["hostname"], self.conf["mqtt_redis"]["port"],  self.conf["mqtt_redis"]["username"],  self.conf["mqtt_redis"]["password"]) )
@@ -89,23 +95,23 @@ class HiveMQSubscribe():
  
         #setting up command/data/attribute metrics for messages
         self.app.commands.set_value("STXRequest", "")
-        self.app.commands.set_value("rebirth", False)
-        self.app.data.set_value("CmdResponse", "")
+        self.app.commands.set_value("Node Control/Rebirth", False)
+        # self.app.data.set_value("CmdResponse", "0")
         
         #all possible titles of metric should be made in array:
         for title in ["CmdResponse", "Heartbeat", "Queue_Length", "Last_Job_Sent"]:
-            if title == "Heartbeat":
-                self.liconicapi1.data.set_value(title, "0") #using this for other metadata outside of a request response
-                self.liconicapi2.data.set_value(title, "0")
-            else:
                 self.liconicapi1.data.set_value(title, "0")
                 self.liconicapi2.data.set_value(title, "0")
-                
         logger.info(self.app)
-        self.app.publish_birth(QoS = 2)
+        self.app.publish_birth(QoS = 0)
+        #self.preview_birth(self.liconicapi1)
+        while True:
+            if self.app.is_birth_published:
+                break
+        time.sleep(.2)
         self.devscada.commands.set_value("unsbiobank", "")
         self.devscada.publish_birth()
-        time.sleep(.2)
+        #self.preview_birth(self.devscada)
         self.liconicapi1.publish_birth()
         self.liconicapi2.publish_birth()
         for device in self.devices: #take ws device tags and publish val as null
@@ -114,8 +120,7 @@ class HiveMQSubscribe():
                 dev.data.set_value(item, 0)
             logger.info(dev)
             dev.publish_birth()
-            time.sleep(.2)
-            
+            #self.preview_birth(dev)    
         
         
     def on_connect(self, rc):
@@ -124,7 +129,8 @@ class HiveMQSubscribe():
         
     def on_disconnect(self, rc):
         logger.warning("Restarting the SPB client:")
-        self.run()
+        
+        #self.run()
     
     # ---------------------------------------------------------------
     #     MQTT Subscriber functions
@@ -133,10 +139,27 @@ class HiveMQSubscribe():
     def on_message(self, topic, msg):        
         _data = ""
         logger.info(msg)
-        if not isinstance(msg, str) and "Rebirth" in json.dumps(msg): #cannot reach this 
-            logger.info("Republishing node birth now")
-            logger.info(self.app.get_dictionary())
-            self.app.publish_birth()
+        logger.info(str(topic))
+        if str(topic) == "spBv1.0/biobank1/NCMD/unsbiobank":                
+            cmds = msg["metrics"]
+            logger.info(cmds)
+            rebirthcmd = funcy.first(funcy.where(cmds, name = "Node Control/Rebirth" ))
+            ic(rebirthcmd)
+            if rebirthcmd is not None and rebirthcmd["value"]:
+                
+                logger.info("Republishing node birth now: ")
+                logger.info(self.app.get_dictionary())
+                # self.app.disconnect()
+                # self.app.connect(self.conf["mqtt_redis"]["hostname"], self.conf["mqtt_redis"]["port"],  self.conf["mqtt_redis"]["username"],  self.conf["mqtt_redis"]["password"], timeout = 60)
+                #self.preview_birth(self.app)
+                self.app.publish_birth()
+                time.sleep(2)
+                self.liconicapi1.publish_birth()
+                self.liconicapi2.publish_birth()
+                for device in self.devices: #take ws device tags and publish val as null
+                    dev = getattr(self, device.lower())
+                    dev.publish_birth()
+                    
         if "NCMD" in str(topic): 
             return None
         
@@ -190,6 +213,8 @@ class HiveMQSubscribe():
     
     # publishing responses back to hivemq as DDATA
     def publish_response(self, msg, device = None):
+        #self.app.data.set_value("CmdResponse", msg)
+        self.app.publish_data(send_all = True)
         if device == 1:
             self.liconicapi1.data.set_value("CmdResponse", msg)
             self.liconicapi1.publish_data(send_all = True)
@@ -199,8 +224,7 @@ class HiveMQSubscribe():
         else:
             logger.error("Issue handling response. This should not happen.")
             return 
-        self.app.data.set_value("CmdResponse", msg)
-        self.app.publish_data(send_all = True)
+        
         
         
     def publish_status(self, evt: events.BiobankStatusChange, device = None):
@@ -212,7 +236,7 @@ class HiveMQSubscribe():
                     #entering in fake values 
                     # equip.data.set_value(key,2)
                     equip.data.set_value(key, val)
-                    equip.publish_birth()
+                    #equip.publish_birth()
                     equip.publish_data(send_all = True)
                 
     
@@ -220,17 +244,18 @@ class HiveMQSubscribe():
         self.devscada.publish_command_edge_node(self.conf["mqtt_redis"]["edge_node"], msg)  
         
     def publish_heartbeat_dev(self, ctr, device):
-        if device == 1:
-            self.liconicapi1.data.set_value("Heartbeat", str(ctr))
-            self.liconicapi1.publish_birth()
-            logger.info(self.liconicapi1)
-            self.liconicapi1.publish_data(send_all = True)
-        elif device == 2:
-            self.liconicapi2.data.set_value("Heartbeat", str(ctr))
-            self.liconicapi2.publish_birth()
-            self.liconicapi2.publish_data(send_all = True)
-        else:
-            logger.error("Incorrect device chosen.  This should not happen!")
+        if self.app.is_birth_published:
+            if device == 1:
+                self.liconicapi1.data.set_value("Heartbeat", str(ctr))
+                # self.liconicapi1.publish_birth()
+                # self.preview_birth(self.liconicapi1)
+                self.liconicapi1.publish_data(send_all = True)
+            elif device == 2:
+                self.liconicapi2.data.set_value("Heartbeat", str(ctr))
+                # self.liconicapi2.publish_birth()
+                self.liconicapi2.publish_data(send_all = True)
+            else:
+                logger.error("Incorrect device chosen.  This should not happen!")
             return
      
     def publish_queue_data(self, queuelen, device):
@@ -238,12 +263,12 @@ class HiveMQSubscribe():
         if device == 1: #for .5ml plttype commands
             self.liconicapi1.data.set_value("Queue_Length", str(queuelen))
             self.liconicapi1.data.set_value("Last_Job_Sent", util.nearest_second())
-            self.liconicapi1.publish_birth()
+            # self.liconicapi1.publish_birth()
             self.liconicapi1.publish_data(send_all = True)
         elif device == 2: #for 1.9ml plttype commands
             self.liconicapi2.data.set_value("Queue_Length", str(queuelen))
             self.liconicapi2.data.set_value("Last_Job_Sent", util.nearest_second())
-            self.liconicapi2.publish_birth()
+            # self.liconicapi2.publish_birth()
             self.liconicapi2.publish_data(send_all = True)
         else:
             logger.error("Incorrect hostname set! Should not happen.")
@@ -257,7 +282,7 @@ class HiveMQSubscribe():
             "STXRequest": '''{
                 "Command": {
                     "Cmd": "StorePlate",
-                    "User": "ADMIN",
+                    "User": "PMPDBiobank_user",
                     "Partition": "Storage11",
                     "Transferstation": "1"
                 },
@@ -288,7 +313,7 @@ class HiveMQSubscribe():
             "STXRequest": '''{
                 "Command": {
                     "Cmd": "RetrievePlate",
-                    "User": "ADMIN",
+                    "User": "PMPDBiobank_user",
                     "Transferstation": "1",
                     "PltType": "0.5ml", 
                     "Parameters": [{
@@ -310,7 +335,7 @@ class HiveMQSubscribe():
                 "Command": {
                     "ID": "20201",
                     "Cmd": "PickTubes",
-                    "User": "ADMIN",
+                    "User": "PMPDBiobank_user",
                     "PltType" : "0.5ml", 
                     "Parameters": [{
                         "Parameter": "Target Partition",

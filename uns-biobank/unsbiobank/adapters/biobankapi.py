@@ -218,7 +218,11 @@ class BiobankWebSocket_2(pykka.ThreadingActor):
                 with connect(self.url) as websocket:
                     while True:                        
                         #running web socket recv with timeout: no msg received in timeout === exception
-                        try:                                
+                        try:        
+                            #we will send a mqtt message right before receiving a new message or timeout
+                            self.hrtbeat = self.hrtbeat + 1 if self.hrtbeat < 1000000 else 1
+                            self.uow.spblistener.publish_heartbeat_dev(self.hrtbeat, 2)            
+                            #will now read or wait 2 seconds for new message
                             message = json.loads(websocket.recv(timeout = 2))
                         
                         except Exception as e: #if no messages received yet, should we rerun?
@@ -239,12 +243,12 @@ class BiobankWebSocket_2(pykka.ThreadingActor):
                             pass
                         
                         id = message["Device"]["id"]
-                        logger.info(message)
+                        #logger.info(message)
                         #make hostname 1 as 2nd web socket class will be for 2nd biobank machine                    
                         status = events.BiobankStatusChange(device = id, init = message["Device"]["init"] \
                                 , busy = message["Device"]["busy"], ready = message["Device"]["ready"], disabled = message["Device"]["disabled"] \
                                     , error = message["Device"]["error"] if 'error' in message["Device"] else None \
-                                        , door = message["Device"]["door"] if 'door' in message["Device"] else None, hostname = 1 ) 
+                                        , door = message["Device"]["door"] if 'door' in message["Device"] else None, hostname = 2 ) #hostname = 1 for first server, 2 for 2nd web socket
                         
                         if id == "Interface11":
                             self.imp_status = message
