@@ -47,9 +47,10 @@ def bootstrap(
         clientsub = HiveMQSubscribe("tarpmpdapp03d", 1883, development=True, bus=bus) #topic subscribed to changes to ".../prod is development is False"
         uow.spblistener = clientsub
         uow.biobankwebsocket1 = biobankapi.BiobankWebSocket_1.start(uow = uow, bus = bus).proxy() 
-        ws_result = uow.biobankwebsocket1.start_ws() 
-        #uow.biobankwebsocket1 = ws_result
-                
+        ws1_result = uow.biobankwebsocket1.start_ws() 
+        
+        uow.biobankwebsocket2 = biobankapi.BiobankWebSocket_2.start(uow = uow, bus = bus).proxy() 
+        ws2_result = uow.biobankwebsocket2.start_ws() 
         # uow.biobankwebsocket1 = biobankapi.BiobankWebSocket_1(uow = uow)
         #coroutines = biobankwebsocket1.start_ws()
         #coroutines = [asyncio.to_thread(biobankwebsocket1.start_ws())]

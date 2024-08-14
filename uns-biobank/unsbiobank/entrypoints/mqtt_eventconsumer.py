@@ -36,13 +36,15 @@ class HiveMQSubscribe():
         #making rest of devices for hostname TTLSWNPR149153 for statuses
         #setattr(x, 'foo', 123) is equivalent to x.foo = 123
         #setattr(self, )
-        self.devices = ["Interface11", "Storage11", "TubePicker11", "Interface12", "Storage12", "TubePicker12", "Lift"]
+        self.devices = ["Interface11", "Storage11", "TubePicker11", "Interface12", "Storage12", "TubePicker12", "Lift", \
+            "Interface21", "Storage21", "TubePicker21", "Interface22", "Storage22", "TubePicker22"
+            ]
         
         for device in self.devices:
             setattr(self, device.lower(), \
                 MqttSpbEntityDevice(self.conf["mqtt_redis"]["group_name"], \
                     self.conf["mqtt_redis"]["edge_node"], \
-                        device if "Lift" == device else device + "_153" , True) #_153 is for the first hostname need to do second one still
+                        device if "Lift" == device else device, True) #_153 is for the first hostname need to do second one still
                 )
         
         #only using this to simulate NCMD messages for pytests/development
@@ -76,17 +78,20 @@ class HiveMQSubscribe():
         _connected = []
         while not _connected:
             _connected.append( self.app.connect(self.conf["mqtt_redis"]["hostname"], self.conf["mqtt_redis"]["port"],  self.conf["mqtt_redis"]["username"],  self.conf["mqtt_redis"]["password"], timeout = 60) )
+            _connected.append( self.devscada.connect(self.conf["mqtt_redis"]["hostname"], self.conf["mqtt_redis"]["port"],  self.conf["mqtt_redis"]["username"],  self.conf["mqtt_redis"]["password"]) )
             _connected.append( self.liconicapi1.connect(self.conf["mqtt_redis"]["hostname"], self.conf["mqtt_redis"]["port"],  self.conf["mqtt_redis"]["username"],  self.conf["mqtt_redis"]["password"]) )
             _connected.append( self.liconicapi2.connect(self.conf["mqtt_redis"]["hostname"], self.conf["mqtt_redis"]["port"],  self.conf["mqtt_redis"]["username"],  self.conf["mqtt_redis"]["password"]) )
-            _connected.append( self.devscada.connect(self.conf["mqtt_redis"]["hostname"], self.conf["mqtt_redis"]["port"],  self.conf["mqtt_redis"]["username"],  self.conf["mqtt_redis"]["password"]) )
-
-            _connected.append( self.interface11.connect(self.conf["mqtt_redis"]["hostname"], self.conf["mqtt_redis"]["port"],  self.conf["mqtt_redis"]["username"],  self.conf["mqtt_redis"]["password"]) )
-            _connected.append( self.storage11.connect(self.conf["mqtt_redis"]["hostname"], self.conf["mqtt_redis"]["port"],  self.conf["mqtt_redis"]["username"],  self.conf["mqtt_redis"]["password"]) )
-            _connected.append( self.tubepicker11.connect(self.conf["mqtt_redis"]["hostname"], self.conf["mqtt_redis"]["port"],  self.conf["mqtt_redis"]["username"],  self.conf["mqtt_redis"]["password"]) )
-            _connected.append( self.interface12.connect(self.conf["mqtt_redis"]["hostname"], self.conf["mqtt_redis"]["port"],  self.conf["mqtt_redis"]["username"],  self.conf["mqtt_redis"]["password"]) )
-            _connected.append( self.storage12.connect(self.conf["mqtt_redis"]["hostname"], self.conf["mqtt_redis"]["port"],  self.conf["mqtt_redis"]["username"],  self.conf["mqtt_redis"]["password"]) )
-            _connected.append( self.tubepicker12.connect(self.conf["mqtt_redis"]["hostname"], self.conf["mqtt_redis"]["port"],  self.conf["mqtt_redis"]["username"],  self.conf["mqtt_redis"]["password"]) )
-            _connected.append( self.lift.connect(self.conf["mqtt_redis"]["hostname"], self.conf["mqtt_redis"]["port"],  self.conf["mqtt_redis"]["username"],  self.conf["mqtt_redis"]["password"]) )
+            
+            for device in self.devices:
+                dev = getattr(self, device.lower())
+                _connected.append(dev.connect(self.conf["mqtt_redis"]["hostname"], self.conf["mqtt_redis"]["port"],  self.conf["mqtt_redis"]["username"],  self.conf["mqtt_redis"]["password"]))
+            # _connected.append( self.interface11.connect(self.conf["mqtt_redis"]["hostname"], self.conf["mqtt_redis"]["port"],  self.conf["mqtt_redis"]["username"],  self.conf["mqtt_redis"]["password"]) )
+            # _connected.append( self.storage11.connect(self.conf["mqtt_redis"]["hostname"], self.conf["mqtt_redis"]["port"],  self.conf["mqtt_redis"]["username"],  self.conf["mqtt_redis"]["password"]) )
+            # _connected.append( self.tubepicker11.connect(self.conf["mqtt_redis"]["hostname"], self.conf["mqtt_redis"]["port"],  self.conf["mqtt_redis"]["username"],  self.conf["mqtt_redis"]["password"]) )
+            # _connected.append( self.interface12.connect(self.conf["mqtt_redis"]["hostname"], self.conf["mqtt_redis"]["port"],  self.conf["mqtt_redis"]["username"],  self.conf["mqtt_redis"]["password"]) )
+            # _connected.append( self.storage12.connect(self.conf["mqtt_redis"]["hostname"], self.conf["mqtt_redis"]["port"],  self.conf["mqtt_redis"]["username"],  self.conf["mqtt_redis"]["password"]) )
+            # _connected.append( self.tubepicker12.connect(self.conf["mqtt_redis"]["hostname"], self.conf["mqtt_redis"]["port"],  self.conf["mqtt_redis"]["username"],  self.conf["mqtt_redis"]["password"]) )
+            # _connected.append( self.lift.connect(self.conf["mqtt_redis"]["hostname"], self.conf["mqtt_redis"]["port"],  self.conf["mqtt_redis"]["username"],  self.conf["mqtt_redis"]["password"]) )
             logger.info(_connected)
             if False in _connected:
                 _connected = []
@@ -103,7 +108,7 @@ class HiveMQSubscribe():
                 self.liconicapi1.data.set_value(title, "0")
                 self.liconicapi2.data.set_value(title, "0")
         logger.info(self.app)
-        self.app.publish_birth(QoS = 0)
+        self.app.publish_birth(QoS = 2)
         #self.preview_birth(self.liconicapi1)
         while True:
             if self.app.is_birth_published:
@@ -130,8 +135,7 @@ class HiveMQSubscribe():
     def on_disconnect(self, rc):
         logger.warning("Restarting the SPB client:")
         
-        #self.run()
-    
+            
     # ---------------------------------------------------------------
     #     MQTT Subscriber functions
     # ---------------------------------------------------------------
@@ -153,26 +157,19 @@ class HiveMQSubscribe():
                 # self.app.connect(self.conf["mqtt_redis"]["hostname"], self.conf["mqtt_redis"]["port"],  self.conf["mqtt_redis"]["username"],  self.conf["mqtt_redis"]["password"], timeout = 60)
                 #self.preview_birth(self.app)
                 self.app.publish_birth()
-                time.sleep(2)
-                self.liconicapi1.publish_birth()
-                self.liconicapi2.publish_birth()
-                for device in self.devices: #take ws device tags and publish val as null
-                    dev = getattr(self, device.lower())
-                    dev.publish_birth()
+                # time.sleep(.3)
+                # self.liconicapi1.publish_birth()
+                # self.liconicapi2.publish_birth()
+                # for device in self.devices: #take ws device tags and publish val as null
+                #     dev = getattr(self, device.lower())
+                #     dev.publish_birth()
                     
         if "NCMD" in str(topic): 
             return None
         
         if self.DECODE_PAYLOAD:
-            # try:
-            #     logger.info(msg)
-            #     if not isinstance(msg, str):
-            #         _data = str(self._payload_parser.parse_payload(msg.payload))
-            #     else:
             _data = msg if isinstance(msg, str) else json.dumps(msg) #covers dictionary cmds
             print("RECEIVED PAYLOAD: \n" + datetime.datetime.utcnow().isoformat() + " " + str(topic) + "\n\t\t" + _data)
-            # except:
-            #     pass
         
         decodemsg = str(_data)
         self.handle_message(decodemsg, False)
@@ -283,21 +280,21 @@ class HiveMQSubscribe():
                 "Command": {
                     "Cmd": "StorePlate",
                     "User": "PMPDBiobank_user",
-                    "Partition": "Storage11",
+                    "Partition": "Storage1",
                     "Transferstation": "1"
                 },
                 "Plates": [
                     {
-                    "PltBCR": "00900940",
+                    "PltBCR": "00900942",
                     "PltMat": "Serum",
                     "PltTPos": [{
                         "PX": "1",
                         "PY": "1",
                         "PYA": "A",
                         "PTV": "1",
-                        "TbBCR": "0090094011"
+                        "TbBCR": "0090094211"
                     }],
-                    "PltType": "0.5ml"
+                    "PltType": "1.9ml"
                 }
                 ]
             }'''.replace("\n", '')

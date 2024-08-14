@@ -98,9 +98,17 @@ class ImportRequest(Event):
                     
         return self
     
-    #transfers data to import command?
+    #any logic for assembling this to a command will be here: nothing needed yet
     def to_command(self):
         pass
+    
+    def platetype_to_cmd(self, plate):
+        if '1.9' in plate.size:
+            return 2
+        elif '.5' in plate.size:
+            return 1
+        else: 
+            return 3 
     
     def purpose_to_partition(self):
         #eventually map purpose (user definited definition of partition) to Liconic partition type

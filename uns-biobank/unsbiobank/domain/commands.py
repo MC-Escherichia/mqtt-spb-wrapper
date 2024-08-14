@@ -7,15 +7,13 @@ from unsbiobank.domain import util
 import datetime
 from icecream import ic
 import json
+from loguru import logger
 
 class Command(metaclass=abc.ABCMeta):
     pass
 
-#writing events and commands having an event class (internal) and an external event class which specifies the topic (would be a class property) to publish to
-
-# @dataclass
-# class StoreResponse(Command):
-#     pass
+# writing events and commands having an event class (internal) and 
+# an external event class which specifies the topic (would be a class property) to publish to
 
 @dataclass
 class ImportCommand(Command):
@@ -31,6 +29,12 @@ class ImportCommand(Command):
     
     #puts together formatted xml file using the class fields
     def toxml(self): #convert tube positions to px pya among other things in xml file
+        
+        if self.biobankid == 3:
+            logger.error("Incorrect plate type size specified. This should not happen")
+            #TODO for incorrect platetypes, we should make a custom error response from our side to UNS
+            return
+        
         json_data = {"STXRequest": {
                             "Command": {
                                 "ID": self.cmdid,
@@ -42,7 +46,7 @@ class ImportCommand(Command):
                         }
                      }
 
-        #for multiple plates in a command
+        #for multiple plates in a command!!
         #for plate in self.plates:
             #make tube position json before setting up new plate json
         tube_json = []
@@ -51,13 +55,13 @@ class ImportCommand(Command):
             tube_json.append(tube.position)
         #tube_json = [tube.position for tube in self.plate.tubes]
         
-        if '1.9' in self.plate.size:
-            self.biobankid = 2
-        elif '.5' in self.plate.size:
-            self.biobankid = 1
-        else: 
-            self.biobankid = 3 #TODO: what to do for sizes outside of 2 tube sizes
-            return #if wrong ml type how to handle?
+        # if '1.9' in self.plate.size:
+        #     self.biobankid = 2
+        # elif '.5' in self.plate.size:
+        #     self.biobankid = 1
+        # else: 
+        #     self.biobankid = 3 
+        #     return #if wrong ml type what to do to handle?
             
         json_data["STXRequest"]["Plates"] = {
                             "PltBCR": self.plate.barcode,   #TODO needs work as barcode solution still TBD either use this or PltUID
@@ -87,6 +91,12 @@ class ExportCommand(Command):
     biobankid: str=None
     
     def toxml(self): #convert tube positions to px pya among other things in xml file
+        
+        if self.biobankid == 3:
+            logger.error("Incorrect plate type size specified. This should not happen")
+            #TODO for incorrect platetypes, we should make a custom error response from our side to UNS
+            return
+        
         json_data = {"STXRequest": {
                             "Command": {
                                 "ID": self.cmdid,
@@ -103,15 +113,6 @@ class ExportCommand(Command):
         ic(json_data)
         return util.json_to_xml(json.dumps(json_data))
     
-    # def tube_size_to_host(self, platetype):
-    #     if '1.9' in platetype:
-    #         self.biobankid = 1
-    #     elif '.5' in platetype:
-    #         self.biobankid = 2
-    #     else: 
-    #         self.biobankid = 3 
-    #     ic(self.biobankid)
-    
 
 @dataclass
 class PickCommand(Command):
@@ -123,6 +124,12 @@ class PickCommand(Command):
     biobankid: str=None
         
     def toxml(self): #convert tube positions to px pya among other things in xml file
+        
+        if self.biobankid == 3:
+            logger.error("Incorrect plate type size specified. This should not happen")
+            #TODO for incorrect platetypes, we should make a custom error response from our side to UNS
+            return
+        
         json_data = {"STXRequest": {
                             "Command": {
                                 "ID": self.cmdid,
@@ -165,5 +172,3 @@ class PickCommand(Command):
         ic(json_data)
         return util.json_to_xml(json.dumps(json_data))
 
-#command as an abstraction of the request/API from UNS
-#

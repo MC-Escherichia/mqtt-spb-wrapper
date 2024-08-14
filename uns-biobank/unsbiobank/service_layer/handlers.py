@@ -5,16 +5,20 @@ from unsbiobank.domain import commands, events, model, util
 import sys
 from icecream import ic
 
+
+#---------------------------------------#
 #-----------Event Handlers--------------#
+#---------------------------------------#
+
 def handle_import_request(evt: events.ImportRequest, uow: unit_of_work.AbstractUnitOfWork):
     
     with uow:
-        #evt.to_command() #does nothing, need to figure out what to do to map more complicated inputs in future
-        #TODO for list of plates, do separate import commands 
-        ic(evt.plates)
-        #separates request of multi-plates into own command
+        # for list of plates, do separate import commands 
+        # loop separates request of multi-plates into own command
+        # and each plate has its own plate type
+        
         for plate in evt.plates:
-            cmd = commands.ImportCommand(f"{util.nearest_second()}_Import_jason.cariaga", evt.userid, evt.purpose_to_partition(), evt.transferstation, plate)
+            cmd = commands.ImportCommand(f"{util.nearest_second()}_Import_jason.cariaga", evt.userid, evt.purpose_to_partition(), evt.transferstation, plate, biobankid = evt.platetype_to_cmd(plate))
             uow.biobankqueue.add_job(cmd)
             #response = uow.enqueue(commands.ImportCommand(f"{util.nearest_second()}_Import_jason.cariaga", 'jason.cariaga', evt.purpose_to_partition(), evt.transferstation, plate)) 
         
@@ -66,16 +70,21 @@ def handle_status_change(evt: events.BiobankStatusChange, uow: unit_of_work.Abst
         #uow.spblistener.publish_response(evt.tojson(), device = evt.hostname) #TODO: get device to change based on hostname with web socket
 
 
+#---------------------------------------#
 #-----------Command Handlers--------------#
-# def handle_store_response(cmd: commands.StoreResponse, uow: unit_of_work.AbstractUnitOfWork):
-#     return
+#---------------------------------------#
 
 def handle_import_cmd(cmd: commands.ImportCommand, uow: unit_of_work.AbstractUnitOfWork):
 
     with uow:
         #uow.mqttpub.publish_entry("test", "")
         logger.info(cmd)
-        response=uow.biobank.importing(cmd)
+        if cmd.biobankid == 1:
+            response=uow.biobank.importing(cmd)
+        elif cmd.biobankid == 2:
+            response = uow.biobank2.importing(cmd)
+        else:
+            logger.error("Invalid plate type specified! Should not happen.")
         queuelen = uow.biobankqueue.get_queue_len()
         ic(queuelen)
         uow.spblistener.publish_queue_data(queuelen, device = cmd.biobankid)
@@ -88,7 +97,13 @@ def handle_import_cmd(cmd: commands.ImportCommand, uow: unit_of_work.AbstractUni
 def handle_export_cmd(cmd: commands.ExportCommand, uow: unit_of_work.AbstractUnitOfWork):
     logger.info(cmd)
     with uow:
-        response = uow.biobank.exporting(cmd)
+        if cmd.biobankid == 1:
+            response=uow.biobank.exporting(cmd)
+        elif cmd.biobankid == 2:
+            response = uow.biobank2.exporting(cmd)
+        else:
+            logger.error("Invalid plate type specified! Should not happen.")
+        # response = uow.biobank.exporting(cmd)
         logger.info(response)
         queuelen = uow.biobankqueue.get_queue_len()
         ic(queuelen)
@@ -99,7 +114,13 @@ def handle_export_cmd(cmd: commands.ExportCommand, uow: unit_of_work.AbstractUni
 
 def handle_pick_cmd(cmd: commands.PickCommand, uow: unit_of_work.AbstractUnitOfWork):
     with uow:
-        response = uow.biobank.picking(cmd)
+        if cmd.biobankid == 1:
+            response=uow.biobank.picking(cmd)
+        elif cmd.biobankid == 2:
+            response = uow.biobank2.picking(cmd)
+        else:
+            logger.error("Invalid plate type specified! Should not happen.")
+        # response = uow.biobank.picking(cmd)
         logger.info(response)
         queuelen = uow.biobankqueue.get_queue_len()
         ic(queuelen)

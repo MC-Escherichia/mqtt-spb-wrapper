@@ -17,6 +17,7 @@ import asyncio
 import websocket
 import rel
 from icecream import ic
+import threading
 
 #TODO: two biobankapi's to represent the two hostnames based on tube/plate size (1.9 , .5 ) 
 
@@ -72,13 +73,15 @@ class LiconicBioBankAPI():
 #covers second tube size of 1.9ml
 class LiconicBiobankAPI_2():
     url: str
-    #takes json structure made from mqtt's cmd request
     def __init__(self):
+        self.conf = config.configfile["dev"]["liconicapi2"] #TODO: change depending on where application is placed
+        self.url = f'http://{self.conf["hostname"]}:{self.conf["port"]}/Scheduler/webresources/xml/'
+        logger.info(f"url set as {self.url}")
         pass
         
-    def send_liconic_cmd(self, xmlcommand):
+    def send_liconic_cmd(self, xmlcommand, cmdname: str):
         try:
-            response = requests.post(self.url, data=xmlcommand, \
+            response = requests.post(self.url + cmdname, data=xmlcommand, \
             headers={'Content-type': 'application/xml; charset=UTF-8'})
         except Exception as e:
             logger.warning(e)
@@ -88,24 +91,30 @@ class LiconicBiobankAPI_2():
         
     def importing(self, cmd: commands.ImportCommand):
         #use util definition to convert python command to xml
-        #returns a response from the reqeuest as import sends the request to the url
-        self.url = 'http://TTLSWNPR149153:8080/Scheduler/webresources/xml/import' 
-        
+       
         logger.info("sending import command")
-        xmlcommand = ic(cmd.toxml())
-        response = self.send_liconic_cmd(xmlcommand)
+        xmlcommand = cmd.toxml()
+        dom = xml.dom.minidom.parseString(xmlcommand) # or xml.dom.minidom.parseString(xml_string)
+        pretty_xml_as_string = ic(dom.toprettyxml())
+        response = self.send_liconic_cmd(xmlcommand, 'import')
         return response
           
     def exporting(self, cmd: commands.ExportCommand):
+        #self.url = 'http://TTLSWNPR149153:8080/Scheduler/webresources/xml/export' 
         logger.info("sending export command")
-        xmlcommand = ic(cmd.toxml())
-        response = self.send_liconic_cmd(xmlcommand)
+        xmlcommand = cmd.toxml()
+        dom = xml.dom.minidom.parseString(xmlcommand) # or xml.dom.minidom.parseString(xml_string)
+        pretty_xml_as_string = ic(dom.toprettyxml())
+        response = self.send_liconic_cmd(xmlcommand, 'export')
         return response
     
     def picking(self, cmd: commands.PickCommand):
+        #self.url = 'http://TTLSWNPR149153:8080/Scheduler/webresources/xml/pick' 
         logger.info("sending pick command")
-        xmlcommand = ic(cmd.toxml())
-        response = self.send_liconic_cmd(xmlcommand)
+        xmlcommand = cmd.toxml()
+        dom = xml.dom.minidom.parseString(xmlcommand) # or xml.dom.minidom.parseString(xml_string)
+        pretty_xml_as_string = ic(dom.toprettyxml())
+        response = self.send_liconic_cmd(xmlcommand, 'pick')
         return response
     
 class BiobankWebSocket_1(pykka.ThreadingActor):
@@ -131,6 +140,7 @@ class BiobankWebSocket_1(pykka.ThreadingActor):
     #creates the events/commands for handlers to respond on
     def start_ws(self):
         logger.info("starting web socket")
+        logger.info(f"ws for server1 starting at: {threading.current_thread()}")
         while True:
             try:                    
                 with connect(self.url) as websocket:
@@ -210,11 +220,14 @@ class BiobankWebSocket_2(pykka.ThreadingActor):
         self.status = 1 #helps soft-force cmds to run one at a time 
         self.uow = uow
         self.bus = bus
+        self.hrtbeat = 0
     
     def start_ws(self):
         logger.info("starting web socket")
+        logger.info(f"ws for server2 starting at: {threading.current_thread()}")
         while True:
-            try:                    
+            try:    
+                logger.info(self.url)                
                 with connect(self.url) as websocket:
                     while True:                        
                         #running web socket recv with timeout: no msg received in timeout === exception
@@ -226,6 +239,7 @@ class BiobankWebSocket_2(pykka.ThreadingActor):
                             message = json.loads(websocket.recv(timeout = 2))
                         
                         except Exception as e: #if no messages received yet, should we rerun?
+                            logger.warning(e)
                             #logger.warning("No messages received")
                             nextjob = self.uow.biobankqueue.check_job()
                             if nextjob is not None:
@@ -243,18 +257,18 @@ class BiobankWebSocket_2(pykka.ThreadingActor):
                             pass
                         
                         id = message["Device"]["id"]
-                        #logger.info(message)
+                        logger.info(message)
                         #make hostname 1 as 2nd web socket class will be for 2nd biobank machine                    
                         status = events.BiobankStatusChange(device = id, init = message["Device"]["init"] \
                                 , busy = message["Device"]["busy"], ready = message["Device"]["ready"], disabled = message["Device"]["disabled"] \
                                     , error = message["Device"]["error"] if 'error' in message["Device"] else None \
                                         , door = message["Device"]["door"] if 'door' in message["Device"] else None, hostname = 2 ) #hostname = 1 for first server, 2 for 2nd web socket
                         
-                        if id == "Interface11":
+                        if id == "Interface21":
                             self.imp_status = message
-                        elif id == "Storage11":
+                        elif id == "Storage21":
                             self.exp_status = message
-                        elif id == "TubePicker11":
+                        elif id == "TubePicker21":
                             self.pick_status = message
                             
                         self.bus.tell(status)
