@@ -22,6 +22,10 @@
 3. direnv reload . to restart flake and have package installed for poetry and python usage
 4. if step 3 doesn't work for poetry commands, use `poetry add <package>@<version>`
 
-##Troubleshooting
-1. TBD
+#SPB Troubleshooting
+##How to run the project
+1. Install into nixos environment and reload the environment with "direnv reload ." on the project (if applicable)
+2. Move into the directory "uns-biobank".  You should see the path ending with something like .../uns-biobank/uns-biobank
+3. To run the project, we will run the flask app file under entrypoints/flask_app.  However, we will need to run the file from the directory in step 2. Type in "python -m unsbiobank.entrypoints.flask_app".
+4. It will take a couple of seconds for all of the mqtt items to begin updating. The terminal will also display multiple logs and when certain nodes/devices are connected or not.
 

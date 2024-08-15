@@ -33,7 +33,7 @@ configfile = {
   },
   "dev": {
         "env": "dev",
-        "mqtt_server_type": "mosquitto",
+        "mqtt_server_type": "hivemq",
         "mqtt_redis": {
             "hostname": "tarpmpdapp03d",
             "username": None,

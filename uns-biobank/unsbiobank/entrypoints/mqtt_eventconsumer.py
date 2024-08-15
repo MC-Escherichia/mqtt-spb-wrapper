@@ -285,16 +285,16 @@ class HiveMQSubscribe():
                 },
                 "Plates": [
                     {
-                    "PltBCR": "00900942",
+                    "PltBCR": "00900940",
                     "PltMat": "Serum",
                     "PltTPos": [{
                         "PX": "1",
                         "PY": "1",
                         "PYA": "A",
                         "PTV": "1",
-                        "TbBCR": "0090094211"
+                        "TbBCR": "0090094011"
                     }],
-                    "PltType": "1.9ml"
+                    "PltType": "0.5ml"
                 }
                 ]
             }'''.replace("\n", '')
