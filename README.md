@@ -32,6 +32,7 @@
 2. Move into the directory "uns-biobank".  You should see the path ending with something like .../uns-biobank/uns-biobank
 3. To run the project, we will run the flask app file under entrypoints/flask_app.  However, we will need to run the file from the directory in step 2. Type in "python -m unsbiobank.entrypoints.flask_app".
 4. It will take a couple of seconds for all of the mqtt items to begin updating. The terminal will also display multiple logs and when certain nodes/devices are connected or not.
+5. For editing sparkplug b mqtt communications, the area where we publish birth commands and data publishes are in the mqtt_eventconsumer.py module.
 
 ### How to View logs and What Errors to Watch
 

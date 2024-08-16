@@ -99,7 +99,7 @@ class HiveMQSubscribe():
                 time.sleep(1)
  
         #setting up command/data/attribute metrics for messages
-        self.app.commands.set_value("STXRequest", "")
+        self.app.commands.set_value("STXRequest", "{ }")
         self.app.commands.set_value("Node Control/Rebirth", False)
         # self.app.data.set_value("CmdResponse", "0")
         
@@ -114,7 +114,8 @@ class HiveMQSubscribe():
             if self.app.is_birth_published:
                 break
         time.sleep(.2)
-        self.devscada.commands.set_value("unsbiobank", "")
+        self.devscada.commands.set_value("unsbiobank", "{ } ")
+        #self.preview_birth(self.devscada)
         self.devscada.publish_birth()
         #self.preview_birth(self.devscada)
         self.liconicapi1.publish_birth()
@@ -144,7 +145,7 @@ class HiveMQSubscribe():
         _data = ""
         logger.info(msg)
         logger.info(str(topic))
-        if str(topic) == "spBv1.0/biobank1/NCMD/unsbiobank":                
+        if str(topic) == "spBv1.0/"+self.conf["mqtt_redis"]["group_name"] + "/NCMD/unsbiobank":                
             cmds = msg["metrics"]
             logger.info(cmds)
             rebirthcmd = funcy.first(funcy.where(cmds, name = "Node Control/Rebirth" ))
@@ -211,7 +212,7 @@ class HiveMQSubscribe():
     # publishing responses back to hivemq as DDATA
     def publish_response(self, msg, device = None):
         #self.app.data.set_value("CmdResponse", msg)
-        self.app.publish_data(send_all = True)
+        # self.app.publish_data(send_all = True)
         if device == 1:
             self.liconicapi1.data.set_value("CmdResponse", msg)
             self.liconicapi1.publish_data(send_all = True)
@@ -285,16 +286,16 @@ class HiveMQSubscribe():
                 },
                 "Plates": [
                     {
-                    "PltBCR": "00900940",
+                    "PltBCR": "00900941",
                     "PltMat": "Serum",
                     "PltTPos": [{
                         "PX": "1",
                         "PY": "1",
                         "PYA": "A",
-                        "PTV": "1",
-                        "TbBCR": "0090094011"
+                        "PTV": "2",
+                        "TbBCR": "0090094111"
                     }],
-                    "PltType": "0.5ml"
+                    "PltType": "1.9ml"
                 }
                 ]
             }'''.replace("\n", '')
