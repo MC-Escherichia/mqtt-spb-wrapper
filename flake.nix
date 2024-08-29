@@ -33,38 +33,29 @@
           DYLD_LIBRARY_PATH = libPath;
           NETWORK_LEVEL = 4;
         };
+        mqtt-spb-wrapper = mkPoetryApplication ({
+          projectDir = ./mqtt-spb-wrapper;
+
+        } // envVars);
+        overrides1 = overrides.withDefaults (self: super: {
+          inherit mqtt-spb-wrapper;
+          asyncio = super.asyncio.overridePythonAttrs (old: {
+            nativeBuildInputs = (old.nativeBuildInputs or [ ])
+              ++ [ self.setuptools ];
+          });
+        });
+
       in {
         packages = {
-          uns-biobank =
-            mkPoetryApplication ({ projectDir = ./uns-biobank; 
-            overrides = overrides.withDefaults (self: super: {
-              mqtt-spb-wrapper = super.mqtt-spb-wrapper.overridePythonAttrs
-                (old: {
-                  nativeBuildInputs = (old.nativeBuildInputs or [ ])
-                    ++ [ self.setuptools ];
-                });
-              asyncio = super.asyncio.overridePythonAttrs
-                (old: {
-                  nativeBuildInputs = (old.nativeBuildInputs or [ ])
-                    ++ [ self.setuptools ];
-                });
-            });
-            } // envVars);
-          uns-biobank-env =
-          mkPoetryEnv ({ projectDir = ./uns-biobank; 
-          overrides = overrides.withDefaults (self: super: {
-            mqtt-spb-wrapper = super.mqtt-spb-wrapper.overridePythonAttrs
-              (old: {
-                nativeBuildInputs = (old.nativeBuildInputs or [ ])
-                  ++ [ self.setuptools ];
-              });
-              asyncio = super.asyncio.overridePythonAttrs
-                (old: {
-                  nativeBuildInputs = (old.nativeBuildInputs or [ ])
-                    ++ [ self.setuptools ];
-                });
+          uns-biobank = mkPoetryApplication ({
+            projectDir = ./uns-biobank;
+            overrides = overrides1;
+          } // envVars);
+          inherit mqtt-spb-wrapper;
+          uns-biobank-env = mkPoetryEnv ({
+            projectDir = ./uns-biobank;
+            overrides = overrides1;
           });
-          } );
           container = let uns-biobank = self.packages.x86_64-linux.uns-biobank;
           in pkgs.dockerTools.buildImage {
             name = "uns-biobank";
@@ -112,8 +103,11 @@
             CURL_CA_BUNDLE = "/etc/ssl/certs/ca-certificates.crt";
           };
           default = pkgs.mkShell ({
-            packages =
-              [ self.packages.${system}.uns-biobank-env pkgs.poetry pkgs.deploy-rs ];
+            packages = [
+              self.packages.${system}.uns-biobank-env
+              pkgs.poetry
+              pkgs.deploy-rs
+            ];
             shellHook = ''
               echo "Welcome to uns-biobank"
               alias pyt='python -m pytest'
