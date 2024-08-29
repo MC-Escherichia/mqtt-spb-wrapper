@@ -48,9 +48,10 @@ def bootstrap(
         uow.spblistener = clientsub
         uow.biobankwebsocket1 = biobankapi.BiobankWebSocket_1.start(uow = uow, bus = bus).proxy() 
         ws1_result = uow.biobankwebsocket1.start_ws() 
-        
+        logger.info("Starting web socket of 1st Liconic server.")
         uow.biobankwebsocket2 = biobankapi.BiobankWebSocket_2.start(uow = uow, bus = bus).proxy() 
         ws2_result = uow.biobankwebsocket2.start_ws() 
+        logger.info("Starting web socket of 1st Liconic server.")
         # uow.biobankwebsocket1 = biobankapi.BiobankWebSocket_1(uow = uow)
         #coroutines = biobankwebsocket1.start_ws()
         #coroutines = [asyncio.to_thread(biobankwebsocket1.start_ws())]

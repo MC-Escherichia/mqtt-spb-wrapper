@@ -18,6 +18,7 @@ import websocket
 import rel
 from icecream import ic
 import threading
+import traceback
 
 #TODO: two biobankapi's to represent the two hostnames based on tube/plate size (1.9 , .5 ) 
 
@@ -131,7 +132,16 @@ class BiobankWebSocket_1(pykka.ThreadingActor):
         self.uow = uow
         self.bus = bus
         self.hrtbeat = 0
-            
+    
+    def update_missing_data(self, message, prevmsg):
+        #adding any missing info from device's previous message
+        for key,value in prevmsg.items():
+            if key not in message:
+                message[key] = value
+            elif isinstance(value, dict) and isinstance(message[key], dict):
+                self.update_missing_data(value, message[key])
+        return message
+    
     #upon connection, liconic sends bunch of messages: 1 status from every device
     #liconic api will stop sending messages UNTIl app sends out a new command
     #basically sends messages when needing to react to new cmds
@@ -152,7 +162,7 @@ class BiobankWebSocket_1(pykka.ThreadingActor):
                             self.uow.spblistener.publish_heartbeat_dev(self.hrtbeat, 1)            
                             #will now read or wait 2 seconds for new message
                             message = json.loads(websocket.recv(timeout = 2))
-                        
+                            logger.info(message)
                         except Exception as e: #if no messages received yet, should we rerun?
                             #logger.warning("No messages received")
                             nextjob = self.uow.biobankqueue.check_job()
@@ -170,7 +180,20 @@ class BiobankWebSocket_1(pykka.ThreadingActor):
                                 continue
                             pass
                         
-                        id = message["Device"]["id"]
+                        id = None
+                        if message != None:
+                            if "Device" in message:
+                                id = message["Device"]["id"]
+                                if 'error' in message["Device"] and message["Device"]["error"] != 0:
+                                    #TODO: what to do when getting a liconic error from ws
+                                    logger.warning("ERROR FOUND IN LICONIC WHILE RUNNING SIMULATED CMD. MUST BE HANDLED BY USER")
+                            elif "Shovel" in message or "Level" in message:
+                                continue
+                            else:
+                                logger.warning(message)
+                                                    
+                        #TODO: lets keep the status msg of other fields IF there was an existing one before this one
+                        
                         #logger.info(message)
                         #make hostname 1 as 2nd web socket class will be for 2nd biobank machine                    
                         status = events.BiobankStatusChange(device = id, init = message["Device"]["init"] \
@@ -178,13 +201,20 @@ class BiobankWebSocket_1(pykka.ThreadingActor):
                                     , error = message["Device"]["error"] if 'error' in message["Device"] else None \
                                         , door = message["Device"]["door"] if 'door' in message["Device"] else None, hostname = 1 ) #hostname = 1 for first server, 2 for 2nd web socket
                         
+                        #syncing up old message data with newly updated information from ws
                         if id == "Interface11":
+                            # message = self.update_missing_data(message, self.imp_status)
+                            logger.info(message)
                             self.imp_status = message
                         elif id == "Storage11":
+                            # message = self.update_missing_data(message, self.exp_status)
+                            logger.info(message)
                             self.exp_status = message
                         elif id == "TubePicker11":
+                            # message = self.update_missing_data(message, self.pick_status)
+                            logger.info(message)
                             self.pick_status = message
-                            
+                        
                         self.bus.tell(status)
                             
                         print(f"RECEIVED: {message}")
@@ -197,6 +227,7 @@ class BiobankWebSocket_1(pykka.ThreadingActor):
                 continue
             except Exception as e:
                 logger.warning(e)
+                traceback.print_exc()
                 break
         time.sleep(1)
         ic("starting start_ws again as error occured..")
@@ -222,6 +253,16 @@ class BiobankWebSocket_2(pykka.ThreadingActor):
         self.bus = bus
         self.hrtbeat = 0
     
+    
+    def update_missing_data(self, message, prevmsg):
+        #adding any missing info from device's previous message
+        for key,value in prevmsg.items():
+            if key not in message:
+                message[key] = value
+            elif isinstance(value, dict) and isinstance(message[key], dict):
+                self.update_missing_data(value, message[key])
+        return message
+    
     def start_ws(self):
         logger.info("starting web socket")
         logger.info(f"ws for server2 starting at: {threading.current_thread()}")
@@ -237,9 +278,9 @@ class BiobankWebSocket_2(pykka.ThreadingActor):
                             self.uow.spblistener.publish_heartbeat_dev(self.hrtbeat, 2)            
                             #will now read or wait 2 seconds for new message
                             message = json.loads(websocket.recv(timeout = 2))
-                        
+                            logger.info(message)
                         except Exception as e: #if no messages received yet, should we rerun?
-                            logger.warning(e)
+                            #logger.warning(e)
                             #logger.warning("No messages received")
                             nextjob = self.uow.biobankqueue.check_job()
                             if nextjob is not None:
@@ -256,23 +297,42 @@ class BiobankWebSocket_2(pykka.ThreadingActor):
                                 continue
                             pass
                         
-                        id = message["Device"]["id"]
-                        logger.info(message)
+                        id = None
+                        if message != None:
+                            if "Device" in message:
+                                id = message["Device"]["id"]
+                                if 'error' in message["Device"] and message["Device"]["error"] != 0:
+                                    #TODO: what to do when getting a liconic error from ws
+                                    logger.warning("ERROR FOUND IN LICONIC WHILE RUNNING SIMULATED CMD. MUST BE HANDLED BY USER")
+                            elif "Shovel" in message or "Level" in message:
+                                continue
+                            else:
+                                logger.warning(message)
+                                                
+                        #TODO: lets keep the status msg of other fields IF there was an existing one before this one
+                        
                         #make hostname 1 as 2nd web socket class will be for 2nd biobank machine                    
-                        status = events.BiobankStatusChange(device = id, init = message["Device"]["init"] \
-                                , busy = message["Device"]["busy"], ready = message["Device"]["ready"], disabled = message["Device"]["disabled"] \
+                        status = events.BiobankStatusChange(device = id, init = message["Device"]["init"] if "init" in message["Device"] else None \
+                                , busy = message["Device"]["busy"] if "busy" in message["Device"] else None, ready = message["Device"]["ready"] if "ready" in message["Device"] else None, \
+                                    disabled = message["Device"]["disabled"] if "disabled" in message["Device"] else None \
                                     , error = message["Device"]["error"] if 'error' in message["Device"] else None \
                                         , door = message["Device"]["door"] if 'door' in message["Device"] else None, hostname = 2 ) #hostname = 1 for first server, 2 for 2nd web socket
                         
+                         #syncing up old message data with newly updated information from ws
                         if id == "Interface21":
+                            # message = self.update_missing_data(message, self.imp_status)
+                            logger.info(message)
                             self.imp_status = message
                         elif id == "Storage21":
+                            # message = self.update_missing_data(message, self.exp_status)
+                            logger.info(message)
                             self.exp_status = message
                         elif id == "TubePicker21":
+                            # message = self.update_missing_data(message, self.pick_status)
+                            logger.info(message)
                             self.pick_status = message
-                            
+                        
                         self.bus.tell(status)
-                            
                         print(f"RECEIVED: {message}")
                         
                     #this exception should only raise when inner while loop breaks due to error received
@@ -283,6 +343,7 @@ class BiobankWebSocket_2(pykka.ThreadingActor):
                 continue
             except Exception as e:
                 logger.warning(e)
+                traceback.print_exc()
                 break
         time.sleep(1)
         ic("starting start_ws again as error occured..")

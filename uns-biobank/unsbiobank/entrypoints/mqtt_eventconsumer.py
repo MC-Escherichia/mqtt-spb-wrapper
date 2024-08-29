@@ -68,13 +68,12 @@ class HiveMQSubscribe():
         self._payload_parser = MqttSpbPayload()
         self.run()
     
+    #DO NOT use this function in production. only in dev to check for bdseq or seq!
     def preview_birth(self, node):
         logger.info(node.deserialize_payload_birth(node.serialize_payload_birth()))
         return
     
-    def run(self):
-        logger.info(f"initializing subscriber at: {threading.current_thread()}")
-        #we will run connections for devices and edge node here:
+    def connect_all_nodes(self):
         _connected = []
         while not _connected:
             _connected.append( self.app.connect(self.conf["mqtt_redis"]["hostname"], self.conf["mqtt_redis"]["port"],  self.conf["mqtt_redis"]["username"],  self.conf["mqtt_redis"]["password"], timeout = 60) )
@@ -85,49 +84,68 @@ class HiveMQSubscribe():
             for device in self.devices:
                 dev = getattr(self, device.lower())
                 _connected.append(dev.connect(self.conf["mqtt_redis"]["hostname"], self.conf["mqtt_redis"]["port"],  self.conf["mqtt_redis"]["username"],  self.conf["mqtt_redis"]["password"]))
-            # _connected.append( self.interface11.connect(self.conf["mqtt_redis"]["hostname"], self.conf["mqtt_redis"]["port"],  self.conf["mqtt_redis"]["username"],  self.conf["mqtt_redis"]["password"]) )
-            # _connected.append( self.storage11.connect(self.conf["mqtt_redis"]["hostname"], self.conf["mqtt_redis"]["port"],  self.conf["mqtt_redis"]["username"],  self.conf["mqtt_redis"]["password"]) )
-            # _connected.append( self.tubepicker11.connect(self.conf["mqtt_redis"]["hostname"], self.conf["mqtt_redis"]["port"],  self.conf["mqtt_redis"]["username"],  self.conf["mqtt_redis"]["password"]) )
-            # _connected.append( self.interface12.connect(self.conf["mqtt_redis"]["hostname"], self.conf["mqtt_redis"]["port"],  self.conf["mqtt_redis"]["username"],  self.conf["mqtt_redis"]["password"]) )
-            # _connected.append( self.storage12.connect(self.conf["mqtt_redis"]["hostname"], self.conf["mqtt_redis"]["port"],  self.conf["mqtt_redis"]["username"],  self.conf["mqtt_redis"]["password"]) )
-            # _connected.append( self.tubepicker12.connect(self.conf["mqtt_redis"]["hostname"], self.conf["mqtt_redis"]["port"],  self.conf["mqtt_redis"]["username"],  self.conf["mqtt_redis"]["password"]) )
-            # _connected.append( self.lift.connect(self.conf["mqtt_redis"]["hostname"], self.conf["mqtt_redis"]["port"],  self.conf["mqtt_redis"]["username"],  self.conf["mqtt_redis"]["password"]) )
             logger.info(_connected)
             if False in _connected:
                 _connected = []
                 logger.warning("One or more devices is not connected yet. Trying agian")
                 time.sleep(1)
+    
+    def run(self):
+        logger.info(f"initializing subscriber at: {threading.current_thread()}")
+
+        # _connected = []
+        # while not _connected:
+        #     _connected.append( self.app.connect(self.conf["mqtt_redis"]["hostname"], self.conf["mqtt_redis"]["port"],  self.conf["mqtt_redis"]["username"],  self.conf["mqtt_redis"]["password"], timeout = 60) )
+        #     _connected.append( self.devscada.connect(self.conf["mqtt_redis"]["hostname"], self.conf["mqtt_redis"]["port"],  self.conf["mqtt_redis"]["username"],  self.conf["mqtt_redis"]["password"]) )
+        #     _connected.append( self.liconicapi1.connect(self.conf["mqtt_redis"]["hostname"], self.conf["mqtt_redis"]["port"],  self.conf["mqtt_redis"]["username"],  self.conf["mqtt_redis"]["password"]) )
+        #     _connected.append( self.liconicapi2.connect(self.conf["mqtt_redis"]["hostname"], self.conf["mqtt_redis"]["port"],  self.conf["mqtt_redis"]["username"],  self.conf["mqtt_redis"]["password"]) )
+            
+        #     for device in self.devices:
+        #         dev = getattr(self, device.lower())
+        #         _connected.append(dev.connect(self.conf["mqtt_redis"]["hostname"], self.conf["mqtt_redis"]["port"],  self.conf["mqtt_redis"]["username"],  self.conf["mqtt_redis"]["password"]))
+        #     logger.info(_connected)
+        #     if False in _connected:
+        #         _connected = []
+        #         logger.warning("One or more devices is not connected yet. Trying agian")
+        #         time.sleep(1)
  
         #setting up command/data/attribute metrics for messages
         self.app.commands.set_value("STXRequest", "{ }")
         self.app.commands.set_value("Node Control/Rebirth", False)
         # self.app.data.set_value("CmdResponse", "0")
         
+        self.devscada.commands.set_value("unsbiobank", "{ } ")
+        
         #all possible titles of metric should be made in array:
         for title in ["CmdResponse", "Heartbeat", "Queue_Length", "Last_Job_Sent"]:
                 self.liconicapi1.data.set_value(title, "0")
                 self.liconicapi2.data.set_value(title, "0")
-        logger.info(self.app)
-        self.app.publish_birth(QoS = 2)
-        #self.preview_birth(self.liconicapi1)
-        while True:
-            if self.app.is_birth_published:
-                break
-        time.sleep(.2)
-        self.devscada.commands.set_value("unsbiobank", "{ } ")
-        #self.preview_birth(self.devscada)
-        self.devscada.publish_birth()
-        #self.preview_birth(self.devscada)
-        self.liconicapi1.publish_birth()
-        self.liconicapi2.publish_birth()
+        
+        
         for device in self.devices: #take ws device tags and publish val as null
             dev = getattr(self, device.lower())
             for item in ["init", "busy", "ready", "error", "door", "disabled"]:
                 dev.data.set_value(item, 0)
-            logger.info(dev)
-            dev.publish_birth()
-            #self.preview_birth(dev)    
+            # logger.info(dev)
+            # dev.publish_birth()
         
+        self.connect_all_nodes()
+        
+        logger.info(self.app)
+        self.app.publish_birth(QoS = 2)
+        #self.app.publish_data(send_all = True)
+        while True:
+            if self.app.is_birth_published:
+                break
+        time.sleep(.2)
+        
+        #self.preview_birth(self.devscada)
+        self.devscada.publish_birth()
+        self.liconicapi1.publish_birth()
+        self.liconicapi2.publish_birth()
+        for device in self.devices:
+            dev = getattr(self, device.lower())
+            dev.publish_birth()
         
     def on_connect(self, rc):
         logger.info("You are subscribed to the MQTT broker")
@@ -214,10 +232,10 @@ class HiveMQSubscribe():
         #self.app.data.set_value("CmdResponse", msg)
         # self.app.publish_data(send_all = True)
         if device == 1:
-            self.liconicapi1.data.set_value("CmdResponse", msg)
+            self.liconicapi1.data.set_value("DATA/CmdResponse", msg)
             self.liconicapi1.publish_data(send_all = True)
         elif device == 2:
-            self.liconicapi2.data.set_value("CmdResponse", msg)
+            self.liconicapi2.data.set_value("DATA/CmdResponse", msg)
             self.liconicapi2.publish_data(send_all = True)
         else:
             logger.error("Issue handling response. This should not happen.")
@@ -281,7 +299,7 @@ class HiveMQSubscribe():
                 "Command": {
                     "Cmd": "StorePlate",
                     "User": "PMPDBiobank_user",
-                    "Partition": "Storage1",
+                    "Partition": "Test_21",
                     "Transferstation": "1"
                 },
                 "Plates": [
@@ -313,14 +331,14 @@ class HiveMQSubscribe():
                     "Cmd": "RetrievePlate",
                     "User": "PMPDBiobank_user",
                     "Transferstation": "1",
-                    "PltType": "0.5ml", 
+                    "PltType": "1.9ml", 
                     "Parameters": [{
                         "Parameter": "Target Partition",
-                        "Value": "Storage11"
+                        "Value": "Test_21"
                     }]
                 },
                 "Plates": {
-                    "PltBCR": "00900939"
+                    "PltBCR": "00900941"
                 }
             }'''
             }      
