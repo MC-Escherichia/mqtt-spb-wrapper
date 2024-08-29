@@ -2,7 +2,7 @@
   description = "Application packaged using poetry2nix";
   inputs.poetry2nix.url = "github:nix-community/poetry2nix";
   inputs.flake-utils.url = "github:numtide/flake-utils";
-  inputs.nixpkgs.url = "nixpkgs/nixos-23.11";
+  inputs.nixpkgs.url = "nixpkgs/nixos-24.05";
   inputs.tirlib = {
     url = "git+ssh://ritscm.regeneron.com/pmpd/tiramisu?dir=lib";
   };
