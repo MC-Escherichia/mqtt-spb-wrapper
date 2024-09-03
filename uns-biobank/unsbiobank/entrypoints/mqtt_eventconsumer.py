@@ -112,6 +112,7 @@ class HiveMQSubscribe():
         #setting up command/data/attribute metrics for messages
         self.app.commands.set_value("STXRequest", "{ }")
         self.app.commands.set_value("Node Control/Rebirth", False)
+        
         # self.app.data.set_value("CmdResponse", "0")
         
         self.devscada.commands.set_value("unsbiobank", "{ } ")
@@ -132,7 +133,7 @@ class HiveMQSubscribe():
         self.connect_all_nodes()
         
         logger.info(self.app)
-        self.app.publish_birth(QoS = 2)
+        self.app.publish_birth(QoS = 0)
         #self.app.publish_data(send_all = True)
         while True:
             if self.app.is_birth_published:
@@ -177,11 +178,11 @@ class HiveMQSubscribe():
                 #self.preview_birth(self.app)
                 self.app.publish_birth()
                 # time.sleep(.3)
-                # self.liconicapi1.publish_birth()
-                # self.liconicapi2.publish_birth()
-                # for device in self.devices: #take ws device tags and publish val as null
-                #     dev = getattr(self, device.lower())
-                #     dev.publish_birth()
+                self.liconicapi1.publish_birth()
+                self.liconicapi2.publish_birth()
+                for device in self.devices: #take ws device tags and publish val as null
+                    dev = getattr(self, device.lower())
+                    dev.publish_birth()
                     
         if "NCMD" in str(topic): 
             return None
@@ -232,10 +233,10 @@ class HiveMQSubscribe():
         #self.app.data.set_value("CmdResponse", msg)
         # self.app.publish_data(send_all = True)
         if device == 1:
-            self.liconicapi1.data.set_value("DATA/CmdResponse", msg)
+            self.liconicapi1.data.set_value("CmdResponse", msg)
             self.liconicapi1.publish_data(send_all = True)
         elif device == 2:
-            self.liconicapi2.data.set_value("DATA/CmdResponse", msg)
+            self.liconicapi2.data.set_value("CmdResponse", msg)
             self.liconicapi2.publish_data(send_all = True)
         else:
             logger.error("Issue handling response. This should not happen.")
