@@ -52,7 +52,7 @@ def handle_ready(evt: events.BiobankStatusChange, uow: unit_of_work.AbstractUnit
         if evt.ready:
             cmd = uow.biobankqueue.check_job()
             
-            if not cmd == None:
+            if not cmd == None: #continues if this is for handling a job in queue rather than websocket status
                 if (evt.device == "Interface11" and isinstance(cmd, commands.ImportCommand)) \
                     or (evt.device == "Storage11" and isinstance(cmd, commands.ExportCommand)) \
                         or (evt.device == "TubePicker11" and isinstance(cmd, commands.PickCommand)):
