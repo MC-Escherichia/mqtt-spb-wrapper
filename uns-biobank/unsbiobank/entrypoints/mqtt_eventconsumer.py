@@ -265,7 +265,7 @@ class HiveMQSubscribe():
                                     sys_device.publish_data(send_all=True)
                                 elif evt.ready == 1 and prev == 1:
                                     sys_device.data.set_value("Last_Job_Status", "Waiting for Job")
-                                    sys_device.publish_data(send_all=True)
+                                    #sys_device.publish_data(send_all=True)
                                 elif evt.ready == 0 and prev == 0:
                                     logger.info(prev)
                                     logger.info(evt.ready)
@@ -327,14 +327,14 @@ class HiveMQSubscribe():
                 },
                 "Plates": [
                     {
-                    "PltBCR": "00900941",
+                    "PltBCR": "00900943",
                     "PltMat": "Serum",
                     "PltTPos": [{
                         "PX": "1",
                         "PY": "1",
                         "PYA": "A",
                         "PTV": "2",
-                        "TbBCR": "0090094111"
+                        "TbBCR": "0090094311"
                     }],
                     "PltType": "1.9ml"
                 }
@@ -372,17 +372,16 @@ class HiveMQSubscribe():
         json_struct = {
             "STXRequest": '''{
                 "Command": {
-                    "ID": "20201",
                     "Cmd": "PickTubes",
                     "User": "PMPDBiobank_user",
-                    "PltType" : "0.5ml", 
+                    "PltType" : "1.9ml",  
                     "Parameters": [{
                         "Parameter": "Target Partition",
-                        "Value": "Storage11"
+                        "Value": "Interface_21"
                     },
                     {
                         "Parameter": "Source Partition",
-                        "Value": "Interface11"
+                        "Value": "Test_21"
                     },
                     {
                         "Parameter": "Consolidation"
@@ -390,14 +389,14 @@ class HiveMQSubscribe():
                     ]
                 },
                 "Tubes": [{
-                        "Tube": "0090093911",
-                        "PlateBCR": "00900939",
+                        "Tube": "0090094311",
+                        "PlateBCR": "00900943",
                         "PltTPos": {
                             "PX": "1",
-                            "PY": "1",
+                            "PY": "2",
                             "PYA": "A"
                         },
-                        "PltType": "FluidX 0.5ml"
+                        "PltType": "1.9ml"
                     }
                     ]
             }'''
