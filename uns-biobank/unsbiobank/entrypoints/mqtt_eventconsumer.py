@@ -118,7 +118,7 @@ class HiveMQSubscribe():
         self.devscada.commands.set_value("unsbiobank", "{ } ")
         
         #all possible titles of metric should be made in array:
-        for title in ["CmdResponse", "Heartbeat", "Queue_Length", "Last_Job_Sent"]:
+        for title in ["CmdResponse", "Heartbeat", "Queue_Length", "Last_Job_Sent", "Last_Job_Status"]:
                 self.liconicapi1.data.set_value(title, "0")
                 self.liconicapi2.data.set_value(title, "0")
         
@@ -250,8 +250,31 @@ class HiveMQSubscribe():
             if key != "device" or key != "hostname":
                 equip = getattr(self, evt.device.lower()) #getting self.<device> variable
                 if equip is not None:
-                    #entering in fake values 
-                    # equip.data.set_value(key,2)
+                    
+                    if not evt.ready == None and ("Interface" in evt.device or "Storage" in evt.device or "TubePicker" in evt.device):
+                        d = equip.get_dictionary()
+                        logger.info(d)
+                        for datatag in d["data"]:
+                            if "name" in datatag and datatag["name"] == "ready":
+                                sys_device = getattr(self, "liconicapi" + str(device)) #gets liconicapi1/2
+                                prev = datatag["value"] #if busy is 0, done/free is 1
+                                if evt.ready == 1 and prev == 0:
+                                    sys_device.data.set_value("Last_Job_Status", "Success")
+                                    sys_device.publish_data(send_all=True)
+                                elif evt.ready == 0 and prev == 1:
+                                    sys_device.data.set_value("Last_Job_Status", "Busy")
+                                    sys_device.publish_data(send_all=True)
+                                elif evt.ready == 1 and prev == 1:
+                                    sys_device.data.set_value("Last_Job_Status", "Waiting for Job")
+                                    #sys_device.publish_data(send_all=True)
+                                elif evt.ready == 0 and prev == 0:
+                                    logger.info(prev)
+                                    logger.info(evt.ready)
+                                    sys_device.data.set_value("Last_Job_Status", "Waiting to complete job")
+                                    sys_device.publish_data(send_all=True)
+                                else: #TODOonly happens when evt.ready is None 
+                                    break
+                    
                     equip.data.set_value(key, val)
                     #equip.publish_birth()
                     equip.publish_data(send_all = True)
@@ -305,14 +328,14 @@ class HiveMQSubscribe():
                 },
                 "Plates": [
                     {
-                    "PltBCR": "00900941",
+                    "PltBCR": "00900943",
                     "PltMat": "Serum",
                     "PltTPos": [{
                         "PX": "1",
                         "PY": "1",
                         "PYA": "A",
                         "PTV": "2",
-                        "TbBCR": "0090094111"
+                        "TbBCR": "0090094311"
                     }],
                     "PltType": "1.9ml"
                 }
@@ -350,17 +373,16 @@ class HiveMQSubscribe():
         json_struct = {
             "STXRequest": '''{
                 "Command": {
-                    "ID": "20201",
                     "Cmd": "PickTubes",
                     "User": "PMPDBiobank_user",
-                    "PltType" : "0.5ml", 
+                    "PltType" : "1.9ml",  
                     "Parameters": [{
                         "Parameter": "Target Partition",
-                        "Value": "Storage11"
+                        "Value": "Interface_21"
                     },
                     {
                         "Parameter": "Source Partition",
-                        "Value": "Interface11"
+                        "Value": "Test_21"
                     },
                     {
                         "Parameter": "Consolidation"
@@ -368,14 +390,14 @@ class HiveMQSubscribe():
                     ]
                 },
                 "Tubes": [{
-                        "Tube": "0090093911",
-                        "PlateBCR": "00900939",
+                        "Tube": "0090094311",
+                        "PlateBCR": "00900943",
                         "PltTPos": {
                             "PX": "1",
-                            "PY": "1",
+                            "PY": "2",
                             "PYA": "A"
                         },
-                        "PltType": "FluidX 0.5ml"
+                        "PltType": "1.9ml"
                     }
                     ]
             }'''
