@@ -249,6 +249,7 @@ class ImportResponse(Event):
     errormsg: str=None
     barcode: str=None 
     hostname: str = None
+    userid: str = None
 
     #assign xml response from liconic to dataclass content
     def fromxml(self, xml_data, transferstation):
@@ -272,7 +273,7 @@ class ImportResponse(Event):
         json_data = {
                     "Response": json.dumps({
                         "Cmd": self.cmdid,
-                        "User": "jason.cariaga",
+                        "User": self.userid if not self.userid == None else "jason.cariaga",
                         "Transferstation": self.transferstation,
                         "Error": self.errormsg                       
                     })
@@ -289,6 +290,7 @@ class ExportResponse(Event):
     errormsg: str=None
     barcode: str=None 
     hostname: str = None
+    userid: str = None
     
     #assign xml response from liconic to dataclass content
     def fromxml(self, xml_data, transferstation):
@@ -311,7 +313,7 @@ class ExportResponse(Event):
         json_data = {
                     "Response": str({
                         "Cmd": self.cmdid,
-                        "User": "jason.cariaga",
+                        "User": self.userid if not self.userid == None else "jason.cariaga",
                         "Transferstation": self.transferstation,
                         "Error": self.errormsg                       
                     })
@@ -324,7 +326,8 @@ class PickResponse(Event):
     purpose: str=None #partition type: do we need in response?
     errormsg: str=None
     hostname: str = None
-
+    userid: str = None
+    
     #assign xml response from liconic to dataclass content
     def fromxml(self, xml_data):
         json_data = json.loads(util.xml_to_json(xml_data))
@@ -343,7 +346,7 @@ class PickResponse(Event):
         json_data = {
                     "Response": str({
                         "Cmd": self.cmdid,
-                        "User": "jason.cariaga",
+                        "User": self.userid if not self.userid == None else "jason.cariaga",
                         "Error": self.errormsg                       
                     })
                      }
