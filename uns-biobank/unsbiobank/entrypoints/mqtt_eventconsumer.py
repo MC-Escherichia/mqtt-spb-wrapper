@@ -298,16 +298,17 @@ class HiveMQSubscribe():
                 logger.error("Incorrect device chosen.  This should not happen!")
             return
      
-    def publish_queue_data(self, queuelen, device):
+    def publish_queue_data(self, queuelen, device, jobid):
         logger.info("checking if queue data is being posted here")
         if device == 1: #for .5ml plttype commands
             self.liconicapi1.data.set_value("Queue_Length", str(queuelen))
-            self.liconicapi1.data.set_value("Last_Job_Sent", util.nearest_second())
+            self.liconicapi1.data.set_value("Last_Job_Sent", jobid)
             # self.liconicapi1.publish_birth()
             self.liconicapi1.publish_data(send_all = True)
         elif device == 2: #for 1.9ml plttype commands
             self.liconicapi2.data.set_value("Queue_Length", str(queuelen))
-            self.liconicapi2.data.set_value("Last_Job_Sent", util.nearest_second())
+            self.liconicapi2.data.set_value("Last_Job_Sent", jobid)
+            #self.liconicapi2.data.set_value("Last_Job_Sent", util.nearest_second()) #TODO: do we want the jobid for last job OR the time it was sent?
             # self.liconicapi2.publish_birth()
             self.liconicapi2.publish_data(send_all = True)
         else:

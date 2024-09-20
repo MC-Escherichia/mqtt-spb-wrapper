@@ -222,7 +222,7 @@ class BiobankWebSocket_1(pykka.ThreadingActor):
                     #this exception should only raise when inner while loop breaks due to error received
                     # from command being sent
             except ConnectionError as e: #happens if tomcat server is not on
-                logger.warning(e)
+                logger.warning("System TTSLWNPR149153: " + e)
                 time.sleep(3)
                 continue
             except Exception as e:
@@ -338,7 +338,7 @@ class BiobankWebSocket_2(pykka.ThreadingActor):
                     #this exception should only raise when inner while loop breaks due to error received
                     # from command being sent
             except ConnectionError as e: #happens if tomcat server is not on
-                logger.warning(e)
+                logger.warning("System TTSLWNPR149071: " + e)
                 time.sleep(3)
                 continue
             except Exception as e:

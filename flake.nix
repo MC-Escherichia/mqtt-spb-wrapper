@@ -33,16 +33,35 @@
           DYLD_LIBRARY_PATH = libPath;
           NETWORK_LEVEL = 4;
         };
+
         mqtt-spb-wrapper = mkPoetryApplication ({
           projectDir = ./mqtt-spb-wrapper;
-
+        overrides = overrides1;
         } // envVars);
+
         overrides1 = overrides.withDefaults (self: super: {
           inherit mqtt-spb-wrapper;
           asyncio = super.asyncio.overridePythonAttrs (old: {
             nativeBuildInputs = (old.nativeBuildInputs or [ ])
               ++ [ self.setuptools ];
           });
+          paho-mqtt = super.paho-mqtt.overridePythonAttrs (old: {
+            nativeBuildInputs = (old.nativeBuildInputs or [ ])
+              ++ [ self.hatchling ];
+          });
+          itsdangerous = super.itsdangerous.overridePythonAttrs (old: {
+            nativeBuildInputs = (old.nativeBuildInputs or [ ])
+              ++ [ self.flit-core ];
+          });
+          jinja2 = super.jinja2.overridePythonAttrs (old: {
+            nativeBuildInputs = (old.nativeBuildInputs or [ ])
+              ++ [ self.flit-core ];
+          });
+          urllib3 = super.urllib3.overridePythonAttrs (old: {
+            nativeBuildInputs = (old.nativeBuildInputs or [ ])
+              ++ [ self.hatch-vcs ];
+          });
+
         });
 
       in {

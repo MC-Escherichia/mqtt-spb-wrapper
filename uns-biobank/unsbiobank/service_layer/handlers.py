@@ -87,7 +87,7 @@ def handle_import_cmd(cmd: commands.ImportCommand, uow: unit_of_work.AbstractUni
             logger.error("Invalid plate type specified! Should not happen.")
         queuelen = uow.biobankqueue.get_queue_len()
         ic(queuelen)
-        uow.spblistener.publish_queue_data(queuelen, device = cmd.biobankid)
+        uow.spblistener.publish_queue_data(queuelen, device = cmd.biobankid, jobid = cmd.cmdid)
         
         #logger.info(response.content.decode("utf-8")) #this is what will go to the actual import response, NOT content
         #sending response content into response event
@@ -107,7 +107,7 @@ def handle_export_cmd(cmd: commands.ExportCommand, uow: unit_of_work.AbstractUni
         logger.info(response)
         queuelen = uow.biobankqueue.get_queue_len()
         ic(queuelen)
-        uow.spblistener.publish_queue_data(queuelen, device = cmd.biobankid)
+        uow.spblistener.publish_queue_data(queuelen, device = cmd.biobankid, jobid = cmd.cmdid)
         
         uow.enqueue(events.ExportResponse(hostname=cmd.biobankid, userid = cmd.userid).fromxml(response, cmd.transferstation))
     return response
@@ -124,7 +124,7 @@ def handle_pick_cmd(cmd: commands.PickCommand, uow: unit_of_work.AbstractUnitOfW
         logger.info(response)
         queuelen = uow.biobankqueue.get_queue_len()
         ic(queuelen)
-        uow.spblistener.publish_queue_data(queuelen, device = cmd.biobankid)
+        uow.spblistener.publish_queue_data(queuelen, device = cmd.biobankid, jobid = cmd.cmdid)
         
         uow.enqueue(events.PickResponse(hostname=cmd.biobankid, userid = cmd.userid).fromxml(response))
     return response
