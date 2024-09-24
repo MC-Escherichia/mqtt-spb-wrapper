@@ -56,14 +56,12 @@ def create_app(bus=None):#bootstrap=bootstrap, bus = None):
     
     
     #Posts and receives data to/from Liconic and moves to handlers for processing
-    @app.route('/eventsws')#, methods=['GET'])
-    def eventsws():
-        with app.bus.ask('uow') as uow:
-            ws = BiobankWebSocket_1.start(uow = uow)
-        return "Web Socket created."
+    @app.route('/getjobs')#, methods=['GET'])
+    def getjobs():
+        response = requests.get('http://TTLSWNPR149153:8080/Scheduler/webresources/scheduler/jobs')
         # response = requests.get('http://TTLSWNPR149153:8080/RegeneronReport/webresources/Report')
-        # logger.info(response.content.decode('utf-8'))
-        # return response.content.decode('utf-8')
+        logger.info(response.content.decode('utf-8'))
+        return f"<textarea>{response.content.decode('utf-8')}</textarea>"
     
     # def async_run(*args,**kwargs):
     #     all_routines = ic(coroutines + [ asyncio.to_thread(app.run(*args, **kwargs))] )
