@@ -7,7 +7,7 @@ import pykka
 from unsbiobank.service_layer import handlers, unit_of_work, messagebus, config
 from unsbiobank.domain import events, commands, util
 import time
-from mqtt_spb_wrapper import MqttSpbPayload, MqttSpbEntityDevice, MqttSpbEntityEdgeNode, MqttSpbEntityScada
+from mqtt_spb_wrapper import MqttSpbEntityEdgeNodeWithDevices, MqttSpbPayload, MqttSpbEntityEdgeNode, MqttSpbEntityDevice, MqttSpbEntityScada
 import datetime
 import json
 from dataclasses import asdict
