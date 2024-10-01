@@ -48,7 +48,7 @@ class TestMe():
             self.app.add_device(tmpdev)
                         
         logger.info(self.TTLSWNPR149153)
-        logger.info(self.app.devices)
+        # logger.info(self.app)
         _connected = []
         while not _connected:
             _connected.append( self.app.connect(self.conf["mqtt_redis"]["hostname"], self.conf["mqtt_redis"]["port"], \
@@ -62,7 +62,17 @@ class TestMe():
         #TODO publishing app should also publish birth for any nodes underneath it        
         self.app.publish_all_births()
         time.sleep(1)
+                
+        self.TTLSWNPR149153.data.set_value("Heartbeat", str(7))
+        logger.info(self.TTLSWNPR149153)
+        self.TTLSWNPR149153.publish_data(send_all = True)
 
+        self.TTLSWNPR149071.data.set_value("Heartbeat", str(9))
+        logger.info(self.TTLSWNPR149071)
+        self.TTLSWNPR149071.publish_data(send_all = True)
+        
+        time.sleep(1)
+        input("***press any key to end terminal***")
         self.app.disconnect()
-
+        
 apprun=TestMe()
