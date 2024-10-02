@@ -22,39 +22,54 @@ class HiveMQSubscribe():
     def __init__(self, broker_address, port, development = True, bus = None):
         super().__init__()
         self.conf = config.configfile["dev"] #TODO: change depending on where application is placed
-        
-        self.app = MqttSpbEntityEdgeNode(spb_group_name = self.conf["mqtt_redis"]["group_name"],
+        self.needrebirth = False
+        self.app = MqttSpbEntityEdgeNodeWithDevices(spb_group_name = self.conf["mqtt_redis"]["group_name"],
                                spb_eon_name = self.conf["mqtt_redis"]["edge_node"],
                                debug_info = True) #debug is true
-        self.liconicapi1 = MqttSpbEntityDevice(self.conf["mqtt_redis"]["group_name"], \
-            self.conf["mqtt_redis"]["edge_node"], \
-                self.conf["liconicapi1"]["hostname"], True)
-        self.liconicapi2 = MqttSpbEntityDevice(self.conf["mqtt_redis"]["group_name"], \
-            self.conf["mqtt_redis"]["edge_node"], \
-                self.conf["liconicapi2"]["hostname"], True)
         
-        #making rest of devices for hostname TTLSWNPR149153 for statuses
+        #setting up cmds/data values for edge node and scada entities
+        self.app.edgenode.commands.set_value("STXRequest", "{ }")
+        self.app.edgenode.commands.set_value("Node Control/Rebirth", False)
+        # self.app.edgenode.data.set_value("CmdResponse", "0")
+        
+        #assign list of devices under the edge node app:
+        self.devices = ["TTLSWNPR149153", "TTLSWNPR149071", "Interface11", "Storage11", "TubePicker11", "Interface12", "Storage12", "TubePicker12", \
+            "Lift", "Interface21", "Storage21", "TubePicker21", "Interface22", "Storage22", "TubePicker22"]
+
         #setattr(x, 'foo', 123) is equivalent to x.foo = 123
-        #setattr(self, )
-        self.devices = ["Interface11", "Storage11", "TubePicker11", "Interface12", "Storage12", "TubePicker12", "Lift", \
-            "Interface21", "Storage21", "TubePicker21", "Interface22", "Storage22", "TubePicker22"
-            ]
-        
+        #filling in class variables based on self.device list and adding it to self.app's devices
         for device in self.devices:
-            setattr(self, device.lower(), \
-                MqttSpbEntityDevice(self.conf["mqtt_redis"]["group_name"], \
+            
+            if "TTLS" in device: #devices for Liconic host metadata
+                setattr(self, device, MqttSpbEntityDevice(self.conf["mqtt_redis"]["group_name"], \
                     self.conf["mqtt_redis"]["edge_node"], \
-                        device if "Lift" == device else device, True) #_153 is for the first hostname need to do second one still
-                )
+                        device, True, edge_node_w_devices = True))
+                tmpdev = getattr(self, device)
+                for title in ["CmdResponse", "Heartbeat", "Queue_Length", "Last_Job_Sent", "Last_Job_Status"]:
+                    tmpdev.data.set_value(title, str("0"))
+                    
+            else: #devices for Liconic devices
+                setattr(self, device.lower(), MqttSpbEntityDevice(self.conf["mqtt_redis"]["group_name"], \
+                    self.conf["mqtt_redis"]["edge_node"], \
+                        device, True,  edge_node_w_devices = True))
+                tmpdev = getattr(self, device.lower())
+                for item in ["init", "busy", "ready", "error", "door", "disabled", "device"]:
+                    if item in ["device"]: #for tags with tag statuses
+                        tmpdev.data.set_value(item, "")
+                    else: #covering float/int values
+                        tmpdev.data.set_value(item, 0)
+            #add one device at a time
+            self.app.add_device(tmpdev)
         
         #only using this to simulate NCMD messages for pytests/development
         self.devscada = MqttSpbEntityScada(self.conf["mqtt_redis"]["group_name"], \
             "devscada", True)
+        self.devscada.commands.set_value("unsbiobank", "{ } ")
         
         #TODO: web socket information to be published as DDATA make a new setup for that
         #TODO: we will need to figure out how to send specific information per device as DDATA
         # some devices need to be made per biobank to cover interface 11, storage 11, etc
-        
+        #setting up command/data/attribute metrics for messages
         
         self.app.on_connect = self.on_connect
         self.app.on_message = self.on_message
@@ -78,82 +93,27 @@ class HiveMQSubscribe():
         while not _connected:
             _connected.append( self.app.connect(self.conf["mqtt_redis"]["hostname"], self.conf["mqtt_redis"]["port"],  self.conf["mqtt_redis"]["username"],  self.conf["mqtt_redis"]["password"], timeout = 60) )
             _connected.append( self.devscada.connect(self.conf["mqtt_redis"]["hostname"], self.conf["mqtt_redis"]["port"],  self.conf["mqtt_redis"]["username"],  self.conf["mqtt_redis"]["password"]) )
-            _connected.append( self.liconicapi1.connect(self.conf["mqtt_redis"]["hostname"], self.conf["mqtt_redis"]["port"],  self.conf["mqtt_redis"]["username"],  self.conf["mqtt_redis"]["password"]) )
-            _connected.append( self.liconicapi2.connect(self.conf["mqtt_redis"]["hostname"], self.conf["mqtt_redis"]["port"],  self.conf["mqtt_redis"]["username"],  self.conf["mqtt_redis"]["password"]) )
-            
-            for device in self.devices:
-                dev = getattr(self, device.lower())
-                _connected.append(dev.connect(self.conf["mqtt_redis"]["hostname"], self.conf["mqtt_redis"]["port"],  self.conf["mqtt_redis"]["username"],  self.conf["mqtt_redis"]["password"]))
-            logger.info(_connected)
             if False in _connected:
                 _connected = []
                 logger.warning("One or more devices is not connected yet. Trying agian")
                 time.sleep(1)
     
     def run(self):
-        logger.info(f"initializing subscriber at: {threading.current_thread()}")
-
-        # _connected = []
-        # while not _connected:
-        #     _connected.append( self.app.connect(self.conf["mqtt_redis"]["hostname"], self.conf["mqtt_redis"]["port"],  self.conf["mqtt_redis"]["username"],  self.conf["mqtt_redis"]["password"], timeout = 60) )
-        #     _connected.append( self.devscada.connect(self.conf["mqtt_redis"]["hostname"], self.conf["mqtt_redis"]["port"],  self.conf["mqtt_redis"]["username"],  self.conf["mqtt_redis"]["password"]) )
-        #     _connected.append( self.liconicapi1.connect(self.conf["mqtt_redis"]["hostname"], self.conf["mqtt_redis"]["port"],  self.conf["mqtt_redis"]["username"],  self.conf["mqtt_redis"]["password"]) )
-        #     _connected.append( self.liconicapi2.connect(self.conf["mqtt_redis"]["hostname"], self.conf["mqtt_redis"]["port"],  self.conf["mqtt_redis"]["username"],  self.conf["mqtt_redis"]["password"]) )
-            
-        #     for device in self.devices:
-        #         dev = getattr(self, device.lower())
-        #         _connected.append(dev.connect(self.conf["mqtt_redis"]["hostname"], self.conf["mqtt_redis"]["port"],  self.conf["mqtt_redis"]["username"],  self.conf["mqtt_redis"]["password"]))
-        #     logger.info(_connected)
-        #     if False in _connected:
-        #         _connected = []
-        #         logger.warning("One or more devices is not connected yet. Trying agian")
-        #         time.sleep(1)
- 
-        #setting up command/data/attribute metrics for messages
-        self.app.commands.set_value("STXRequest", "{ }")
-        self.app.commands.set_value("Node Control/Rebirth", False)
+        logger.info(f"initializing subscriber at: {threading.current_thread()}")               
         
-        # self.app.data.set_value("CmdResponse", "0")
-        
-        self.devscada.commands.set_value("unsbiobank", "{ } ")
-        
-        #all possible titles of metric should be made in array:
-        for title in ["CmdResponse", "Heartbeat", "Queue_Length", "Last_Job_Sent", "Last_Job_Status"]:
-                self.liconicapi1.data.set_value(title, "0")
-                self.liconicapi2.data.set_value(title, "0")
-        
-        
-        for device in self.devices: #take ws device tags and publish val as null
-            dev = getattr(self, device.lower())
-            for item in ["init", "busy", "ready", "error", "door", "disabled"]:
-                dev.data.set_value(item, 0)
-            # logger.info(dev)
-            # dev.publish_birth()
-        
-        self.connect_all_nodes()
-        
-        logger.info(self.app)
-        self.app.publish_birth(QoS = 0)
-        #self.app.publish_data(send_all = True)
-        while True:
-            if self.app.is_birth_published:
-                break
-        time.sleep(.2)
-        
-        #self.preview_birth(self.devscada)
+        self.connect_all_nodes() 
+        #TODO publishing app should also publish birth for any nodes underneath it   
+        time.sleep(1)     
+        self.app.publish_all_births()        
         self.devscada.publish_birth()
-        self.liconicapi1.publish_birth()
-        self.liconicapi2.publish_birth()
-        for device in self.devices:
-            dev = getattr(self, device.lower())
-            dev.publish_birth()
+        time.sleep(1)
         
     def on_connect(self, rc):
         logger.info("You are subscribed to the MQTT broker")
         logger.info("Connected with result code " + str(rc))
         
     def on_disconnect(self, rc):
-        logger.warning("Restarting the SPB client:")
+        logger.warning("Disconnecting from the SPB client:")
         
             
     # ---------------------------------------------------------------
@@ -173,16 +133,13 @@ class HiveMQSubscribe():
                 
                 logger.info("Republishing node birth now: ")
                 logger.info(self.app.get_dictionary())
+                self.needrebirth = True
                 # self.app.disconnect()
                 # self.app.connect(self.conf["mqtt_redis"]["hostname"], self.conf["mqtt_redis"]["port"],  self.conf["mqtt_redis"]["username"],  self.conf["mqtt_redis"]["password"], timeout = 60)
-                #self.preview_birth(self.app)
-                self.app.publish_birth()
-                # time.sleep(.3)
-                self.liconicapi1.publish_birth()
-                self.liconicapi2.publish_birth()
-                for device in self.devices: #take ws device tags and publish val as null
-                    dev = getattr(self, device.lower())
-                    dev.publish_birth()
+                
+                self.app.publish_all_births()
+
+                self.needrebirth = False
                     
         if "NCMD" in str(topic): 
             return None
@@ -233,11 +190,11 @@ class HiveMQSubscribe():
         #self.app.data.set_value("CmdResponse", msg)
         # self.app.publish_data(send_all = True)
         if device == 1:
-            self.liconicapi1.data.set_value("CmdResponse", msg)
-            self.liconicapi1.publish_data(send_all = True)
+            self.TTLSWNPR149153.data.set_value("CmdResponse", msg)
+            self.TTLSWNPR149153.publish_data(send_all = True)
         elif device == 2:
-            self.liconicapi2.data.set_value("CmdResponse", msg)
-            self.liconicapi2.publish_data(send_all = True)
+            self.TTLSWNPR149071.data.set_value("CmdResponse", msg)
+            self.TTLSWNPR149071.publish_data(send_all = True)
         else:
             logger.error("Issue handling response. This should not happen.")
             return 
@@ -246,8 +203,9 @@ class HiveMQSubscribe():
         
     def publish_status(self, evt: events.BiobankStatusChange, device = None):
         dict = asdict(evt) 
-        for key, val in dict.items():  
-            if key != "device" or key != "hostname":
+        for key, val in dict.items(): 
+            if str(key) not in ["device", "hostname"]: 
+            #if key != "device" or key != "hostname":
                 equip = getattr(self, evt.device.lower()) #getting self.<device> variable
                 if equip is not None:
                     
@@ -256,44 +214,51 @@ class HiveMQSubscribe():
                         logger.info(d)
                         for datatag in d["data"]:
                             if "name" in datatag and datatag["name"] == "ready":
-                                sys_device = getattr(self, "liconicapi" + str(device)) #gets liconicapi1/2
+                                if device == 1:
+                                    sys_device = self.TTLSWNPR149153
+                                elif device == 2:
+                                    sys_device = self.TTLSWNPR149071
+                                else:
+                                    logger.warning("Wrong device sent in code. This should not happen:")
+                                #sys_device = getattr(self, "liconicapi" + str(device)) #gets liconicapi1/2
                                 prev = datatag["value"] #if busy is 0, done/free is 1
                                 if evt.ready == 1 and prev == 0:
                                     sys_device.data.set_value("Last_Job_Status", "Success")
-                                    sys_device.publish_data(send_all=True)
                                 elif evt.ready == 0 and prev == 1:
                                     sys_device.data.set_value("Last_Job_Status", "Busy")
-                                    sys_device.publish_data(send_all=True)
                                 elif evt.ready == 1 and prev == 1:
                                     sys_device.data.set_value("Last_Job_Status", "Waiting for Job")
                                     #sys_device.publish_data(send_all=True)
+                                    continue
                                 elif evt.ready == 0 and prev == 0:
                                     logger.info(prev)
                                     logger.info(evt.ready)
                                     sys_device.data.set_value("Last_Job_Status", "Waiting to complete job")
-                                    sys_device.publish_data(send_all=True)
                                 else: #TODOonly happens when evt.ready is None 
                                     break
+                                sys_device.publish_data(send_all=True)
                     
                     equip.data.set_value(key, val)
-                    #equip.publish_birth()
-                    equip.publish_data(send_all = True)
+                while self.needrebirth:
+                    time.sleep(.5)
+                equip.publish_data(send_all = True)
                 
     
     def publish_custom_cmd(self, msg):
         self.devscada.publish_command_edge_node(self.conf["mqtt_redis"]["edge_node"], msg)  
         
     def publish_heartbeat_dev(self, ctr, device):
-        if self.app.is_birth_published:
+        if not self.needrebirth:
+        #if self.app.is_birth_published:
             if device == 1:
-                self.liconicapi1.data.set_value("Heartbeat", str(ctr))
+                self.TTLSWNPR149153.data.set_value("Heartbeat", str(ctr))
                 # self.liconicapi1.publish_birth()
                 # self.preview_birth(self.liconicapi1)
-                self.liconicapi1.publish_data(send_all = True)
+                self.TTLSWNPR149153.publish_data(send_all = True)
             elif device == 2:
-                self.liconicapi2.data.set_value("Heartbeat", str(ctr))
+                self.TTLSWNPR149071.data.set_value("Heartbeat", str(ctr))
                 # self.liconicapi2.publish_birth()
-                self.liconicapi2.publish_data(send_all = True)
+                self.TTLSWNPR149071.publish_data(send_all = True)
             else:
                 logger.error("Incorrect device chosen.  This should not happen!")
             return
@@ -301,16 +266,16 @@ class HiveMQSubscribe():
     def publish_queue_data(self, queuelen, device, jobid):
         logger.info("checking if queue data is being posted here")
         if device == 1: #for .5ml plttype commands
-            self.liconicapi1.data.set_value("Queue_Length", str(queuelen))
-            self.liconicapi1.data.set_value("Last_Job_Sent", jobid)
+            self.TTLSWNPR149153.data.set_value("Queue_Length", str(queuelen))
+            self.TTLSWNPR149153.data.set_value("Last_Job_Sent", jobid)
             # self.liconicapi1.publish_birth()
-            self.liconicapi1.publish_data(send_all = True)
+            self.TTLSWNPR149153.publish_data(send_all = True)
         elif device == 2: #for 1.9ml plttype commands
-            self.liconicapi2.data.set_value("Queue_Length", str(queuelen))
-            self.liconicapi2.data.set_value("Last_Job_Sent", jobid)
+            self.TTLSWNPR149071.data.set_value("Queue_Length", str(queuelen))
+            self.TTLSWNPR149071.data.set_value("Last_Job_Sent", jobid)
             #self.liconicapi2.data.set_value("Last_Job_Sent", util.nearest_second()) #TODO: do we want the jobid for last job OR the time it was sent?
             # self.liconicapi2.publish_birth()
-            self.liconicapi2.publish_data(send_all = True)
+            self.TTLSWNPR149071.publish_data(send_all = True)
         else:
             logger.error("Incorrect hostname set! Should not happen.")
         

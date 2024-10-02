@@ -1,3 +1,8 @@
+#-------------------------------------------------------
+# basic test on how to run a sparkplug b 
+# connection with one edge node and multi-devices
+#-------------------------------------------------------
+
 from loguru import logger
 import threading
 from threading import Thread
@@ -35,12 +40,12 @@ class TestMe():
                         device, True, edge_node_w_devices = True))
                 tmpdev = getattr(self, device)
                 for title in ["CmdResponse", "Heartbeat", "Queue_Length", "Last_Job_Sent", "Last_Job_Status"]:
-                    tmpdev.data.set_value(title, str("0"))
+                    tmpdev.data.set_value(title, "0")
                     
             else: #devices for Liconic devices
                 setattr(self, device.lower(), MqttSpbEntityDevice(self.conf["mqtt_redis"]["group_name"], \
                     self.conf["mqtt_redis"]["edge_node"], \
-                        device, True))
+                        device, True,  edge_node_w_devices = True))
                 tmpdev = getattr(self, device.lower())
                 for item in ["init", "busy", "ready", "error", "door", "disabled"]:
                     tmpdev.data.set_value(item, 0)
