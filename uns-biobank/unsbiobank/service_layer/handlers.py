@@ -91,7 +91,7 @@ def handle_import_cmd(cmd: commands.ImportCommand, uow: unit_of_work.AbstractUni
         
         #logger.info(response.content.decode("utf-8")) #this is what will go to the actual import response, NOT content
         #sending response content into response event
-        uow.enqueue(events.ImportResponse(hostname=cmd.biobankid).fromxml(ic(response), cmd.transferstation, userid = cmd.userid)) #using evt to provide request data for context in response
+        uow.enqueue(events.ImportResponse(hostname=cmd.biobankid, userid = cmd.userid).fromxml(ic(response), cmd.transferstation)) #using evt to provide request data for context in response
     return response 
 
 def handle_export_cmd(cmd: commands.ExportCommand, uow: unit_of_work.AbstractUnitOfWork):

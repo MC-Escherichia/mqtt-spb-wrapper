@@ -4,9 +4,7 @@
 #-------------------------------------------------------
 
 from loguru import logger
-import threading
 from threading import Thread
-import pykka
 from unsbiobank.service_layer import handlers, unit_of_work, messagebus, config
 from unsbiobank.domain import events, commands, util
 import time
@@ -14,7 +12,6 @@ from mqtt_spb_wrapper import MqttSpbEntityEdgeNodeWithDevices, MqttSpbPayload, M
 import datetime
 import json
 from dataclasses import asdict
-from icecream import ic
 import funcy
 
 

@@ -53,7 +53,7 @@ class HiveMQSubscribe():
                     self.conf["mqtt_redis"]["edge_node"], \
                         device, True,  edge_node_w_devices = True))
                 tmpdev = getattr(self, device.lower())
-                for item in ["init", "busy", "ready", "error", "door", "disabled", "device"]:
+                for item in ["init", "busy", "ready", "error", "door", "disabled"]:
                     if item in ["device"]: #for tags with tag statuses
                         tmpdev.data.set_value(item, "")
                     else: #covering float/int values
@@ -188,7 +188,6 @@ class HiveMQSubscribe():
     # publishing responses back to hivemq as DDATA
     def publish_response(self, msg, device = None):
         #self.app.data.set_value("CmdResponse", msg)
-        # self.app.publish_data(send_all = True)
         if device == 1:
             self.TTLSWNPR149153.data.set_value("CmdResponse", msg)
             self.TTLSWNPR149153.publish_data(send_all = True)
