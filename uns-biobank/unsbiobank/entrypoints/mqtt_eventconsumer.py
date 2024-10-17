@@ -28,7 +28,7 @@ class HiveMQSubscribe():
                                debug_info = True) #debug is true
         
         #setting up cmds/data values for edge node and scada entities
-        self.app.edgenode.commands.set_value("STXRequest", "{ }")
+        self.app.edgenode.commands.set_value("STXRequest", {})
         self.app.edgenode.commands.set_value("Node Control/Rebirth", False)
         # self.app.edgenode.data.set_value("CmdResponse", "0")
         
@@ -62,9 +62,9 @@ class HiveMQSubscribe():
             self.app.add_device(tmpdev)
         
         #only using this to simulate NCMD messages for pytests/development
-        self.devscada = MqttSpbEntityScada(self.conf["mqtt_redis"]["group_name"], \
-            "devscada", True)
-        self.devscada.commands.set_value("unsbiobank", "{ } ")
+        # self.devscada = MqttSpbEntityScada(self.conf["mqtt_redis"]["group_name"], \
+        #     "devscada", True)
+        # self.devscada.commands.set_value("unsbiobank", "{ } ")
         
         #TODO: web socket information to be published as DDATA make a new setup for that
         #TODO: we will need to figure out how to send specific information per device as DDATA
@@ -92,7 +92,7 @@ class HiveMQSubscribe():
         _connected = []
         while not _connected:
             _connected.append( self.app.connect(self.conf["mqtt_redis"]["hostname"], self.conf["mqtt_redis"]["port"],  self.conf["mqtt_redis"]["username"],  self.conf["mqtt_redis"]["password"], timeout = 60) )
-            _connected.append( self.devscada.connect(self.conf["mqtt_redis"]["hostname"], self.conf["mqtt_redis"]["port"],  self.conf["mqtt_redis"]["username"],  self.conf["mqtt_redis"]["password"]) )
+            # _connected.append( self.devscada.connect(self.conf["mqtt_redis"]["hostname"], self.conf["mqtt_redis"]["port"],  self.conf["mqtt_redis"]["username"],  self.conf["mqtt_redis"]["password"]) )
             if False in _connected:
                 _connected = []
                 logger.warning("One or more devices is not connected yet. Trying agian")
@@ -105,7 +105,7 @@ class HiveMQSubscribe():
         #TODO publishing app should also publish birth for any nodes underneath it   
         time.sleep(1)     
         self.app.publish_all_births()        
-        self.devscada.publish_birth()
+        # self.devscada.publish_birth()
         time.sleep(1)
         
     def on_connect(self, rc):
@@ -126,22 +126,19 @@ class HiveMQSubscribe():
         logger.info(str(topic))
         if str(topic) == "spBv1.0/"+self.conf["mqtt_redis"]["group_name"] + "/NCMD/unsbiobank":                
             cmds = msg["metrics"]
-            logger.info(cmds)
+            # logger.info(cmds)
             rebirthcmd = funcy.first(funcy.where(cmds, name = "Node Control/Rebirth" ))
-            ic(rebirthcmd)
+            # ic(rebirthcmd)
             if rebirthcmd is not None and rebirthcmd["value"]:
                 
                 logger.info("Republishing node birth now: ")
                 logger.info(self.app.get_dictionary())
                 self.needrebirth = True
-                # self.app.disconnect()
-                # self.app.connect(self.conf["mqtt_redis"]["hostname"], self.conf["mqtt_redis"]["port"],  self.conf["mqtt_redis"]["username"],  self.conf["mqtt_redis"]["password"], timeout = 60)
-                
                 self.app.publish_all_births()
 
                 self.needrebirth = False
                     
-        if "NCMD" in str(topic): 
+        if "NCMD" in str(topic): #prevents double handling since ncmds go thru message and commands
             return None
         
         if self.DECODE_PAYLOAD:
@@ -166,7 +163,7 @@ class HiveMQSubscribe():
         logger.info(f"Handling message: {msg}")
         logger.info(f"subscriber handler starting at: {threading.current_thread()}")
         if iscommand:
-            msgcompact = ''.join(msg.split()).lower()
+            msgcompact = ''.join(str(msg).split()).lower()
             
             #need to figure out how to determine MQTT request to event request type:
             if  'storeplate' in msgcompact: #import one plate
@@ -251,12 +248,10 @@ class HiveMQSubscribe():
         #if self.app.is_birth_published:
             if device == 1:
                 self.TTLSWNPR149153.data.set_value("Heartbeat", str(ctr))
-                # self.liconicapi1.publish_birth()
                 # self.preview_birth(self.liconicapi1)
                 self.TTLSWNPR149153.publish_data(send_all = True)
             elif device == 2:
                 self.TTLSWNPR149071.data.set_value("Heartbeat", str(ctr))
-                # self.liconicapi2.publish_birth()
                 self.TTLSWNPR149071.publish_data(send_all = True)
             else:
                 logger.error("Incorrect device chosen.  This should not happen!")
@@ -267,13 +262,11 @@ class HiveMQSubscribe():
         if device == 1: #for .5ml plttype commands
             self.TTLSWNPR149153.data.set_value("Queue_Length", str(queuelen))
             self.TTLSWNPR149153.data.set_value("Last_Job_Sent", jobid)
-            # self.liconicapi1.publish_birth()
             self.TTLSWNPR149153.publish_data(send_all = True)
         elif device == 2: #for 1.9ml plttype commands
             self.TTLSWNPR149071.data.set_value("Queue_Length", str(queuelen))
             self.TTLSWNPR149071.data.set_value("Last_Job_Sent", jobid)
             #self.liconicapi2.data.set_value("Last_Job_Sent", util.nearest_second()) #TODO: do we want the jobid for last job OR the time it was sent?
-            # self.liconicapi2.publish_birth()
             self.TTLSWNPR149071.publish_data(send_all = True)
         else:
             logger.error("Incorrect hostname set! Should not happen.")

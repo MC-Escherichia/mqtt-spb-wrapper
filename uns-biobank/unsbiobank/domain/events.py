@@ -46,7 +46,8 @@ class ImportRequest(Event):
     #we need to know what mqtt will consume from UNS before finalizing function
     def from_json(self, request):
         logger.info(f"handling message in bus at: {threading.current_thread()}")
-        request_load = ic(json.loads(request))
+        #request_load = ic(json.loads(request))
+        request_load = request
         #first case: if request is a WHOLE import request from mqtt (using for dev testing)
         if "STXRequest" in request_load:
             ic("request is a whole json command. processing now")
@@ -110,8 +111,10 @@ class ImportRequest(Event):
         else: 
             return 3 
     
+    #map partition type from UI to a usable partition value for the XML command
     def purpose_to_partition(self):
-        #eventually map purpose (user definited definition of partition) to Liconic partition type
+        #1. Protein control retain
+        #2. Analyte        
         #return self.purposemp
         return self.purpose #use this for the main partition 
 
@@ -128,7 +131,8 @@ class ExportRequest(Event):
     #hostname: str=None
     
     def from_json(self, request):
-        request_load = ic(json.loads(request))
+        #request_load = ic(json.loads(request))
+        request_load = request
         #first case: if request is a WHOLE import request from mqtt (using for dev testing)
         #will test this option before moving to second case
         if "STXRequest" in request_load:
@@ -190,7 +194,8 @@ class PickRequest(Event):
     #hostname: str=None
     
     def from_json(self, request):
-        request_load = ic(json.loads(request))
+        #request_load = ic(json.loads(request))
+        request_load = request
         #first case: if request is a WHOLE import request from mqtt (using for dev testing)
         #will test this option before moving to second case
         if "STXRequest" in request_load:
