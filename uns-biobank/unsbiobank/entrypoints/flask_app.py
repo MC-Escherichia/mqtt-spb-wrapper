@@ -58,7 +58,7 @@ def create_app(bus=None):#bootstrap=bootstrap, bus = None):
     #Posts and receives data to/from Liconic and moves to handlers for processing
     @app.route('/getjobs')#, methods=['GET'])
     def getjobs():
-        response = requests.get('http://TTLSWNPR149153:8080/Scheduler/webresources/scheduler/jobs')
+        response = requests.get('http://TTLSWNPR149071:8080/Scheduler/webresources/scheduler/jobs')
         # response = requests.get('http://TTLSWNPR149153:8080/RegeneronReport/webresources/Report')
         logger.info(response.content.decode('utf-8'))
         return f"<textarea>{response.content.decode('utf-8')}</textarea>"

@@ -28,9 +28,9 @@ class HiveMQSubscribe():
                                debug_info = True) #debug is true
         
         #setting up cmds/data values for edge node and scada entities
-        self.app.edgenode.commands.set_value("STXRequest", {})
+        self.app.edgenode.commands.set_value("STXRequest", "{}")
         self.app.edgenode.commands.set_value("Node Control/Rebirth", False)
-        # self.app.edgenode.data.set_value("CmdResponse", "0")
+        # self.app.edgenode.data.set_value("STXRequest", "")
         
         #assign list of devices under the edge node app:
         self.devices = ["TTLSWNPR149153", "TTLSWNPR149071", "Interface11", "Storage11", "TubePicker11", "Interface12", "Storage12", "TubePicker12", \
@@ -63,8 +63,8 @@ class HiveMQSubscribe():
         
         #only using this to simulate NCMD messages for pytests/development
         # self.devscada = MqttSpbEntityScada(self.conf["mqtt_redis"]["group_name"], \
-        #     "devscada", True)
-        # self.devscada.commands.set_value("unsbiobank", "{ } ")
+        #     "devscada", True, publish_only = True)
+        # self.devscada.commands.set_value("unsbiobank", { })
         
         #TODO: web socket information to be published as DDATA make a new setup for that
         #TODO: we will need to figure out how to send specific information per device as DDATA
@@ -107,6 +107,7 @@ class HiveMQSubscribe():
         self.app.publish_all_births()        
         # self.devscada.publish_birth()
         time.sleep(1)
+        # self.app.publish_data(send_all=True)
         
     def on_connect(self, rc):
         logger.info("You are subscribed to the MQTT broker")
@@ -135,7 +136,8 @@ class HiveMQSubscribe():
                 logger.info(self.app.get_dictionary())
                 self.needrebirth = True
                 self.app.publish_all_births()
-
+                time.sleep(.2)
+                #self.app.publish_data(send_all=True)
                 self.needrebirth = False
                     
         if "NCMD" in str(topic): #prevents double handling since ncmds go thru message and commands
@@ -230,13 +232,16 @@ class HiveMQSubscribe():
                                     logger.info(prev)
                                     logger.info(evt.ready)
                                     sys_device.data.set_value("Last_Job_Status", "Waiting to complete job")
-                                else: #TODOonly happens when evt.ready is None 
+                                else: #TODO only happens when evt.ready is None 
                                     break
+                                while self.needrebirth:
+                                    time.sleep(.2)
                                 sys_device.publish_data(send_all=True)
+                                time.sleep(.1)
                     
                     equip.data.set_value(key, val)
                 while self.needrebirth:
-                    time.sleep(.5)
+                    time.sleep(.2)
                 equip.publish_data(send_all = True)
                 
     
@@ -277,7 +282,7 @@ class HiveMQSubscribe():
         #first item would be the name of the command itself followed by its value as a string
         #STXRequest to be changed in future
         json_struct = {
-            "STXRequest": '''{
+            "STXRequest": {
                 "Command": {
                     "Cmd": "StorePlate",
                     "User": "PMPDBiobank_user",
@@ -298,7 +303,7 @@ class HiveMQSubscribe():
                     "PltType": "1.9ml"
                 }
                 ]
-            }'''.replace("\n", '')
+            }
         }
         #sample type: protein lot, upstream/downstream sample name as replacement for partition
         #want to store sample types in layout of the biobank
@@ -308,7 +313,7 @@ class HiveMQSubscribe():
     
     def publish_spb_export(self):
         json_struct = {
-            "STXRequest": '''{
+            "STXRequest": {
                 "Command": {
                     "Cmd": "RetrievePlate",
                     "User": "PMPDBiobank_user",
@@ -322,14 +327,14 @@ class HiveMQSubscribe():
                 "Plates": {
                     "PltBCR": "00900941"
                 }
-            }'''
+            }
             }      
         
         self.devscada.publish_command_edge_node(self.conf["mqtt_redis"]["edge_node"], json_struct)
     
     def publish_spb_pick(self):
         json_struct = {
-            "STXRequest": '''{
+            "STXRequest": {
                 "Command": {
                     "Cmd": "PickTubes",
                     "User": "PMPDBiobank_user",
@@ -358,7 +363,7 @@ class HiveMQSubscribe():
                         "PltType": "1.9ml"
                     }
                     ]
-            }'''
+            }
         }
         
         self.devscada.publish_command_edge_node(self.conf["mqtt_redis"]["edge_node"], json_struct)
