@@ -5,10 +5,16 @@ import paho.mqtt.client as mqtt
 from google.protobuf.json_format import MessageToDict
 import json
 import traceback
-from .spb_core import getDdataPayload, getNodeDeathPayload, getNodeBirthPayload, getDeviceBirthPayload
-from .spb_core import getSeqNum, getBdSeqNum
-from .spb_core import addMetric, MetricDataType
-from .spb_core import Payload
+from .spb_protobuf import getDdataPayload, getNodeDeathPayload, getNodeBirthPayload, getDeviceBirthPayload
+from .spb_protobuf import getSeqNum, getBdSeqNum
+from .spb_protobuf import addMetric, MetricDataType
+from .spb_protobuf import Payload
+
+#adding in packages from new version
+from .mqtt_spb_entity import MqttSpbEntity
+from .spb_protobuf import getDdataPayload, getValueDataType
+from .spb_protobuf import addMetric
+
 
 # Application logger
 logger = logging.getLogger("MQTTSPB_ENTITY")
@@ -144,7 +150,7 @@ class MqttSpbPayload:
         return self.payload
 
 
-class MqttSpbEntity:
+class MqttSpbEntity_old:
 
     def __init__(self, spb_group_name, spb_eon_name,
                  spb_eon_device_name= None,
@@ -802,7 +808,9 @@ class MqttSpbEntity:
 #but all nodes reside within one connection and one MQTT connection, in turn sharing the same sequence
 class MqttSpbEntityEdgeNodeWithDevices(MqttSpbEntity):
 
-    def __init__(self, spb_group_name, spb_eon_name, debug_info=False, edge_node_w_devices=True):
+    def __init__(self, spb_group_name, spb_eon_name, 
+                 debug_info=False, edge_node_w_devices=True, debug_id="MQTT_SPB_EDGENODE",
+                 include_spb_rebirth = True):
 
         # Initialized the object ( parent class ) with Device_id as None - Configuring it as edge node
         super().__init__(spb_group_name, spb_eon_name, None, debug_info, edge_node_w_devices=True)
@@ -815,6 +823,12 @@ class MqttSpbEntityEdgeNodeWithDevices(MqttSpbEntity):
         self.edgenode.attributes = self.attributes
         self.edgenode.data = self.data
         self.edgenode.commands = self.commands
+        
+        # Add spB Birth command as per Specifications
+        if include_spb_rebirth:
+            self.commands.set_value(name="Node Control/Rebirth",
+                                    value=False,
+                                    callback_on_change=self.publish_all_births())
         
     def add_device(self, device):
         if not isinstance(device, MqttSpbEntityDevice):
@@ -856,7 +870,9 @@ class MqttSpbEntityEdgeNodeWithDevices(MqttSpbEntity):
                 tls_cert_path="",
                 tls_key_path="",
                 tls_insecure=False,
-                timeout=5):
+                skip_death = False,
+                timeout=5,
+                client_id=""):
 
         # If we are already connected, then exit
         if self.is_connected():
@@ -931,6 +947,7 @@ class MqttSpbEntityEdgeNodeWithDevices(MqttSpbEntity):
         return self.is_connected()
     
     def disconnect(self, skip_death_publish=False):
+        
         logger.info("%s - Disconnecting from MQTT server" % (self._entity_domain))
 
         if self._mqtt is not None:

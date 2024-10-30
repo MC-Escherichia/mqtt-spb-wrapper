@@ -5,6 +5,7 @@ from .mqtt_spb_entity_device import MqttSpbEntityDevice
 from .mqtt_spb_entity_edgenode import MqttSpbEntityEdgeNode
 from .mqtt_spb_entity_app import MqttSpbEntityApp
 from .mqtt_spb_entity_scada import MqttSpbEntityScada
+from .mqtt_spb_wrapper import MqttSpbEntityEdgeNodeWithDevices
 
 __all__ = [
     "MetricDataType",

@@ -135,7 +135,8 @@ class HiveMQSubscribe():
                 logger.info("Republishing node birth now: ")
                 logger.info(self.app.get_dictionary())
                 self.needrebirth = True
-                self.app.publish_all_births()
+                #TODO: attempting to leave birth system to wrapper
+                #self.app.publish_all_births()
                 time.sleep(.2)
                 #self.app.publish_data(send_all=True)
                 self.needrebirth = False

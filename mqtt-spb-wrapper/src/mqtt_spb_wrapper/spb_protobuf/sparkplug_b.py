@@ -453,11 +453,6 @@ def addMetricDataset_from_dict(payload, name, alias, data):
         dict_to_dataset_metric(payload, "environmental_data", 1, data)
 
     """
-<<<<<<< HEAD:src/mqtt_spb_wrapper/spb_protobuf/sparkplug_b.py
-
-=======
-    
->>>>>>> 7035778 (update: adding in current changes to mqtt-spb-wrapper. fixed issue where int arrays caused exceptions):src/mqtt_spb_wrapper/spb_core/sparkplug_b.py
     # Extract columns and data types
     columns = list(data.keys())
 
@@ -471,11 +466,7 @@ def addMetricDataset_from_dict(payload, name, alias, data):
     types = []
     for value in first_row:
         if isinstance(value, int):
-<<<<<<< HEAD:src/mqtt_spb_wrapper/spb_protobuf/sparkplug_b.py
             types.append(DataSetDataType.Int64)
-=======
-            types.append(DataSetDataType.Int32)
->>>>>>> 7035778 (update: adding in current changes to mqtt-spb-wrapper. fixed issue where int arrays caused exceptions):src/mqtt_spb_wrapper/spb_core/sparkplug_b.py
         elif isinstance(value, float):
             types.append(DataSetDataType.Float)
         elif isinstance(value, str):
@@ -497,11 +488,7 @@ def addMetricDataset_from_dict(payload, name, alias, data):
             value = data[col][i]
             # Add the value based on its type
             if isinstance(value, int):
-<<<<<<< HEAD:src/mqtt_spb_wrapper/spb_protobuf/sparkplug_b.py
                 element.long_value = value
-=======
-                element.int_value = value
->>>>>>> 7035778 (update: adding in current changes to mqtt-spb-wrapper. fixed issue where int arrays caused exceptions):src/mqtt_spb_wrapper/spb_core/sparkplug_b.py
             elif isinstance(value, float):
                 element.float_value = value
             elif isinstance(value, str):
@@ -509,8 +496,4 @@ def addMetricDataset_from_dict(payload, name, alias, data):
             else:
                 raise ValueError(f"Unsupported value type: {type(value)}")
 
-<<<<<<< HEAD:src/mqtt_spb_wrapper/spb_protobuf/sparkplug_b.py
     return dataset
-=======
-    return dataset
->>>>>>> 7035778 (update: adding in current changes to mqtt-spb-wrapper. fixed issue where int arrays caused exceptions):src/mqtt_spb_wrapper/spb_core/sparkplug_b.py
