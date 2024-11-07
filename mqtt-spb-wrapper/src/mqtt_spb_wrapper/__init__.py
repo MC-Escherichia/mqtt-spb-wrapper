@@ -17,4 +17,5 @@ __all__ = [
     "MqttSpbEntityEdgeNode",
     "MqttSpbEntityApp",
     "MqttSpbEntityScada",
+    "MqttSpbEntityEdgeNodeWithDevices"
 ]

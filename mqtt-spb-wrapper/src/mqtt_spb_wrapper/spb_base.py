@@ -481,9 +481,9 @@ class SpbEntity:
         self.is_birth_published = False
 
         # Group of Metrics
-        self.attributes = MetricGroup(birth_prefix="ATTR")
-        self.data = MetricGroup(birth_prefix="DATA")
-        self.commands = MetricGroup(birth_prefix="CMD")
+        self.attributes = MetricGroup(birth_prefix="")
+        self.data = MetricGroup(birth_prefix="")
+        self.commands = MetricGroup(birth_prefix="")
 
         # Private members -----------
         self._spb_domain_name = spb_domain_name
@@ -786,7 +786,7 @@ class SpbEntity:
                 # Add metric to payload
                 self._serialize_payload_metric(
                     payload=payload,
-                    name=self.attributes.birth_prefix + "/" + item.name,
+                    name=self.attributes.birth_prefix + "/" + item.name if not self.attributes.birth_prefix == "" else item.name,
                     metric_value=item
                 )
 
@@ -796,7 +796,7 @@ class SpbEntity:
                 # Add metric to payload
                 self._serialize_payload_metric(
                     payload=payload,
-                    name=self.data.birth_prefix + "/" + item.name,
+                    name=self.data.birth_prefix + "/" + item.name if not self.data.birth_prefix == "" else item.name,
                     metric_value=item
                 )
 
@@ -806,7 +806,7 @@ class SpbEntity:
                 # Add metric to payload
                 self._serialize_payload_metric(
                     payload=payload,
-                    name=self.commands.birth_prefix + "/" + item.name,
+                    name=self.commands.birth_prefix + "/" + item.name if not self.commands.birth_prefix == "" else item.name,
                     metric_value=item
                 )
 

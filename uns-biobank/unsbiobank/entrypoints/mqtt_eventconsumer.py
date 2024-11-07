@@ -7,7 +7,7 @@ import pykka
 from unsbiobank.service_layer import handlers, unit_of_work, messagebus, config
 from unsbiobank.domain import events, commands, util
 import time
-from mqtt_spb_wrapper import MqttSpbEntityEdgeNodeWithDevices, MqttSpbPayload, MqttSpbEntityEdgeNode, MqttSpbEntityDevice, MqttSpbEntityScada
+from mqtt_spb_wrapper import MqttSpbEntityEdgeNodeWithDevices, SpbPayloadParser, MqttSpbEntityEdgeNode, MqttSpbEntityDevice, MqttSpbEntityScada
 import datetime
 import json
 from dataclasses import asdict
@@ -28,9 +28,9 @@ class HiveMQSubscribe():
                                debug_info = True) #debug is true
         
         #setting up cmds/data values for edge node and scada entities
-        self.app.edgenode.commands.set_value("STXRequest", "{}")
+        self.app.edgenode.commands.set_value("STXRequest", "{}", spb_data_type=12)
         self.app.edgenode.commands.set_value("Node Control/Rebirth", False)
-        # self.app.edgenode.data.set_value("STXRequest", "")
+        #self.app.edgenode.data.set_value("STXRequest", "{}", spb_data_type = 12)
         
         #assign list of devices under the edge node app:
         self.devices = ["TTLSWNPR149153", "TTLSWNPR149071", "Interface11", "Storage11", "TubePicker11", "Interface12", "Storage12", "TubePicker12", \
@@ -43,7 +43,7 @@ class HiveMQSubscribe():
             if "TTLS" in device: #devices for Liconic host metadata
                 setattr(self, device, MqttSpbEntityDevice(self.conf["mqtt_redis"]["group_name"], \
                     self.conf["mqtt_redis"]["edge_node"], \
-                        device, True, edge_node_w_devices = True))
+                        device, debug_enabled = True))
                 tmpdev = getattr(self, device)
                 for title in ["CmdResponse", "Heartbeat", "Queue_Length", "Last_Job_Sent", "Last_Job_Status"]:
                     tmpdev.data.set_value(title, str("0"))
@@ -51,7 +51,7 @@ class HiveMQSubscribe():
             else: #devices for Liconic devices
                 setattr(self, device.lower(), MqttSpbEntityDevice(self.conf["mqtt_redis"]["group_name"], \
                     self.conf["mqtt_redis"]["edge_node"], \
-                        device, True,  edge_node_w_devices = True))
+                        device, debug_enabled = True))
                 tmpdev = getattr(self, device.lower())
                 for item in ["init", "busy", "ready", "error", "door", "disabled"]:
                     if item in ["device"]: #for tags with tag statuses
@@ -80,7 +80,7 @@ class HiveMQSubscribe():
             
         # Create the parser for messages from spB entity object - namespace/group_id/message_type/edge_node_id/[device_id]        
         self.DECODE_PAYLOAD = True #enable/disable payload
-        self._payload_parser = MqttSpbPayload()
+        self._payload_parser = SpbPayloadParser()
         self.run()
     
     #DO NOT use this function in production. only in dev to check for bdseq or seq!
@@ -129,15 +129,15 @@ class HiveMQSubscribe():
             cmds = msg["metrics"]
             # logger.info(cmds)
             rebirthcmd = funcy.first(funcy.where(cmds, name = "Node Control/Rebirth" ))
-            # ic(rebirthcmd)
+            ic(rebirthcmd)
             if rebirthcmd is not None and rebirthcmd["value"]:
                 
                 logger.info("Republishing node birth now: ")
                 logger.info(self.app.get_dictionary())
                 self.needrebirth = True
                 #TODO: attempting to leave birth system to wrapper
-                #self.app.publish_all_births()
-                time.sleep(.2)
+                self.app.publish_all_births()
+                time.sleep(.6)
                 #self.app.publish_data(send_all=True)
                 self.needrebirth = False
                     
@@ -149,7 +149,8 @@ class HiveMQSubscribe():
             print("RECEIVED PAYLOAD: \n" + datetime.datetime.utcnow().isoformat() + " " + str(topic) + "\n\t\t" + _data)
         
         decodemsg = str(_data)
-        self.handle_message(decodemsg, False)
+        #commenting out handle_message since NCMDs go to both on message and on command..
+        #self.handle_message(decodemsg, False)
     
     #TODO: take ncmd/dcmd requests from Hivemq (use for moving into bus/events.py)
     def on_command(self, payload):
@@ -170,12 +171,12 @@ class HiveMQSubscribe():
             
             #need to figure out how to determine MQTT request to event request type:
             if  'storeplate' in msgcompact: #import one plate
-                self.bus.tell(events.ImportRequest(None, None, []).from_json(msg))
+                self.bus.tell(events.ImportRequest(None, None, []).from_json(json.loads(msg)))
                 #self.bus.handle(events.ImportRequest(None, None, []).from_json(msg))
             elif 'retrieveplate' in msgcompact: #export one plate
-                self.bus.tell(events.ExportRequest(None, None).from_json(msg))
+                self.bus.tell(events.ExportRequest(None, None).from_json(json.loads(msg)))
             elif 'picktube' in msgcompact:
-                self.bus.tell(events.PickRequest().from_json(msg))
+                self.bus.tell(events.PickRequest().from_json(json.loads(msg)))
             else:
                 logger.info("no command found, skipping handling msg - ")
             return
@@ -240,7 +241,7 @@ class HiveMQSubscribe():
                                 sys_device.publish_data(send_all=True)
                                 time.sleep(.1)
                     
-                    equip.data.set_value(key, val)
+                    equip.data.set_value(key, val, spb_data_type = 4)
                 while self.needrebirth:
                     time.sleep(.2)
                 equip.publish_data(send_all = True)

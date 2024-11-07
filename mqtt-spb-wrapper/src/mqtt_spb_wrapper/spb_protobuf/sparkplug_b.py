@@ -11,10 +11,10 @@
 # *   Cirrus Link Solutions - initial implementation
 # ********************************************************************************/
 
-from mqtt_spb_wrapper.spb_core import sparkplug_b_pb2
+from mqtt_spb_wrapper.spb_protobuf import sparkplug_b_pb2
 import time
 from .sparkplug_b_pb2 import Payload
-from mqtt_spb_wrapper.spb_core.array_packer import *
+from mqtt_spb_wrapper.spb_protobuf.array_packer import *
 
 seqNum = 0
 bdSeq = 0
