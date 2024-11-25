@@ -28,8 +28,8 @@ class HiveMQSubscribe():
                                debug_info = True) #debug is true
         
         #setting up cmds/data values for edge node and scada entities
-        self.app.edgenode.commands.set_value("STXRequest", "{}", spb_data_type=12)
-        self.app.edgenode.commands.set_value("Node Control/Rebirth", False)
+        self.app.commands.set_value("STXRequest", "{}", spb_data_type=12)
+        self.app.commands.set_value("Node Control/Rebirth", False)
         #self.app.edgenode.data.set_value("STXRequest", "{}", spb_data_type = 12)
         
         #assign list of devices under the edge node app:
@@ -43,7 +43,7 @@ class HiveMQSubscribe():
             if "TTLS" in device: #devices for Liconic host metadata
                 setattr(self, device, MqttSpbEntityDevice(self.conf["mqtt_redis"]["group_name"], \
                     self.conf["mqtt_redis"]["edge_node"], \
-                        device, debug_enabled = True))
+                        device, debug_enabled = False))
                 tmpdev = getattr(self, device)
                 for title in ["CmdResponse", "Heartbeat", "Queue_Length", "Last_Job_Sent", "Last_Job_Status"]:
                     tmpdev.data.set_value(title, str("0"))
@@ -51,7 +51,7 @@ class HiveMQSubscribe():
             else: #devices for Liconic devices
                 setattr(self, device.lower(), MqttSpbEntityDevice(self.conf["mqtt_redis"]["group_name"], \
                     self.conf["mqtt_redis"]["edge_node"], \
-                        device, debug_enabled = True))
+                        device, debug_enabled = False))
                 tmpdev = getattr(self, device.lower())
                 for item in ["init", "busy", "ready", "error", "door", "disabled"]:
                     if item in ["device"]: #for tags with tag statuses
@@ -62,9 +62,9 @@ class HiveMQSubscribe():
             self.app.add_device(tmpdev)
         
         #only using this to simulate NCMD messages for pytests/development
-        # self.devscada = MqttSpbEntityScada(self.conf["mqtt_redis"]["group_name"], \
-        #     "devscada", True, publish_only = True)
-        # self.devscada.commands.set_value("unsbiobank", { })
+        self.devscada = MqttSpbEntityScada(self.conf["mqtt_redis"]["group_name"], \
+            "devscada")
+        self.devscada.commands.set_value("unsbiobank", { })
         
         #TODO: web socket information to be published as DDATA make a new setup for that
         #TODO: we will need to figure out how to send specific information per device as DDATA
@@ -92,7 +92,7 @@ class HiveMQSubscribe():
         _connected = []
         while not _connected:
             _connected.append( self.app.connect(self.conf["mqtt_redis"]["hostname"], self.conf["mqtt_redis"]["port"],  self.conf["mqtt_redis"]["username"],  self.conf["mqtt_redis"]["password"], timeout = 60) )
-            # _connected.append( self.devscada.connect(self.conf["mqtt_redis"]["hostname"], self.conf["mqtt_redis"]["port"],  self.conf["mqtt_redis"]["username"],  self.conf["mqtt_redis"]["password"]) )
+            _connected.append( self.devscada.connect(self.conf["mqtt_redis"]["hostname"], self.conf["mqtt_redis"]["port"],  self.conf["mqtt_redis"]["username"],  self.conf["mqtt_redis"]["password"]) )
             if False in _connected:
                 _connected = []
                 logger.warning("One or more devices is not connected yet. Trying agian")
@@ -105,7 +105,7 @@ class HiveMQSubscribe():
         #TODO publishing app should also publish birth for any nodes underneath it   
         time.sleep(1)     
         self.app.publish_all_births()        
-        # self.devscada.publish_birth()
+        self.devscada.publish_birth()
         time.sleep(1)
         # self.app.publish_data(send_all=True)
         
@@ -157,30 +157,24 @@ class HiveMQSubscribe():
         print(f"Received CMD: {payload}")
         for cmd in payload['metrics']:
             name = cmd["name"]
-            value = cmd["value"]
+            msg = cmd["value"]
             
-            if name == "STXRequest" and value:
-                logger.info(value)
-                self.handle_message(value, True) #sending command's request json to handle for bus    
-    
-    def handle_message(self, msg, iscommand):
-        logger.info(f"Handling message: {msg}")
-        logger.info(f"subscriber handler starting at: {threading.current_thread()}")
-        if iscommand:
-            msgcompact = ''.join(str(msg).split()).lower()
-            
-            #need to figure out how to determine MQTT request to event request type:
-            if  'storeplate' in msgcompact: #import one plate
-                self.bus.tell(events.ImportRequest(None, None, []).from_json(json.loads(msg)))
-                #self.bus.handle(events.ImportRequest(None, None, []).from_json(msg))
-            elif 'retrieveplate' in msgcompact: #export one plate
-                self.bus.tell(events.ExportRequest(None, None).from_json(json.loads(msg)))
-            elif 'picktube' in msgcompact:
-                self.bus.tell(events.PickRequest().from_json(json.loads(msg)))
-            else:
-                logger.info("no command found, skipping handling msg - ")
-            return
-        
+            if name == "STXRequest" and msg:
+                logger.info(f"Handling message: {msg}")
+                logger.info(f"subscriber handler starting at: {threading.current_thread()}")
+                msgcompact = ''.join(str(msg).split()).lower()
+                    
+                #need to figure out how to determine MQTT request to event request type:
+                if  'storeplate' in msgcompact: #import one plate
+                    self.bus.tell(events.ImportRequest(None, None, []).from_json(json.loads(msg)))
+                    #self.bus.handle(events.ImportRequest(None, None, []).from_json(msg))
+                elif 'retrieveplate' in msgcompact: #export one plate
+                    self.bus.tell(events.ExportRequest(None, None).from_json(json.loads(msg)))
+                elif 'picktube' in msgcompact:
+                    self.bus.tell(events.PickRequest().from_json(json.loads(msg)))
+                else:
+                    logger.info("no command found, skipping handling msg - ")
+                return
         
     # ---------------------------------------------------------------
     #     MQTT Publisher functions
@@ -284,7 +278,7 @@ class HiveMQSubscribe():
         #first item would be the name of the command itself followed by its value as a string
         #STXRequest to be changed in future
         json_struct = {
-            "STXRequest": {
+            "STXRequest": json.dumps({
                 "Command": {
                     "Cmd": "StorePlate",
                     "User": "PMPDBiobank_user",
@@ -305,17 +299,17 @@ class HiveMQSubscribe():
                     "PltType": "1.9ml"
                 }
                 ]
-            }
+            })
         }
         #sample type: protein lot, upstream/downstream sample name as replacement for partition
         #want to store sample types in layout of the biobank
         #need mapping of sample type to partition
         #need to publish a command value message:
-        self.devscada.publish_command_edge_node(self.conf["mqtt_redis"]["edge_node"], json_struct)  
+        self.devscada.send_commands(eon_name = self.conf["mqtt_redis"]["edge_node"], commands = json_struct)  
     
     def publish_spb_export(self):
         json_struct = {
-            "STXRequest": {
+            "STXRequest": json.dumps({
                 "Command": {
                     "Cmd": "RetrievePlate",
                     "User": "PMPDBiobank_user",
@@ -329,14 +323,14 @@ class HiveMQSubscribe():
                 "Plates": {
                     "PltBCR": "00900941"
                 }
-            }
+            })
             }      
         
-        self.devscada.publish_command_edge_node(self.conf["mqtt_redis"]["edge_node"], json_struct)
+        self.devscada.send_commands(eon_name = self.conf["mqtt_redis"]["edge_node"], commands = json_struct)
     
     def publish_spb_pick(self):
         json_struct = {
-            "STXRequest": {
+            "STXRequest": json.dumps({
                 "Command": {
                     "Cmd": "PickTubes",
                     "User": "PMPDBiobank_user",
@@ -365,8 +359,8 @@ class HiveMQSubscribe():
                         "PltType": "1.9ml"
                     }
                     ]
-            }
+            })
         }
         
-        self.devscada.publish_command_edge_node(self.conf["mqtt_redis"]["edge_node"], json_struct)
+        self.devscada.send_commands(eon_name = self.conf["mqtt_redis"]["edge_node"], commands = json_struct)
 #clientsub = HiveMQSubscribe("tarpmpdapp03d", 1883)

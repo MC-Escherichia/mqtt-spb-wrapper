@@ -58,10 +58,19 @@ def create_app(bus=None):#bootstrap=bootstrap, bus = None):
     #Posts and receives data to/from Liconic and moves to handlers for processing
     @app.route('/getjobs')#, methods=['GET'])
     def getjobs():
-        # response = requests.get('http://TTLSWNPR149071:8080/Scheduler/webresources/scheduler/jobs')
-        response = requests.get('http://TTLSWNPR149153:8080/content/webresources/xml/labware')
+        response = requests.get('http://TTLSWNPR149071:8080/Scheduler/webresources/scheduler/jobs')
+        # response = requests.get('http://TTLSWNPR149153:8080/content/webresources/xml/labware')        
         logger.info(response.content.decode('utf-8'))
-        return response.content.decode()
+        # return response.content.decode()
+        return f"<textarea>{response.content.decode('utf-8')}</textarea>"
+    
+    #Posts and receives data to/from Liconic and moves to handlers for processing
+    @app.route('/getuserjobs')#, methods=['GET'])
+    def getuserjobs():
+        response = requests.get('http://TTLSWNPR149071:8080/Scheduler/webresources/scheduler/jobs/userid/PMPDBiobank_user')
+        
+        logger.info(response.content.decode('utf-8'))
+        # return response.content.decode()
         return f"<textarea>{response.content.decode('utf-8')}</textarea>"
     
     # def async_run(*args,**kwargs):
