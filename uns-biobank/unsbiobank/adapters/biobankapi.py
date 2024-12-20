@@ -146,14 +146,15 @@ class BiobankWebSocket_1(pykka.ThreadingActor):
         self.bus = bus
         self.hrtbeat = 0
     
-    def update_missing_data(self, message, prevmsg):
-        #adding any missing info from device's previous message
-        for key,value in prevmsg.items():
-            if key not in message:
-                message[key] = value
-            elif isinstance(value, dict) and isinstance(message[key], dict):
-                self.update_missing_data(value, message[key])
-        return message
+    #archiving function as mqtt_spb_wrapper stores any unchanged data 
+    # def update_missing_data(self, message, prevmsg):
+    #     #adding any missing info from device's previous message
+    #     for key,value in prevmsg.items():
+    #         if key not in message:
+    #             message[key] = value
+    #         elif isinstance(value, dict) and isinstance(message[key], dict):
+    #             self.update_missing_data(value, message[key])
+    #     return message
     
     #upon connection, liconic sends bunch of messages: 1 status from every device
     #liconic api will stop sending messages UNTIl app sends out a new command
@@ -173,11 +174,9 @@ class BiobankWebSocket_1(pykka.ThreadingActor):
                             #we will send a mqtt message right before receiving a new message or timeout
                             self.hrtbeat = self.hrtbeat + 1 if self.hrtbeat < 1000000 else 1
                             self.uow.spblistener.publish_heartbeat_dev(self.hrtbeat, 1)            
-                            #will now read or wait 2 seconds for new message
-                            message = json.loads(websocket.recv(timeout = 2))
+                            message = json.loads(websocket.recv(timeout = 2)) #read msg every 2 seconds
                             logger.info(message)
-                        except Exception as e: #if no messages received yet, should we rerun?
-                            #logger.warning("No messages received")
+                        except Exception as e: #if no messages received, check for new jobs to run or look at web resources
                             nextjob = self.uow.biobankqueue.check_job()
                             if nextjob is not None:
                                 if isinstance(nextjob, commands.ImportCommand):
@@ -190,6 +189,8 @@ class BiobankWebSocket_1(pykka.ThreadingActor):
                                     logger.warning("Invalid command added to queue. should not happen")
                                     continue
                             else:
+                                #handling web resources for job statuses
+                                self.bus.tell(events.BiobankJobStatus(hostname = 1))
                                 continue
                             pass
                         
@@ -204,11 +205,8 @@ class BiobankWebSocket_1(pykka.ThreadingActor):
                                 continue
                             else:
                                 logger.warning(message)
-                                                    
-                        #TODO: lets keep the status msg of other fields IF there was an existing one before this one
-                        
-                        #logger.info(message)
-                        #make hostname 1 as 2nd web socket class will be for 2nd biobank machine                    
+                                                            
+                        #hostname must remain as 1 for distinction btw other biobank                 
                         status = events.BiobankStatusChange(device = id, init = message["Device"]["init"] \
                                 , busy = message["Device"]["busy"], ready = message["Device"]["ready"], disabled = message["Device"]["disabled"] \
                                     , error = message["Device"]["error"] if 'error' in message["Device"] else None \
@@ -229,6 +227,8 @@ class BiobankWebSocket_1(pykka.ThreadingActor):
                             self.pick_status = message
                         
                         self.bus.tell(status)
+                        #handling web resources for job statuses
+                        self.bus.tell(events.BiobankJobStatus(hostname = 1))
                             
                         print(f"RECEIVED: {message}")
                         
@@ -266,16 +266,6 @@ class BiobankWebSocket_2(pykka.ThreadingActor):
         self.bus = bus
         self.hrtbeat = 0
     
-    
-    def update_missing_data(self, message, prevmsg):
-        #adding any missing info from device's previous message
-        for key,value in prevmsg.items():
-            if key not in message:
-                message[key] = value
-            elif isinstance(value, dict) and isinstance(message[key], dict):
-                self.update_missing_data(value, message[key])
-        return message
-    
     def start_ws(self):
         logger.info("starting web socket")
         logger.info(f"ws for server2 starting at: {threading.current_thread()}")
@@ -307,6 +297,8 @@ class BiobankWebSocket_2(pykka.ThreadingActor):
                                     logger.warning("Invalid command added to queue. should not happen")
                                     continue
                             else:
+                                #handling web resources for job statuses
+                                self.bus.tell(events.BiobankJobStatus(hostname = 2))
                                 continue
                             pass
                         
@@ -322,6 +314,10 @@ class BiobankWebSocket_2(pykka.ThreadingActor):
                             else:
                                 logger.warning(message)
                                                 
+                                                
+                        #TODO: lets keep the status msg of other fields IF there was an existing one before this one
+                        
+                                                                    
                         #TODO: lets keep the status msg of other fields IF there was an existing one before this one
                         
                         #make hostname 1 as 2nd web socket class will be for 2nd biobank machine                    
@@ -346,6 +342,9 @@ class BiobankWebSocket_2(pykka.ThreadingActor):
                             self.pick_status = message
                         
                         self.bus.tell(status)
+                        #handling web resources for job statuses
+                        self.bus.tell(events.BiobankJobStatus(hostname = 2))
+                        
                         print(f"RECEIVED: {message}")
                         
                     #this exception should only raise when inner while loop breaks due to error received

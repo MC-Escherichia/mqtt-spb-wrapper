@@ -115,6 +115,12 @@ class ImportRequest(Event):
     def purpose_to_partition(self):
         #1. Protein control retain
         #2. Analyte        
+        #TODO: we are only using below block as a test before we conclude the final
+        #destinations for the mapping:
+        if self.purpose == 'Protein Control Retain':
+            logger.info("found matching purpose. changing to alternate name now:")
+            self.purpose = "Storage1"
+        
         #return self.purposemp
         return self.purpose #use this for the main partition 
 
@@ -255,20 +261,22 @@ class ImportResponse(Event):
     barcode: str=None 
     hostname: str = None
     userid: str = None
+    jobid: str = None
 
     #assign xml response from liconic to dataclass content
     def fromxml(self, xml_data, transferstation):
-        ic(xml_data)
+        # ic(xml_data)
         json_data = json.loads(util.xml_to_json(xml_data))
-        ic(json_data)
+        # ic(json_data)
         #self.cmdid = json_data["STXRequest"]["Command"]["Cmd"]
         try:
             self.errormsg = "None" if json_data["STXRequest"]["Answer"]["Status"] == "OK" else json_data["STXRequest"]["Answer"]["ErrMsg"]
         except Exception as e: #covers when connection to API is broken or if server is turned off:
             logger.warning(e)
             self.errormsg = json_data["Error"]
-        ic(self.errormsg)
+        # ic(self.errormsg)
         self.transferstation = transferstation
+        self.jobid = json_data["STXRequest"]["Command"]["ID"]
         
         return self
     
@@ -280,10 +288,11 @@ class ImportResponse(Event):
                         "Cmd": self.cmdid,
                         "User": self.userid if not self.userid == None else "jason.cariaga",
                         "Transferstation": self.transferstation,
-                        "Error": self.errormsg                       
+                        "Error": self.errormsg,
+                        "JobID": self.jobid                       
                     })
                      }
-        logger.info(json_data)
+        # logger.info(json_data)
         return json.dumps(json_data)
 
     
@@ -296,6 +305,7 @@ class ExportResponse(Event):
     barcode: str=None 
     hostname: str = None
     userid: str = None
+    jobid: str = None
     
     #assign xml response from liconic to dataclass content
     def fromxml(self, xml_data, transferstation):
@@ -309,7 +319,7 @@ class ExportResponse(Event):
             self.errormsg = json_data["Error"]
         ic(self.errormsg)
         self.transferstation = transferstation
-        
+        self.jobid = json_data["STXRequest"]["Command"]["ID"]
         return self
     
     def tojson(self):
@@ -320,7 +330,8 @@ class ExportResponse(Event):
                         "Cmd": self.cmdid,
                         "User": self.userid if not self.userid == None else "jason.cariaga",
                         "Transferstation": self.transferstation,
-                        "Error": self.errormsg                       
+                        "Error": self.errormsg,
+                        "JobID": self.jobid                           
                     })
                      }
         return json.dumps(json_data)
@@ -332,6 +343,7 @@ class PickResponse(Event):
     errormsg: str=None
     hostname: str = None
     userid: str = None
+    jobid: str = None
     
     #assign xml response from liconic to dataclass content
     def fromxml(self, xml_data):
@@ -344,7 +356,7 @@ class PickResponse(Event):
             logger.warning(e)
             self.errormsg = json_data["Error"]
         ic(self.errormsg)
-        
+        self.jobid = json_data["STXRequest"]["Command"]["ID"]
         return self
 
     def tojson(self):
@@ -352,7 +364,8 @@ class PickResponse(Event):
                     "Response": str({
                         "Cmd": self.cmdid,
                         "User": self.userid if not self.userid == None else "jason.cariaga",
-                        "Error": self.errormsg                       
+                        "Error": self.errormsg,
+                        "JobID": self.jobid                           
                     })
                      }
         return json.dumps(json_data)
@@ -388,7 +401,45 @@ class BiobankStatusChange(Event):
 
 @dataclass
 class ErrJobResponse(Event):
-    cmdtype: str
+    jobid: str
+    errormsg: str
     hostname: str = None
+    cmdtype: str = None
+    
+    def tojson(self):
+        json_data = {
+            "Response": str({
+                        "CmdID": self.jobid,
+                        "errormsg": self.errormsg,
+                        "hostname": self.hostname,
+                        "JobType": self.cmdtype
+                        })   
+        }
+        logger.info(json_data)
+        return json.dumps(json_data)
+    
+@dataclass 
+class BiobankJobStatus(Event):
+    hostname: int
+    jobid: str = None
+    jobstatus: str = None #["running", "Completed", "Failed/Stopped"]
+    jobtype: str = None #["Export", "Import", "PickTube"]
+    
 
+    def from_xml(self, msg):
+        newjson = util.xml_to_json(msg)
+        # logger.info(newjson)
+        return newjson
+    
+    def tomsg(self, msg):
+        json_data = {
+            "Response": str({
+                        "jobid": self.jobid,   
+                        "hostname": self.hostname                  
+                    })   
+        }
+        # logger.info(json_data)
+        return json.dumps(json_data)
+    
+    
 #what API posts to us, or what we receive on MQTT json side before transforming to an xml command 

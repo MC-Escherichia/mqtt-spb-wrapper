@@ -53,10 +53,10 @@ def handle_ready(evt: events.BiobankStatusChange, uow: unit_of_work.AbstractUnit
             cmd = uow.biobankqueue.check_job()
             
             if not cmd == None: #continues if this is for handling a job in queue rather than websocket status
-                if (evt.device == "Interface11" and isinstance(cmd, commands.ImportCommand)) \
-                    or (evt.device == "Storage11" and isinstance(cmd, commands.ExportCommand)) \
-                        or (evt.device == "TubePicker11" and isinstance(cmd, commands.PickCommand)):
-    
+                if any(substring in evt.device for substring in ["Interface", "Storage", "TubePicker"]) and (isinstance(cmd, commands.ImportCommand) \
+                    or isinstance(cmd, commands.ExportCommand) \
+                        or  isinstance(cmd, commands.PickCommand) ):
+                    logger.info("Sending in a new job")
                     uow.enqueue(uow.biobankqueue.send_job())
         else:
             return
@@ -66,9 +66,24 @@ def handle_status_change(evt: events.BiobankStatusChange, uow: unit_of_work.Abst
     
     with uow:
         logger.info(f"creating spb msg of queue/web socket here: {evt}" )
-        uow.spblistener.publish_status(evt, device = evt.hostname)
+        uow.spblistener.publish_device_status(evt, device = evt.hostname)
         #uow.spblistener.publish_response(evt.tojson(), device = evt.hostname) #TODO: get device to change based on hostname with web socket
 
+
+def handle_job_status(evt: events.BiobankJobStatus, uow: unit_of_work.AbstractUnitOfWork):
+    with uow:
+        # logger.info("handling Biobank Web Resource. Parsing jobs now.")
+        if evt.hostname == 1:
+            jobstatuses = uow.biobank.get_jobstatuses()
+        elif evt.hostname == 2:
+            jobstatuses = uow.biobank2.get_jobstatuses()
+        else:
+            logger.warning("Incorrectly set hostname. This should not happen")
+            return
+        jsonmsg = evt.from_xml(jobstatuses)
+        # logger.info(jsonmsg)
+        
+        uow.spblistener.publish_job_status(hostname = evt.hostname, jsonmsg = jsonmsg)
 
 #---------------------------------------#
 #-----------Command Handlers--------------#
@@ -87,7 +102,7 @@ def handle_import_cmd(cmd: commands.ImportCommand, uow: unit_of_work.AbstractUni
             logger.error("Invalid plate type specified! Should not happen.")
         queuelen = uow.biobankqueue.get_queue_len()
         ic(queuelen)
-        uow.spblistener.publish_queue_data(queuelen, device = cmd.biobankid, jobid = cmd.cmdid)
+        uow.spblistener.publish_queue_data(queuelen, device = cmd.biobankid, jobid = cmd.cmdid, nextjob = uow.biobankqueue.check_job())
         
         #logger.info(response.content.decode("utf-8")) #this is what will go to the actual import response, NOT content
         #sending response content into response event
@@ -106,8 +121,9 @@ def handle_export_cmd(cmd: commands.ExportCommand, uow: unit_of_work.AbstractUni
         # response = uow.biobank.exporting(cmd)
         logger.info(response)
         queuelen = uow.biobankqueue.get_queue_len()
-        ic(queuelen)
-        uow.spblistener.publish_queue_data(queuelen, device = cmd.biobankid, jobid = cmd.cmdid)
+        nextjob = uow.biobankqueue.check_job()
+        logger.info("queue length is: " + str(queuelen))
+        uow.spblistener.publish_queue_data(queuelen, device = cmd.biobankid, jobid = cmd.cmdid, nextjob = nextjob.cmdid if not nextjob == None else "None")
         
         uow.enqueue(events.ExportResponse(hostname=cmd.biobankid, userid = cmd.userid).fromxml(response, cmd.transferstation))
     return response
@@ -124,7 +140,7 @@ def handle_pick_cmd(cmd: commands.PickCommand, uow: unit_of_work.AbstractUnitOfW
         logger.info(response)
         queuelen = uow.biobankqueue.get_queue_len()
         ic(queuelen)
-        uow.spblistener.publish_queue_data(queuelen, device = cmd.biobankid, jobid = cmd.cmdid)
+        uow.spblistener.publish_queue_data(queuelen, device = cmd.biobankid, jobid = cmd.cmdid, nextjob = uow.biobankqueue.check_job())
         
         uow.enqueue(events.PickResponse(hostname=cmd.biobankid, userid = cmd.userid).fromxml(response))
     return response
@@ -135,6 +151,12 @@ def handle_pick_cmd(cmd: commands.PickCommand, uow: unit_of_work.AbstractUnitOfW
 def handle_import_response(evt: events.ImportResponse, uow: unit_of_work.AbstractUnitOfWork):
     with uow:
         logger.info(f"handling import response here: {evt}" )
+                
+        if not evt.errormsg == "None":
+            #create error event and have handlers publish the error 
+            failedjob = events.ErrJobResponse(jobid = evt.jobid, errormsg = evt.errormsg, hostname = evt.hostname, cmdtype = "Import Job")
+            uow.enqueue(failedjob)
+            
         uow.spblistener.publish_response(evt.tojson(), device = evt.hostname)
         #if response event has a error, use errormsg to trigger web socket to stay open
         
@@ -143,6 +165,10 @@ def handle_import_response(evt: events.ImportResponse, uow: unit_of_work.Abstrac
 def handle_export_response(evt: events.ExportResponse, uow: unit_of_work.AbstractUnitOfWork):
     with uow:
         logger.info(f"handling export response here: {evt}" )
+        if not evt.errormsg == "None":
+            #create error event and have handlers publish the error 
+            failedjob = events.ErrJobResponse(jobid = evt.jobid, errormsg = evt.errormsg, hostname = evt.hostname, cmdtype = "Import Job")
+            uow.enqueue(failedjob)
         uow.spblistener.publish_response(evt.tojson(), device = evt.hostname)
         ic(evt.errormsg)
     return
@@ -150,11 +176,20 @@ def handle_export_response(evt: events.ExportResponse, uow: unit_of_work.Abstrac
 def handle_pick_response(evt: events.PickResponse, uow: unit_of_work.AbstractUnitOfWork):
     with uow:
         logger.info(f"handling export response here: {evt}" )
+        if not evt.errormsg == "None":
+            #create error event and have handlers publish the error 
+            failedjob = events.ErrJobResponse(jobid = evt.jobid, errormsg = evt.errormsg, hostname = evt.hostname, cmdtype = "Import Job")
+            uow.enqueue(failedjob)
         uow.spblistener.publish_response(evt.tojson(), device = evt.hostname)
         ic(evt.errormsg)
     return
 
-
+def handle_error_job(evt: events.ErrJobResponse, uow: unit_of_work.AbstractUnitOfWork):
+    with uow: 
+        logger.info(f"Handling error response for job {evt.jobid} here: ")
+        uow.spblistener.publish_latest_error(evt.tojson(), hostname = evt.hostname)
+        
+    return
 
 EVENT_HANDLERS = {
     events.ImportRequest: [handle_import_request],
@@ -163,9 +198,10 @@ EVENT_HANDLERS = {
     events.ImportResponse: [handle_import_response],
     events.ExportResponse: [handle_export_response],
     events.PickResponse: [handle_pick_response],
-    events.BiobankStatusChange: [handle_ready, handle_status_change] #status change publishes statuses to mqtt, ready checks if device is ready and enqueues next up in queue if so
+    events.BiobankStatusChange: [handle_ready, handle_status_change], #status change publishes statuses to mqtt, ready checks if device is ready and enqueues next up in queue if so
+    events.BiobankJobStatus: [handle_job_status],
     #events.CurrentJob: [handle_currentjob],
-    #events.ErrJobResponse: [handle_error_job]
+    events.ErrJobResponse: [handle_error_job]
     #events.FinishedJob: [handle_dispatch_nextjob], #for different finished jobs make multiple functions
     #events.FinishedJob: [handle_hold_nextjob],
 }

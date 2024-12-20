@@ -45,8 +45,8 @@ class HiveMQSubscribe():
                     self.conf["mqtt_redis"]["edge_node"], \
                         device, debug_enabled = False))
                 tmpdev = getattr(self, device)
-                for title in ["CmdResponse", "Heartbeat", "Queue_Length", "Last_Job_Sent", "Last_Job_Status"]:
-                    tmpdev.data.set_value(title, str("0"))
+                for title in ["CmdResponse", "Heartbeat", "Queue_Length", "Current_Job", "Current_Job_Status", "Last_Completed_Job", "Next_Job", "Last_Failed_Job"]:
+                    tmpdev.data.set_value(title, str("None"))
                     
             else: #devices for Liconic devices
                 setattr(self, device.lower(), MqttSpbEntityDevice(self.conf["mqtt_redis"]["group_name"], \
@@ -195,7 +195,7 @@ class HiveMQSubscribe():
         
         
         
-    def publish_status(self, evt: events.BiobankStatusChange, device = None):
+    def publish_device_status(self, evt: events.BiobankStatusChange, device = None):
         dict = asdict(evt) 
         for key, val in dict.items(): 
             if str(key) not in ["device", "hostname"]: 
@@ -206,6 +206,7 @@ class HiveMQSubscribe():
                     if not evt.ready == None and ("Interface" in evt.device or "Storage" in evt.device or "TubePicker" in evt.device):
                         d = equip.get_dictionary()
                         logger.info(d)
+                        #TODO: add extra function to use web resources to tell status of currently running job
                         for datatag in d["data"]:
                             if "name" in datatag and datatag["name"] == "ready":
                                 if device == 1:
@@ -217,17 +218,20 @@ class HiveMQSubscribe():
                                 #sys_device = getattr(self, "liconicapi" + str(device)) #gets liconicapi1/2
                                 prev = datatag["value"] #if busy is 0, done/free is 1
                                 if evt.ready == 1 and prev == 0:
-                                    sys_device.data.set_value("Last_Job_Status", "Success")
+                                    sys_device.data.set_value("Current_Job_Status", "Success")
+                                    logger.info(sys_device.data.get_value("Current_Job"))
+                                    #TODO: may have to remove below line as web socket gives false positive completions
+                                    # sys_device.data.set_value("Last_Completed_Job", sys_device.data.get_value("Current_Job"))
                                 elif evt.ready == 0 and prev == 1:
-                                    sys_device.data.set_value("Last_Job_Status", "Busy")
+                                    sys_device.data.set_value("Current_Job_Status", "Busy")
                                 elif evt.ready == 1 and prev == 1:
-                                    sys_device.data.set_value("Last_Job_Status", "Waiting for Job")
+                                    sys_device.data.set_value("Current_Job_Status", "Waiting for Job")
                                     #sys_device.publish_data(send_all=True)
                                     continue
                                 elif evt.ready == 0 and prev == 0:
                                     logger.info(prev)
                                     logger.info(evt.ready)
-                                    sys_device.data.set_value("Last_Job_Status", "Waiting to complete job")
+                                    sys_device.data.set_value("Current_Job_Status", "Waiting to complete job")
                                 else: #TODO only happens when evt.ready is None 
                                     break
                                 while self.needrebirth:
@@ -240,6 +244,59 @@ class HiveMQSubscribe():
                     time.sleep(.2)
                 equip.publish_data(send_all = True)
                 
+    def publish_job_status(self, hostname, jsonmsg):
+        # logger.info("Publishing Job statuses here: ")
+        # find if current job is running via existence in the web response 
+        # else, status is finished/not running
+        
+        if hostname == 1:
+            sys_device = self.TTLSWNPR149153
+        elif hostname == 2:
+            sys_device = self.TTLSWNPR149071
+        else:            
+            logger.warning("Incorrectly set hostname. This should not happen")
+            return
+        curjob = str(sys_device.data.get_value("Current_Job"))
+        
+        #logger.info(json.loads(jsonmsg)['sys']['jobs']['job'])
+        # jobids=[]
+        # if not json.loads(jsonmsg)['sys']['jobs']== None:
+        #     logger.info(json.loads(jsonmsg)['sys']['jobs']['job'].items())
+        #     for id, value in json.loads(jsonmsg)['sys']['jobs']['job'].items():
+        #         logger.info(id)
+        #         logger.info(value)
+        #         if "@uid" == id:
+        #             jobids.append(value)
+        #for some reason this below code does NOT work when both simulators are not on, use above
+        #code in case the prod just keeps crashing out
+        jobids = [job["@uid"] for job in json.loads(jsonmsg)['sys']['jobs']['job'] ] #\
+            #if "@uid" in json.loads(jsonmsg)["sys"]["jobs"]["job"] else [job["@id"] for job in json.loads(jsonmsg)["sys"]["jobs"]["job"] ]
+        logger.info(jobids)
+        
+        if curjob in jobids:
+            logger.info("found matching job. Job currently running")
+            sys_device.data.set_value("Current_Job_Status", "Running")
+        else:
+            sys_device.data.set_value("Current_Job_Status", "Completed / Waiting for Next Job")
+            if not curjob == "None":
+                sys_device.data.set_value("Last_Completed_Job", curjob)
+            sys_device.data.set_value("Current_Job", "None")
+            
+            
+        sys_device.publish_data(send_all=True)
+                
+        
+    def publish_latest_error(self, jsonmsg, hostname):
+        if not self.needrebirth:
+            if hostname == 1:
+                sys_dev = self.TTLSWNPR149153
+            elif hostname == 2:
+                sys_dev = self.TTLSWNPR149071
+            else:
+                logger.error("Hostname not set up correctly. This should not happen")
+                return
+            sys_dev.data.set_value("Last_Failed_Job", jsonmsg)
+            sys_dev.publish_data(send_all=True)
     
     def publish_custom_cmd(self, msg):
         self.devscada.publish_command_edge_node(self.conf["mqtt_redis"]["edge_node"], msg)  
@@ -258,16 +315,19 @@ class HiveMQSubscribe():
                 logger.error("Incorrect device chosen.  This should not happen!")
             return
      
-    def publish_queue_data(self, queuelen, device, jobid):
+    def publish_queue_data(self, queuelen, device, jobid, nextjob):
         logger.info("checking if queue data is being posted here")
         if device == 1: #for .5ml plttype commands
             self.TTLSWNPR149153.data.set_value("Queue_Length", str(queuelen))
-            self.TTLSWNPR149153.data.set_value("Last_Job_Sent", jobid)
+            self.TTLSWNPR149153.data.set_value("Current_Job", jobid)
+            self.TTLSWNPR149153.data.set_value("Next_Job", nextjob)
+            
             self.TTLSWNPR149153.publish_data(send_all = True)
         elif device == 2: #for 1.9ml plttype commands
             self.TTLSWNPR149071.data.set_value("Queue_Length", str(queuelen))
-            self.TTLSWNPR149071.data.set_value("Last_Job_Sent", jobid)
-            #self.liconicapi2.data.set_value("Last_Job_Sent", util.nearest_second()) #TODO: do we want the jobid for last job OR the time it was sent?
+            self.TTLSWNPR149071.data.set_value("Current_Job", jobid)
+            self.TTLSWNPR149071.data.set_value("Next_Job", nextjob)
+            #self.liconicapi2.data.set_value("Current_Job", util.nearest_second()) #TODO: do we want the jobid for last job OR the time it was sent?
             self.TTLSWNPR149071.publish_data(send_all = True)
         else:
             logger.error("Incorrect hostname set! Should not happen.")
@@ -282,21 +342,21 @@ class HiveMQSubscribe():
                 "Command": {
                     "Cmd": "StorePlate",
                     "User": "PMPDBiobank_user",
-                    "Partition": "Test_21",
+                    "Partition": "Storage1",
                     "Transferstation": "1"
                 },
                 "Plates": [
                     {
-                    "PltBCR": "00900943",
+                    "PltBCR": "00900953test",
                     "PltMat": "Serum",
                     "PltTPos": [{
                         "PX": "1",
                         "PY": "1",
                         "PYA": "A",
-                        "PTV": "2",
-                        "TbBCR": "0090094311"
+                        "PTV": "1",
+                        "TbBCR": "0090095311"
                     }],
-                    "PltType": "1.9ml"
+                    "PltType": "0.5ml"
                 }
                 ]
             })

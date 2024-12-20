@@ -36,7 +36,7 @@ class TestMe():
                     self.conf["mqtt_redis"]["edge_node"], \
                         device, True, edge_node_w_devices = True))
                 tmpdev = getattr(self, device)
-                for title in ["CmdResponse", "Heartbeat", "Queue_Length", "Last_Job_Sent", "Last_Job_Status"]:
+                for title in ["CmdResponse", "Heartbeat", "Queue_Length", "Current_Job", "Current_Job_Status"]:
                     tmpdev.data.set_value(title, "0")
                     
             else: #devices for Liconic devices
