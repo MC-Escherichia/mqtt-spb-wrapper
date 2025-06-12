@@ -89,6 +89,7 @@ def handle_job_status(evt: events.BiobankJobStatus, uow: unit_of_work.AbstractUn
 #-----------Command Handlers--------------#
 #---------------------------------------#
 
+#TODO: optimize code
 def handle_import_cmd(cmd: commands.ImportCommand, uow: unit_of_work.AbstractUnitOfWork):
 
     with uow:
