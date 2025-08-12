@@ -269,21 +269,23 @@ class HiveMQSubscribe():
         #             jobids.append(value)
         #for some reason this below code does NOT work when both simulators are not on, use above
         #code in case the prod just keeps crashing out
-        jobids = [job["@uid"] for job in json.loads(jsonmsg)['sys']['jobs']['job'] ] #\
-            #if "@uid" in json.loads(jsonmsg)["sys"]["jobs"]["job"] else [job["@id"] for job in json.loads(jsonmsg)["sys"]["jobs"]["job"] ]
-        logger.info(jobids)
-        
-        if curjob in jobids:
-            logger.info("found matching job. Job currently running")
-            sys_device.data.set_value("Current_Job_Status", "Running")
-        else:
-            sys_device.data.set_value("Current_Job_Status", "Completed / Waiting for Next Job")
-            if not curjob == "None":
-                sys_device.data.set_value("Last_Completed_Job", curjob)
-            sys_device.data.set_value("Current_Job", "None")
+        #TODO: what if msg's ['sys']['jobs'] has nothing?
+        if json.loads(jsonmsg)['sys']['jobs']:
+            jobids = [job["@uid"] for job in json.loads(jsonmsg)['sys']['jobs']['job'] ] #\
+                #if "@uid" in json.loads(jsonmsg)["sys"]["jobs"]["job"] else [job["@id"] for job in json.loads(jsonmsg)["sys"]["jobs"]["job"] ]
+            logger.info(jobids)
             
-            
-        sys_device.publish_data(send_all=True)
+            if curjob in jobids:
+                logger.info("found matching job. Job currently running")
+                sys_device.data.set_value("Current_Job_Status", "Running")
+            else:
+                sys_device.data.set_value("Current_Job_Status", "Completed / Waiting for Next Job")
+                if not curjob == "None":
+                    sys_device.data.set_value("Last_Completed_Job", curjob)
+                sys_device.data.set_value("Current_Job", "None")
+                
+                
+            sys_device.publish_data(send_all=True)
                 
         
     def publish_latest_error(self, jsonmsg, hostname):
@@ -423,4 +425,4 @@ class HiveMQSubscribe():
         }
         
         self.devscada.send_commands(eon_name = self.conf["mqtt_redis"]["edge_node"], commands = json_struct)
-#clientsub = HiveMQSubscribe("tarpmpdapp03d", 1883)
+#clientsub = HiveMQSubscribe("tarpmpduns04d", 1883)

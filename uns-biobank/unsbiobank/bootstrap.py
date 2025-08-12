@@ -1,5 +1,5 @@
 import inspect
-from unsbiobank.service_layer import handlers, unit_of_work, messagebus
+from unsbiobank.service_layer import handlers, unit_of_work, messagebus, config
 from unsbiobank.domain import model, events
 from icecream import ic
 from loguru import logger
@@ -11,7 +11,7 @@ from threading import Thread
 def bootstrap(
     start_orm: bool = True,
     uow: unit_of_work.AbstractUnitOfWork = unit_of_work.MQTTUnitOfWork(),
-    #conf=config.create_config("config.json"),
+    conf=config.create_config("config.json"),
     import_lims = None, 
     event_handlers=handlers.EVENT_HANDLERS,
     command_handlers=handlers.COMMAND_HANDLERS,
@@ -44,7 +44,7 @@ def bootstrap(
 
     if not ispytest:
         #making client another actor reference for flask/bootstrap
-        clientsub = HiveMQSubscribe("tarpmpdapp03d", 1883, development=True, bus=bus) #topic subscribed to changes to ".../prod is development is False"
+        clientsub = HiveMQSubscribe(conf["mqtt_redis"]["hostname"], 1883, development=True, bus=bus) #topic subscribed to changes to ".../prod is development is False"
         uow.spblistener = clientsub
         uow.biobankwebsocket1 = biobankapi.BiobankWebSocket_1.start(uow = uow, bus = bus).proxy() 
         ws1_result = uow.biobankwebsocket1.start_ws() 

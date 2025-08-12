@@ -163,11 +163,11 @@ class HiveMQPublish():
 # client = mqtt.Client()
 # client.on_connect = on_connect
 # client.on_message = on_message
-# client.connect("tarpmpdapp03d", 1883, 60)
+# client.connect("tarpmpduns04d", 1883, 60)
 # client.loop_start()
 
 
-# client1 = HiveMQPublish("tarpmpdapp03d", 1883)
+# client1 = HiveMQPublish("tarpmpduns04d", 1883)
 # with client1:
 #     client1.publish_entry("biobank/dev", "Hello World")
 #     client1.clear_entry("biobank/dev")

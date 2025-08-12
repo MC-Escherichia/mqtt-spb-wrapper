@@ -36,7 +36,7 @@
 
 ### How to View logs and What Errors to Watch
 
-1. After running the project, log in to the ignition UNS at tarpmpdapp03d:9088
+1. After running the project, log in to the ignition UNS at tarpmpduns04d:9088
 2. After logging in go to "Status" tab in the sidebar and then "click on Logs" under Diagnostics
 3. On the logs, check for messages with the logger title "SparkplugBPayloadHandler". These messages correlate to the DDATA being received by the UNS. However, there is a persistent warning message that the edge node is OFFLINE and that the edge node has not published its NDATA birth yet, even though the logs in the application's runtime says so.
 4. One persistent error across the "SparkplugBPayloadHandler" is that we get an "Unknown metric CmdResponse" from the TTLSWNPR149153 device under the edge node even after publishing birth before publishing the data for CmdResponse.

@@ -127,10 +127,12 @@
               pkgs.poetry
               pkgs.deploy-rs
             ];
+            CURL_CA_BUNDLE = "/etc/ssl/certs/ca-certificates.crt";
             shellHook = ''
               echo "Welcome to uns-biobank"
               alias pyt='python -m pytest'
             '';
+            FLASK_ENV = "development";
           } // envVars);
         };
       }) // {

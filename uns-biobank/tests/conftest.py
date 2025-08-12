@@ -215,7 +215,7 @@ def real_client(mocker): #issue, runs with mqtt consumer and liconic publisher (
         with app.test_client() as client:
             bus = app.bus
             if mqttsub:
-                clientsub = HiveMQSubscribe("tarpmpdapp03d", 1883, development=True, bus=bus)
+                clientsub = HiveMQSubscribe("tarpmpduns04d", 1883, development=True, bus=bus)
             with bus.ask("uow") as uow:
                 uow.spblistener = clientsub
                 return client, uow, event_stub, cmd_stub, stop
