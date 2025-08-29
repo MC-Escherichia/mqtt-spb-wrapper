@@ -18,15 +18,26 @@
 6. If 4 or 5 does not work, chances are that the poetry environment is not meant to be run at the moment. Sometimes installing a package mayh not have been imported correctly.  Try `python -m unsbiobank.entrypoints.flask_app` or for tests: `python -m pytest tests/unit/test_events.py`
 
 ## Adding in new dependencies
+From a top-level shell run 
+`nix develop .#poetry`, then:
 
 1. Go to nix development shell and run `poetry search <package>`
 2. add in the wanted version in pyproject.toml (you can also substitute manually adding in package by doing 'poetry add --lock packagename)
 3. direnv reload . to restart flake and have package installed for poetry and python usage
 4. if step 3 doesn't work for poetry commands, use `poetry add <package>@<version>`
 
+The poetry.lock file should show changes in git, and your dependency should be an entry in pyproject.toml.
+
+Then `exit` to go back to top-level shell and `nix build .` will try to build the dependency environment to make sure that the nix version of the dependency is valid.  THIS CAN POSSIBLY INTRODUCE A NIX ERROR.  If that happens, you can try to update the version of poetry2nix if you know what your are doing, or ask Matt for help.
+
+`nix develop` will return you to the working environment for the project. 
+
 ## SPB Troubleshooting
 
 ### How to run the project
+`nix develop` will drop you into a shell with the right dependencies, python and pytest.
+
+`nix build .#uns-biobank` and `nix build .#container` will check if it will build on CI/CD.
 
 1. Install into nixos environment and reload the environment with "direnv reload ." on the project (if applicable)
 2. Move into the directory "uns-biobank".  You should see the path ending with something like .../uns-biobank/uns-biobank
