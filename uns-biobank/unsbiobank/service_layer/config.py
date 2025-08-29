@@ -107,7 +107,7 @@ def create_config(test=False, admin = False):
     #NOTE: manually setting env to local will give same db as dev
     # difference is where we place flask static storage for reports
     elif os.getenv("FLASK_ENV")=="local":
-      mode = "local"
+      mode = "dev"
     else:
       mode = "prod"
 
