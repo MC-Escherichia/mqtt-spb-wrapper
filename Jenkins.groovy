@@ -12,7 +12,7 @@ def branchLabel, gitCommit, nodeImage, nginxImage, dockerEnv,
 
 
 def util         = new Util()
-def kubLabel = "pmpd-dataeng-BUNS-${UUID.randomUUID().toString()}"
+def kubLabel = "pmpd-dataeng-buns-${UUID.randomUUID().toString()}"
 
 def ecrCustomImageRepo = "154919775133.dkr.ecr.us-east-1.amazonaws.com/pmpd/shared"
 def ecrSambal = new ecrUtil()
@@ -57,7 +57,7 @@ pipeline {
                         canDeployImage = deployableBranches.contains(gitBranch)
                         println """canDeployImage: ${canDeployImage}"""
                         if (canDeployImage) {
-                            ecrTags = [gitCommit, "BUNS-${gitBranch}"]
+                            ecrTags = [gitCommit, "buns-${gitBranch}"]
                         } else {
                             ecrTags = [gitCommit]
                         }
@@ -79,7 +79,7 @@ pipeline {
                                     copy \
                                     --dest-tls-verify=false \
                                     docker-archive:./result \
-                                    docker://pmpd-registry.eksprodapps.aws.regeneron.com/BUNS:BUNS{gitCommit}
+                                    docker://pmpd-registry.eksprodapps.aws.regeneron.com/buns:buns{gitCommit}
 
                             """
                         }
@@ -91,7 +91,7 @@ pipeline {
                         if (canDeployImage) {
 
                             def genDockerfile =  {
-                                def dockerFileContents = "FROM pmpd-registry.eksprodapps.aws.regeneron.com/BUNS:BUNS{gitCommit}"
+                                def dockerFileContents = "FROM pmpd-registry.eksprodapps.aws.regeneron.com/buns:buns{gitCommit}"
                                 sh """
                                     echo "${dockerFileContents}" > ./Dockerfile.generated
                                 """
