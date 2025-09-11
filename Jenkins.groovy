@@ -79,7 +79,7 @@ pipeline {
                                     copy \
                                     --dest-tls-verify=false \
                                     docker-archive:./result \
-                                    docker://pmpd-registry.eksprodapps.aws.regeneron.com/BUNS:BUNS{gitCommit}
+                                    docker://pmpd-registry.eksprodapps.aws.regeneron.com/BUNS:BUNS${gitCommit}
 
                             """
                         }
@@ -91,7 +91,7 @@ pipeline {
                         if (canDeployImage) {
 
                             def genDockerfile =  {
-                                def dockerFileContents = "FROM pmpd-registry.eksprodapps.aws.regeneron.com/BUNS:BUNS{gitCommit}"
+                                def dockerFileContents = "FROM pmpd-registry.eksprodapps.aws.regeneron.com/BUNS:BUNS${gitCommit}"
                                 sh """
                                     echo "${dockerFileContents}" > ./Dockerfile.generated
                                 """
