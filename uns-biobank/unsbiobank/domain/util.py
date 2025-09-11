@@ -32,7 +32,7 @@ def json_to_xml(json_data):
 
 def xml_to_json(xml_data):
     try:
-        return json.dumps(xmltodict.parse(ic(xml_data)))
+        return json.dumps(xmltodict.parse(xml_data))
     except Exception as e: #covers when Liconic server is broken or off
         logger.error(e)
         result = {"Error": xml_data}

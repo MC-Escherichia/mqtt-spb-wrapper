@@ -50,7 +50,8 @@ def pick_job_json():
 class FakeBiobank(biobankapi.LiconicBioBankAPI, MagicMock):
     
     def __init__(self):
-        super().__init__()
+        pass
+        #super().__init__()
         # mocked_methods = {f"{method}.return_value": [] for method in biobankapi.LiconicBioBankAPI.__abstractmethods__}
         # self.configure_mock(**mocked_methods)
         
@@ -214,7 +215,7 @@ def real_client(mocker): #issue, runs with mqtt consumer and liconic publisher (
         with app.test_client() as client:
             bus = app.bus
             if mqttsub:
-                clientsub = HiveMQSubscribe("tarpmpdapp03d", 1883, development=True, bus=bus)
+                clientsub = HiveMQSubscribe("tarpmpduns04d", 1883, development=True, bus=bus)
             with bus.ask("uow") as uow:
                 uow.spblistener = clientsub
                 return client, uow, event_stub, cmd_stub, stop

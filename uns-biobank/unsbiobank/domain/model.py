@@ -8,12 +8,27 @@ import sys
 #make below abstract
 class JobQueue(metaclass=ABCMeta):
     
+    def get_job(self):
+        return self._get_job()
+    
+    def add_job(self, job):
+        return self._add_job(job)
+    
+    def send_job(self):
+        return self._send_job()
+    
     @abstractmethod
     def _get_job(self):
         raise NotImplemented
     
-    def get_job(self):
-        return self._get_job()
+    @abstractmethod
+    def _add_job(self, job):
+        raise NotImplemented
+    
+    @abstractmethod
+    def _send_job(self):
+        raise NotImplemented
+    
 
 #FIFO queue the implementation of the biobankq
 class BioBankQueue(JobQueue):
@@ -21,20 +36,33 @@ class BioBankQueue(JobQueue):
         super().__init__()
         self.request = ''
         self.queue = []
+        self.error_list = []
     
-    def _get_job(self):
-        return self.queue.pop(0)
+    def get_queue_len(self):
+        return len(self.queue)
     
-    def add_job(self, job):
+    def check_job(self): #shows next up in queue
+        if self.queue == []:
+            return None
+        return self.queue[0]
+    
+    def _get_job(self): #POPS out next in queue
+        if len(self.queue) > 0:
+            return self.queue.pop(0)
+        else:
+            return
+    
+    def _add_job(self, job):
         self.queue.append(job)
         
     #have threshold of 5 jobs, > 5 wait, <5 send jobs all through
-    def send_job(self):
-        if len(self.queue) >= 5:
+    def _send_job(self):
+        if len(self.queue) > 5: #questionable to keep this as pauses whole execution of queue
             
             return None
         else:
-            return self.get_job()
+            logger.info("job to be sent is: " + str(self.check_job()))
+            return self.get_job()        
 
 #to handle future commands that are in queue to be sent to Liconic API
 def dispatch_request():

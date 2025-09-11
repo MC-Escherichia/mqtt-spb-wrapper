@@ -1,13 +1,17 @@
-import threading
+from threading import Thread
 from loguru import logger
 from flask import Flask, jsonify, redirect, request, render_template, url_for, send_from_directory
 from flask_bootstrap import Bootstrap
+from icecream import ic
 import requests
 import sys
 import json
 import itertools as it 
 import json
+from websockets.sync.client import connect
+from unsbiobank.adapters.biobankapi import BiobankWebSocket_1
 from unsbiobank import bootstrap #import bootstrap
+import asyncio
 #use Flask endpoint mainly as event listener for now
 
 def create_app(bus=None):#bootstrap=bootstrap, bus = None):
@@ -16,8 +20,11 @@ def create_app(bus=None):#bootstrap=bootstrap, bus = None):
     #Bootstrap(app)
     if bus == None:
         app.bus = bootstrap.bootstrap(app)
+        # with app.bus.ask('uow') as uow:
+        #     ws = BiobankWebSocket_1(uow = uow)
     else:
         app.bus = bus
+        coroutines = asyncio.sleep(1) # if passed a bus, no coroutines are initialized
 
 
     @app.route("/")
@@ -49,13 +56,30 @@ def create_app(bus=None):#bootstrap=bootstrap, bus = None):
     
     
     #Posts and receives data to/from Liconic and moves to handlers for processing
-    @app.route('/wadl')#, methods=['GET'])
-    def wadl():
-        #getting list of plates in partition x:
-        response = requests.get('http://TTLSWNPR149153:8080/content/webresources/xml/partitions/Storage1')
+    @app.route('/getjobs')#, methods=['GET'])
+    def getjobs():
+        response = requests.get('http://TTLSWNPR149071:8080/Scheduler/webresources/scheduler/jobs')
+        # response = requests.get('http://TTLSWNPR149153:8080/content/webresources/xml/labware')        
         logger.info(response.content.decode('utf-8'))
-        return response.content.decode('utf-8')
+        # return response.content.decode()
+        return f"<textarea>{response.content.decode('utf-8')}</textarea>"
     
+    #Posts and receives data to/from Liconic and moves to handlers for processing
+    @app.route('/getuserjobs')#, methods=['GET'])
+    def getuserjobs():
+        response = requests.get('http://TTLSWNPR149071:8080/Scheduler/webresources/scheduler/jobs/userid/PMPDBiobank_user')
+        
+        logger.info(response.content.decode('utf-8'))
+        # return response.content.decode()
+        return f"<textarea>{response.content.decode('utf-8')}</textarea>"
+    
+    # def async_run(*args,**kwargs):
+    #     all_routines = ic(coroutines + [ asyncio.to_thread(app.run(*args, **kwargs))] )
+    #     return asyncio.run(asyncio.gather(
+    #         *all_routines
+    # ))
+
+    #app.async_run = async_run
     return app
 
 #if flask app is being run, will run subscribe (threaded) and flaskapp (main thread) at same time

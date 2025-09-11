@@ -1,17 +1,17 @@
 import inspect
-from unsbiobank.service_layer import handlers, unit_of_work, messagebus
+from unsbiobank.service_layer import handlers, unit_of_work, messagebus, config
 from unsbiobank.domain import model, events
 from icecream import ic
 from loguru import logger
 import sys
 from unsbiobank.entrypoints.mqtt_eventconsumer import HiveMQSubscribe
-from unsbiobank.adapters import mqtt_eventpublisher
-import threading
+from unsbiobank.adapters import mqtt_eventpublisher, biobankapi
+from threading import Thread
 
 def bootstrap(
     start_orm: bool = True,
     uow: unit_of_work.AbstractUnitOfWork = unit_of_work.MQTTUnitOfWork(),
-    #conf=config.create_config("config.json"),
+    conf=config.create_config("config.json"),
     import_lims = None, 
     event_handlers=handlers.EVENT_HANDLERS,
     command_handlers=handlers.COMMAND_HANDLERS,
@@ -44,11 +44,20 @@ def bootstrap(
 
     if not ispytest:
         #making client another actor reference for flask/bootstrap
-        clientsub = HiveMQSubscribe("tarpmpdapp03d", 1883, development=True, bus=bus) #topic subscribed to changes to ".../prod is development is False"
+        clientsub = HiveMQSubscribe(conf["mqtt_redis"]["hostname"], 1883, development=True, bus=bus) #topic subscribed to changes to ".../prod is development is False"
         uow.spblistener = clientsub
-    
+        uow.biobankwebsocket1 = biobankapi.BiobankWebSocket_1.start(uow = uow, bus = bus).proxy() 
+        ws1_result = uow.biobankwebsocket1.start_ws() 
+        logger.info("Starting web socket of 1st Liconic server.")
+        uow.biobankwebsocket2 = biobankapi.BiobankWebSocket_2.start(uow = uow, bus = bus).proxy() 
+        ws2_result = uow.biobankwebsocket2.start_ws() 
+        logger.info("Starting web socket of 1st Liconic server.")
+        # uow.biobankwebsocket1 = biobankapi.BiobankWebSocket_1(uow = uow)
+        #coroutines = biobankwebsocket1.start_ws()
+        #coroutines = [asyncio.to_thread(biobankwebsocket1.start_ws())]
+        
     logger.info("starting bus")
-    return bus
+    return bus#, coroutines
 
 def inject_dependencies(handler, dependencies):
     params = inspect.signature(handler).parameters

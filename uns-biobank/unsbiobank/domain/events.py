@@ -11,6 +11,7 @@ from unsbiobank.domain import util
 #writing events and commands having an event class (internal) and an external event class which specifies the topic (would be a class property) to publish to
 class Event:
     
+    #function only used for export, pick commands because of mqtt context: import's version is handled in commands.py
     def platetype_to_cmd(self):
         if '1.9' in self.plttype:
             return 2
@@ -39,11 +40,14 @@ class ImportRequest(Event):
     plates: List[Plate] #if multiple plates yield different sizes make into separate jobs
     parameters: List[str]=None #representative of the Liconic interface entries/inputs in simulation
     barcode: str=None #optional as plate should contain barcode already
+    userid: str=None 
+    #hostname: str = None
     
     #we need to know what mqtt will consume from UNS before finalizing function
     def from_json(self, request):
         logger.info(f"handling message in bus at: {threading.current_thread()}")
-        request_load = ic(json.loads(request))
+        #request_load = ic(json.loads(request))
+        request_load = request
         #first case: if request is a WHOLE import request from mqtt (using for dev testing)
         if "STXRequest" in request_load:
             ic("request is a whole json command. processing now")
@@ -84,20 +88,41 @@ class ImportRequest(Event):
         self.parameters = params if params != [] else None
 
         # self.plates.append(Plate(plate_fld['PltBCR'], tubes, plate_fld['PltType']))
-        self.purpose = cmd['Partition']
+        self.purpose = cmd['Partition'] if "Partition" in cmd else None
         self.transferstation = cmd['Transferstation']
-        ic(self)
+        if 'User' in cmd:
+            self.userid = cmd['User']
+        else:
+            logger.error("we need a user specified!")
+            self.userid = "UnknownUser"
+        # ic(self)
                     
         return self
     
-    #transfers data to import command?
+    #any logic for assembling this to a command will be here: nothing needed yet
     def to_command(self):
         pass
     
+    def platetype_to_cmd(self, plate):
+        if '1.9' in plate.size:
+            return 2
+        elif '.5' in plate.size:
+            return 1
+        else: 
+            return 3 
+    
+    #map partition type from UI to a usable partition value for the XML command
     def purpose_to_partition(self):
-        #eventually map purpose (user definited definition of partition) to Liconic partition type
-        #return self.purpose
-        return "Storage11" #use this for the main partition 
+        #1. Protein control retain
+        #2. Analyte        
+        #TODO: we are only using below block as a test before we conclude the final
+        #destinations for the mapping:
+        if self.purpose == 'Protein Control Retain':
+            logger.info("found matching purpose. changing to alternate name now:")
+            self.purpose = "Storage1"
+        
+        #return self.purposemp
+        return self.purpose #use this for the main partition 
 
 @dataclass
 class ExportRequest(Event):
@@ -108,9 +133,12 @@ class ExportRequest(Event):
     barcode: str=None #main way to identify plate (either stores barcode or userid)
     pltuid: str=None #secondary identification for plate references in export (dont recommend to use)
     plttype: str=None
+    userid: str=None 
+    #hostname: str=None
     
     def from_json(self, request):
-        request_load = ic(json.loads(request))
+        #request_load = ic(json.loads(request))
+        request_load = request
         #first case: if request is a WHOLE import request from mqtt (using for dev testing)
         #will test this option before moving to second case
         if "STXRequest" in request_load:
@@ -141,6 +169,11 @@ class ExportRequest(Event):
         self.plttype = cmd['PltType']
         #self.purpose = cmd['Partition']
         self.transferstation = cmd['Transferstation']
+        if 'User' in cmd:
+            self.userid = cmd['User']
+        else:
+            logger.error("we need a user specified!")
+            self.userid = "UnknownUser"
         
         return self
     
@@ -163,9 +196,12 @@ class PickRequest(Event):
     parameters: List[str]=None #representative of the Liconic interface entries/inputs in simulation
     purpose: str=None #alternative naming for partitions (TBD)
     plttype: str=None
+    userid: str=None 
+    #hostname: str=None
     
     def from_json(self, request):
-        request_load = ic(json.loads(request))
+        #request_load = ic(json.loads(request))
+        request_load = request
         #first case: if request is a WHOLE import request from mqtt (using for dev testing)
         #will test this option before moving to second case
         if "STXRequest" in request_load:
@@ -193,8 +229,13 @@ class PickRequest(Event):
             self.purpose = cmd["Partition"]
         
         self.plttype = cmd['PltType']
+        if 'User' in cmd:
+            self.userid = cmd['User']
+        else:
+            logger.error("we need a user specified!")
+            self.userid = "UnknownUser"
         
-        logger.info(self)
+        # logger.info(self)
         return self
     
     # def platetype_to_cmd(self):
@@ -219,20 +260,23 @@ class ImportResponse(Event):
     errormsg: str=None
     barcode: str=None 
     hostname: str = None
+    userid: str = None
+    jobid: str = None
 
     #assign xml response from liconic to dataclass content
     def fromxml(self, xml_data, transferstation):
-        ic(xml_data)
+        # ic(xml_data)
         json_data = json.loads(util.xml_to_json(xml_data))
-        ic(json_data)
+        # ic(json_data)
         #self.cmdid = json_data["STXRequest"]["Command"]["Cmd"]
         try:
             self.errormsg = "None" if json_data["STXRequest"]["Answer"]["Status"] == "OK" else json_data["STXRequest"]["Answer"]["ErrMsg"]
         except Exception as e: #covers when connection to API is broken or if server is turned off:
             logger.warning(e)
             self.errormsg = json_data["Error"]
-        ic(self.errormsg)
+        # ic(self.errormsg)
         self.transferstation = transferstation
+        self.jobid = json_data["STXRequest"]["Command"]["ID"]
         
         return self
     
@@ -242,12 +286,13 @@ class ImportResponse(Event):
         json_data = {
                     "Response": json.dumps({
                         "Cmd": self.cmdid,
-                        "User": "jason.cariaga",
+                        "User": self.userid if not self.userid == None else "jason.cariaga",
                         "Transferstation": self.transferstation,
-                        "Error": self.errormsg                       
+                        "Error": self.errormsg,
+                        "JobID": self.jobid                       
                     })
                      }
-        logger.info(json_data)
+        # logger.info(json_data)
         return json.dumps(json_data)
 
     
@@ -259,6 +304,8 @@ class ExportResponse(Event):
     errormsg: str=None
     barcode: str=None 
     hostname: str = None
+    userid: str = None
+    jobid: str = None
     
     #assign xml response from liconic to dataclass content
     def fromxml(self, xml_data, transferstation):
@@ -272,7 +319,7 @@ class ExportResponse(Event):
             self.errormsg = json_data["Error"]
         ic(self.errormsg)
         self.transferstation = transferstation
-        
+        self.jobid = json_data["STXRequest"]["Command"]["ID"]
         return self
     
     def tojson(self):
@@ -281,9 +328,10 @@ class ExportResponse(Event):
         json_data = {
                     "Response": str({
                         "Cmd": self.cmdid,
-                        "User": "jason.cariaga",
+                        "User": self.userid if not self.userid == None else "jason.cariaga",
                         "Transferstation": self.transferstation,
-                        "Error": self.errormsg                       
+                        "Error": self.errormsg,
+                        "JobID": self.jobid                           
                     })
                      }
         return json.dumps(json_data)
@@ -294,7 +342,9 @@ class PickResponse(Event):
     purpose: str=None #partition type: do we need in response?
     errormsg: str=None
     hostname: str = None
-
+    userid: str = None
+    jobid: str = None
+    
     #assign xml response from liconic to dataclass content
     def fromxml(self, xml_data):
         json_data = json.loads(util.xml_to_json(xml_data))
@@ -306,17 +356,90 @@ class PickResponse(Event):
             logger.warning(e)
             self.errormsg = json_data["Error"]
         ic(self.errormsg)
-        
+        self.jobid = json_data["STXRequest"]["Command"]["ID"]
         return self
 
     def tojson(self):
         json_data = {
                     "Response": str({
                         "Cmd": self.cmdid,
-                        "User": "jason.cariaga",
-                        "Error": self.errormsg                       
+                        "User": self.userid if not self.userid == None else "jason.cariaga",
+                        "Error": self.errormsg,
+                        "JobID": self.jobid                           
                     })
                      }
         return json.dumps(json_data)
 
+#created when determining that queue is ready to send next event to commands
+#take info from websocket and handle
+#store whole message from start_ws into here and then run handler
+@dataclass
+class BiobankStatusChange(Event):
+    device: str
+    init: bool
+    busy: bool
+    ready: bool
+    disabled: bool
+    error: int=None
+    door: str=None
+    hostname: int = None
+    
+    def tojson(self):
+        json_data = {
+            "Response": str({
+                        "Device": self.device,
+                        "init": self.init,
+                        "busy": self.busy,
+                        "ready": self.ready,
+                        "disabled": self.disabled,
+                        "error": "None" if self.error == None else self.error,
+                        "door": "None" if self.door == None else self.door                       
+                    })   
+        }
+        logger.info(json_data)
+        return json.dumps(json_data)
+
+@dataclass
+class ErrJobResponse(Event):
+    jobid: str
+    errormsg: str
+    hostname: str = None
+    cmdtype: str = None
+    
+    def tojson(self):
+        json_data = {
+            "Response": str({
+                        "CmdID": self.jobid,
+                        "errormsg": self.errormsg,
+                        "hostname": self.hostname,
+                        "JobType": self.cmdtype
+                        })   
+        }
+        logger.info(json_data)
+        return json.dumps(json_data)
+    
+@dataclass 
+class BiobankJobStatus(Event):
+    hostname: int
+    jobid: str = None
+    jobstatus: str = None #["running", "Completed", "Failed/Stopped"]
+    jobtype: str = None #["Export", "Import", "PickTube"]
+    
+
+    def from_xml(self, msg):
+        newjson = util.xml_to_json(msg)
+        # logger.info(newjson)
+        return newjson
+    
+    def tomsg(self, msg):
+        json_data = {
+            "Response": str({
+                        "jobid": self.jobid,   
+                        "hostname": self.hostname                  
+                    })   
+        }
+        # logger.info(json_data)
+        return json.dumps(json_data)
+    
+    
 #what API posts to us, or what we receive on MQTT json side before transforming to an xml command 

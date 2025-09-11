@@ -7,9 +7,19 @@ import json
 import xml.etree.ElementTree as ET
 from unsbiobank.domain import util
 import requests
-from unsbiobank.domain import commands
-from unsbiobank.service_layer import config
+from unsbiobank.domain import commands, events
+from unsbiobank.service_layer import config, unit_of_work
 import xml.dom.minidom
+from websockets.sync.client import connect
+import pykka
+import time
+import asyncio
+import websocket
+import rel
+from icecream import ic
+import threading
+import traceback
+import requests
 
 #TODO: two biobankapi's to represent the two hostnames based on tube/plate size (1.9 , .5 ) 
 
@@ -22,6 +32,12 @@ class LiconicBioBankAPI():
         self.url = f'http://{self.conf["hostname"]}:{self.conf["port"]}/Scheduler/webresources/xml/'
         logger.info(f"url set as {self.url}")
         pass
+    
+    def get_jobstatuses(self):
+        response = requests.get(f'http://{self.conf["hostname"]}:{self.conf["port"]}/Scheduler/webresources/scheduler/jobs')
+        # response = requests.get('http://TTLSWNPR149153:8080/RegeneronReport/webresources/Report')
+        logger.info(response.content.decode('utf-8'))
+        return response.content.decode('utf-8')
         
     def send_liconic_cmd(self, xmlcommand, cmdname: str):
         try:
@@ -65,13 +81,21 @@ class LiconicBioBankAPI():
 #covers second tube size of 1.9ml
 class LiconicBiobankAPI_2():
     url: str
-    #takes json structure made from mqtt's cmd request
     def __init__(self):
+        self.conf = config.configfile["dev"]["liconicapi2"] #TODO: change depending on where application is placed
+        self.url = f'http://{self.conf["hostname"]}:{self.conf["port"]}/Scheduler/webresources/xml/'
+        logger.info(f"url set as {self.url}")
         pass
+    
+    def get_jobstatuses(self):
+        response = requests.get(f'http://{self.conf["hostname"]}:{self.conf["port"]}/Scheduler/webresources/scheduler/jobs')
+        # response = requests.get('http://TTLSWNPR149153:8080/RegeneronReport/webresources/Report')
+        logger.info(response.content.decode('utf-8'))
+        return response.content.decode('utf-8')
         
-    def send_liconic_cmd(self, xmlcommand):
+    def send_liconic_cmd(self, xmlcommand, cmdname: str):
         try:
-            response = requests.post(self.url, data=xmlcommand, \
+            response = requests.post(self.url + cmdname, data=xmlcommand, \
             headers={'Content-type': 'application/xml; charset=UTF-8'})
         except Exception as e:
             logger.warning(e)
@@ -81,26 +105,259 @@ class LiconicBiobankAPI_2():
         
     def importing(self, cmd: commands.ImportCommand):
         #use util definition to convert python command to xml
-        #returns a response from the reqeuest as import sends the request to the url
-        self.url = 'http://TTLSWNPR149153:8080/Scheduler/webresources/xml/import' 
-        
+       
         logger.info("sending import command")
-        xmlcommand = ic(cmd.toxml())
-        response = self.send_liconic_cmd(xmlcommand)
+        xmlcommand = cmd.toxml()
+        dom = xml.dom.minidom.parseString(xmlcommand) # or xml.dom.minidom.parseString(xml_string)
+        pretty_xml_as_string = ic(dom.toprettyxml())
+        response = self.send_liconic_cmd(xmlcommand, 'import')
         return response
           
     def exporting(self, cmd: commands.ExportCommand):
+        #self.url = 'http://TTLSWNPR149153:8080/Scheduler/webresources/xml/export' 
         logger.info("sending export command")
-        xmlcommand = ic(cmd.toxml())
-        response = self.send_liconic_cmd(xmlcommand)
+        xmlcommand = cmd.toxml()
+        dom = xml.dom.minidom.parseString(xmlcommand) # or xml.dom.minidom.parseString(xml_string)
+        pretty_xml_as_string = ic(dom.toprettyxml())
+        response = self.send_liconic_cmd(xmlcommand, 'export')
         return response
     
     def picking(self, cmd: commands.PickCommand):
+        #self.url = 'http://TTLSWNPR149153:8080/Scheduler/webresources/xml/pick' 
         logger.info("sending pick command")
-        xmlcommand = ic(cmd.toxml())
-        response = self.send_liconic_cmd(xmlcommand)
+        xmlcommand = cmd.toxml()
+        dom = xml.dom.minidom.parseString(xmlcommand) # or xml.dom.minidom.parseString(xml_string)
+        pretty_xml_as_string = ic(dom.toprettyxml())
+        response = self.send_liconic_cmd(xmlcommand, 'pick')
         return response
     
-# json_string = '{"name": "Jason", "age": 26}'
-# my_class = ToBioBankAPI(json_string)
-# logger.info(my_class.get_xml_data())
+class BiobankWebSocket_1(pykka.ThreadingActor):
+    url: str
+    def __init__(self, uow, bus): #need uow to take biobankqueue and process new bus enqueues: 
+        super().__init__()
+        websocket.enableTrace(True)
+        conf = config.configfile["dev"]["liconicapi1"]
+        self.url = f'ws://{conf["hostname"]}:{conf["port"]}/stcdriver/eventsws'
+        self.imp_status = None
+        self.exp_status = None
+        self.pick_status = None
+        self.status = 1 #helps soft-force cmds to run one at a time 
+        self.uow = uow
+        self.bus = bus
+        self.hrtbeat = 0
+    
+    #archiving function as mqtt_spb_wrapper stores any unchanged data 
+    # def update_missing_data(self, message, prevmsg):
+    #     #adding any missing info from device's previous message
+    #     for key,value in prevmsg.items():
+    #         if key not in message:
+    #             message[key] = value
+    #         elif isinstance(value, dict) and isinstance(message[key], dict):
+    #             self.update_missing_data(value, message[key])
+    #     return message
+    
+    #upon connection, liconic sends bunch of messages: 1 status from every device
+    #liconic api will stop sending messages UNTIl app sends out a new command
+    #basically sends messages when needing to react to new cmds
+    #have start_ws able to deal with current statuses and progress queue
+    #take statuses of all objects and return a spb message to publish back to uns
+    #creates the events/commands for handlers to respond on
+    def start_ws(self):
+        logger.info("starting web socket")
+        logger.info(f"ws for server1 starting at: {threading.current_thread()}")
+        while True:
+            try:                    
+                with connect(self.url) as websocket:
+                    while True:                        
+                        #running web socket recv with timeout: no msg received in timeout === exception
+                        try:        
+                            #we will send a mqtt message right before receiving a new message or timeout
+                            self.hrtbeat = self.hrtbeat + 1 if self.hrtbeat < 1000000 else 1
+                            self.uow.spblistener.publish_heartbeat_dev(self.hrtbeat, 1)            
+                            message = json.loads(websocket.recv(timeout = 2)) #read msg every 2 seconds
+                            logger.info(message)
+                        except Exception as e: #if no messages received, check for new jobs to run or look at web resources
+                            nextjob = self.uow.biobankqueue.check_job()
+                            if nextjob is not None:
+                                if isinstance(nextjob, commands.ImportCommand):
+                                    message = self.imp_status
+                                elif isinstance(nextjob, commands.ExportCommand):
+                                    message = self.exp_status
+                                elif isinstance(nextjob, commands.PickCommand):
+                                    message = self.pick_status
+                                else:
+                                    logger.warning("Invalid command added to queue. should not happen")
+                                    continue
+                            else:
+                                #handling web resources for job statuses
+                                self.bus.tell(events.BiobankJobStatus(hostname = 1))
+                                continue
+                            pass
+                        
+                        id = None
+                        if message != None:
+                            if "Device" in message:
+                                id = message["Device"]["id"]
+                                if 'error' in message["Device"] and message["Device"]["error"] != 0:
+                                    #TODO: what to do when getting a liconic error from ws
+                                    logger.warning("ERROR FOUND IN LICONIC WHILE RUNNING SIMULATED CMD. MUST BE HANDLED BY USER")
+                            elif "Shovel" in message or "Level" in message:
+                                continue
+                            else:
+                                logger.warning(message)
+                                                            
+                        #hostname must remain as 1 for distinction btw other biobank                 
+                        status = events.BiobankStatusChange(device = id, init = message["Device"]["init"] \
+                                , busy = message["Device"]["busy"], ready = message["Device"]["ready"], disabled = message["Device"]["disabled"] \
+                                    , error = message["Device"]["error"] if 'error' in message["Device"] else None \
+                                        , door = message["Device"]["door"] if 'door' in message["Device"] else None, hostname = 1 ) #hostname = 1 for first server, 2 for 2nd web socket
+                        
+                        #syncing up old message data with newly updated information from ws
+                        if id == "Interface11":
+                            # message = self.update_missing_data(message, self.imp_status)
+                            logger.info(message)
+                            self.imp_status = message
+                        elif id == "Storage11":
+                            # message = self.update_missing_data(message, self.exp_status)
+                            logger.info(message)
+                            self.exp_status = message
+                        elif id == "TubePicker11":
+                            # message = self.update_missing_data(message, self.pick_status)
+                            logger.info(message)
+                            self.pick_status = message
+                        
+                        self.bus.tell(status)
+                        #handling web resources for job statuses
+                        self.bus.tell(events.BiobankJobStatus(hostname = 1))
+                            
+                        print(f"RECEIVED: {message}")
+                        
+                    #this exception should only raise when inner while loop breaks due to error received
+                    # from command being sent
+            except ConnectionError as e: #happens if tomcat server is not on
+                logger.warning("System TTSLWNPR149153: " + e)
+                time.sleep(3)
+                continue
+            except Exception as e:
+                logger.warning(e)
+                traceback.print_exc()
+                break
+        time.sleep(1)
+        ic("starting start_ws again as error occured..")
+        self.start_ws()
+                
+                
+    
+                
+                
+#TODO: reserve web socket for second Liconic server
+class BiobankWebSocket_2(pykka.ThreadingActor):
+    url: str
+    def __init__(self, uow, bus): #need uow to take biobankqueue and process new bus enqueues: 
+        super().__init__()
+        websocket.enableTrace(True)
+        conf = config.configfile["dev"]["liconicapi2"]
+        self.url = f'ws://{conf["hostname"]}:{conf["port"]}/stcdriver/eventsws'
+        self.imp_status = None
+        self.exp_status = None
+        self.pick_status = None
+        self.status = 1 #helps soft-force cmds to run one at a time 
+        self.uow = uow
+        self.bus = bus
+        self.hrtbeat = 0
+    
+    def start_ws(self):
+        logger.info("starting web socket")
+        logger.info(f"ws for server2 starting at: {threading.current_thread()}")
+        while True:
+            try:    
+                logger.info(self.url)                
+                with connect(self.url) as websocket:
+                    while True:                        
+                        #running web socket recv with timeout: no msg received in timeout === exception
+                        try:        
+                            #we will send a mqtt message right before receiving a new message or timeout
+                            self.hrtbeat = self.hrtbeat + 1 if self.hrtbeat < 1000000 else 1
+                            self.uow.spblistener.publish_heartbeat_dev(self.hrtbeat, 2)            
+                            #will now read or wait 2 seconds for new message
+                            message = json.loads(websocket.recv(timeout = 2))
+                            logger.info(message)
+                        except Exception as e: #if no messages received yet, should we rerun?
+                            #logger.warning(e)
+                            #logger.warning("No messages received")
+                            nextjob = self.uow.biobankqueue.check_job()
+                            if nextjob is not None:
+                                if isinstance(nextjob, commands.ImportCommand):
+                                    message = self.imp_status
+                                elif isinstance(nextjob, commands.ExportCommand):
+                                    message = self.exp_status
+                                elif isinstance(nextjob, commands.PickCommand):
+                                    message = self.pick_status
+                                else:
+                                    logger.warning("Invalid command added to queue. should not happen")
+                                    continue
+                            else:
+                                #handling web resources for job statuses
+                                self.bus.tell(events.BiobankJobStatus(hostname = 2))
+                                continue
+                            pass
+                        
+                        id = None
+                        if message != None:
+                            if "Device" in message:
+                                id = message["Device"]["id"]
+                                if 'error' in message["Device"] and message["Device"]["error"] != 0:
+                                    #TODO: what to do when getting a liconic error from ws
+                                    logger.warning("ERROR FOUND IN LICONIC WHILE RUNNING SIMULATED CMD. MUST BE HANDLED BY USER")
+                            elif "Shovel" in message or "Level" in message:
+                                continue
+                            else:
+                                logger.warning(message)
+                                                
+                                                
+                        #TODO: lets keep the status msg of other fields IF there was an existing one before this one
+                        
+                                                                    
+                        #TODO: lets keep the status msg of other fields IF there was an existing one before this one
+                        
+                        #make hostname 1 as 2nd web socket class will be for 2nd biobank machine                    
+                        status = events.BiobankStatusChange(device = id, init = message["Device"]["init"] if "init" in message["Device"] else None \
+                                , busy = message["Device"]["busy"] if "busy" in message["Device"] else None, ready = message["Device"]["ready"] if "ready" in message["Device"] else None, \
+                                    disabled = message["Device"]["disabled"] if "disabled" in message["Device"] else None \
+                                    , error = message["Device"]["error"] if 'error' in message["Device"] else None \
+                                        , door = message["Device"]["door"] if 'door' in message["Device"] else None, hostname = 2 ) #hostname = 1 for first server, 2 for 2nd web socket
+                        
+                         #syncing up old message data with newly updated information from ws
+                        if id == "Interface21":
+                            # message = self.update_missing_data(message, self.imp_status)
+                            logger.info(message)
+                            self.imp_status = message
+                        elif id == "Storage21":
+                            # message = self.update_missing_data(message, self.exp_status)
+                            logger.info(message)
+                            self.exp_status = message
+                        elif id == "TubePicker21":
+                            # message = self.update_missing_data(message, self.pick_status)
+                            logger.info(message)
+                            self.pick_status = message
+                        
+                        self.bus.tell(status)
+                        #handling web resources for job statuses
+                        self.bus.tell(events.BiobankJobStatus(hostname = 2))
+                        
+                        print(f"RECEIVED: {message}")
+                        
+                    #this exception should only raise when inner while loop breaks due to error received
+                    # from command being sent
+            except ConnectionError as e: #happens if tomcat server is not on
+                logger.warning("System TTSLWNPR149071: " + e)
+                time.sleep(3)
+                continue
+            except Exception as e:
+                logger.warning(e)
+                traceback.print_exc()
+                break
+        time.sleep(1)
+        ic("starting start_ws again as error occured..")
+        self.start_ws()
+    

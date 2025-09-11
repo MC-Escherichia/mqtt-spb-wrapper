@@ -5,11 +5,14 @@ import threading
 from threading import Thread
 import pykka
 from unsbiobank.service_layer import handlers, unit_of_work, messagebus, config
-from unsbiobank.domain import events, commands
+from unsbiobank.domain import events, commands, util
 import time
-from mqtt_spb_wrapper import MqttSpbPayload, MqttSpbEntityDevice, MqttSpbEntityEdgeNode, MqttSpbEntityScada
+from mqtt_spb_wrapper import MqttSpbEntityEdgeNodeWithDevices, SpbPayloadParser, MqttSpbEntityEdgeNode, MqttSpbEntityDevice, MqttSpbEntityScada
 import datetime
 import json
+from dataclasses import asdict
+from icecream import ic
+import funcy
 
 #TODO: create self.config.py to gather username/password and spb edge node information
 
@@ -19,113 +22,159 @@ class HiveMQSubscribe():
     def __init__(self, broker_address, port, development = True, bus = None):
         super().__init__()
         self.conf = config.configfile["dev"] #TODO: change depending on where application is placed
-        
-        self.app = MqttSpbEntityEdgeNode(spb_group_name = self.conf["mqtt_redis"]["group_name"],
+        self.needrebirth = False
+        self.app = MqttSpbEntityEdgeNodeWithDevices(spb_group_name = self.conf["mqtt_redis"]["group_name"],
                                spb_eon_name = self.conf["mqtt_redis"]["edge_node"],
                                debug_info = True) #debug is true
-        self.liconicapi1 = MqttSpbEntityDevice(self.conf["mqtt_redis"]["group_name"], \
-            self.conf["mqtt_redis"]["edge_node"], \
-                self.conf["liconicapi1"]["hostname"], True)
-        self.liconicapi2 = MqttSpbEntityDevice(self.conf["mqtt_redis"]["group_name"], \
-            self.conf["mqtt_redis"]["edge_node"], \
-                self.conf["liconicapi2"]["hostname"], True)
+        
+        #setting up cmds/data values for edge node and scada entities
+        self.app.commands.set_value("STXRequest", "{}", spb_data_type=12)
+        self.app.commands.set_value("Node Control/Rebirth", False)
+        #self.app.edgenode.data.set_value("STXRequest", "{}", spb_data_type = 12)
+        
+        #assign list of devices under the edge node app:
+        self.devices = ["TTLSWNPR149153", "TTLSWNPR149071", "Interface11", "Storage11", "TubePicker11", "Interface12", "Storage12", "TubePicker12", \
+            "Lift", "Interface21", "Storage21", "TubePicker21", "Interface22", "Storage22", "TubePicker22"]
+
+        #setattr(x, 'foo', 123) is equivalent to x.foo = 123
+        #filling in class variables based on self.device list and adding it to self.app's devices
+        for device in self.devices:
+            
+            if "TTLS" in device: #devices for Liconic host metadata
+                setattr(self, device, MqttSpbEntityDevice(self.conf["mqtt_redis"]["group_name"], \
+                    self.conf["mqtt_redis"]["edge_node"], \
+                        device, debug_enabled = False))
+                tmpdev = getattr(self, device)
+                for title in ["CmdResponse", "Heartbeat", "Queue_Length", "Current_Job", "Current_Job_Status", "Last_Completed_Job", "Next_Job", "Last_Failed_Job"]:
+                    tmpdev.data.set_value(title, str("None"))
+                    
+            else: #devices for Liconic devices
+                setattr(self, device.lower(), MqttSpbEntityDevice(self.conf["mqtt_redis"]["group_name"], \
+                    self.conf["mqtt_redis"]["edge_node"], \
+                        device, debug_enabled = False))
+                tmpdev = getattr(self, device.lower())
+                for item in ["init", "busy", "ready", "error", "door", "disabled"]:
+                    if item in ["device"]: #for tags with tag statuses
+                        tmpdev.data.set_value(item, "")
+                    else: #covering float/int values
+                        tmpdev.data.set_value(item, 0)
+            #add one device at a time
+            self.app.add_device(tmpdev)
         
         #only using this to simulate NCMD messages for pytests/development
         self.devscada = MqttSpbEntityScada(self.conf["mqtt_redis"]["group_name"], \
-            "devscada", True)
+            "devscada")
+        self.devscada.commands.set_value("unsbiobank", { })
+        
+        #TODO: web socket information to be published as DDATA make a new setup for that
+        #TODO: we will need to figure out how to send specific information per device as DDATA
+        # some devices need to be made per biobank to cover interface 11, storage 11, etc
+        #setting up command/data/attribute metrics for messages
         
         self.app.on_connect = self.on_connect
         self.app.on_message = self.on_message
         self.app.on_command = self.on_command
+        self.app.on_disconnect = self.on_disconnect
         self.bus = bus
         logger.info("initializing MQTT subscriber")
             
         # Create the parser for messages from spB entity object - namespace/group_id/message_type/edge_node_id/[device_id]        
         self.DECODE_PAYLOAD = True #enable/disable payload
-        self._payload_parser = MqttSpbPayload()
+        self._payload_parser = SpbPayloadParser()
         self.run()
-        
-    def run(self):
-        logger.info(f"initializing subscriber at: {threading.current_thread()}")
-        #we will run connections for devices and edge node here:
+    
+    #DO NOT use this function in production. only in dev to check for bdseq or seq!
+    def preview_birth(self, node):
+        logger.info(node.deserialize_payload_birth(node.serialize_payload_birth()))
+        return
+    
+    def connect_all_nodes(self):
         _connected = []
         while not _connected:
-            _connected.append( self.app.connect(self.conf["mqtt_redis"]["hostname"], self.conf["mqtt_redis"]["port"],  self.conf["mqtt_redis"]["username"],  self.conf["mqtt_redis"]["password"]) )
-            _connected.append( self.liconicapi1.connect(self.conf["mqtt_redis"]["hostname"], self.conf["mqtt_redis"]["port"],  self.conf["mqtt_redis"]["username"],  self.conf["mqtt_redis"]["password"]) )
-            _connected.append( self.liconicapi2.connect(self.conf["mqtt_redis"]["hostname"], self.conf["mqtt_redis"]["port"],  self.conf["mqtt_redis"]["username"],  self.conf["mqtt_redis"]["password"]) )
+            _connected.append( self.app.connect(self.conf["mqtt_redis"]["hostname"], self.conf["mqtt_redis"]["port"],  self.conf["mqtt_redis"]["username"],  self.conf["mqtt_redis"]["password"], timeout = 60) )
             _connected.append( self.devscada.connect(self.conf["mqtt_redis"]["hostname"], self.conf["mqtt_redis"]["port"],  self.conf["mqtt_redis"]["username"],  self.conf["mqtt_redis"]["password"]) )
-            
             if False in _connected:
-                logger.info(" ERROR: no connection made.  Trying again: ")
-            time.sleep(1.5)
-        #setting up command/data/attribute metrics for messages
-        self.app.commands.set_value("STXRequest", '')
-        self.liconicapi1.data.set_value("Response", "")
-        self.liconicapi2.data.set_value("Response", "")
-        self.liconicapi1.attributes.set_value("Info", "") #using this for other metadata outside of a request response
-        self.liconicapi2.attributes.set_value("Info", "")
+                _connected = []
+                logger.warning("One or more devices is not connected yet. Trying agian")
+                time.sleep(1)
+    
+    def run(self):
+        logger.info(f"initializing subscriber at: {threading.current_thread()}")               
         
-        # self.app.publish_birth()
-        # self.liconicapi1.publish_birth()
-        # self.liconicapi2.publish_birth()
-        
+        self.connect_all_nodes() 
+        #TODO publishing app should also publish birth for any nodes underneath it   
+        time.sleep(1)     
+        self.app.publish_all_births()        
+        self.devscada.publish_birth()
+        time.sleep(1)
+        # self.app.publish_data(send_all=True)
         
     def on_connect(self, rc):
         logger.info("You are subscribed to the MQTT broker")
         logger.info("Connected with result code " + str(rc))
-    
+        
+    def on_disconnect(self, rc):
+        logger.warning("Disconnecting from the SPB client:")
+        
+            
     # ---------------------------------------------------------------
     #     MQTT Subscriber functions
     # ---------------------------------------------------------------
     #TODO: use this to process as ndata/ddata messages
     def on_message(self, topic, msg):        
         _data = ""
-        logger.info(topic)
-        if "NCMD" in str(topic): 
+        logger.info(msg)
+        logger.info(str(topic))
+        if str(topic) == "spBv1.0/"+self.conf["mqtt_redis"]["group_name"] + "/NCMD/unsbiobank":                
+            cmds = msg["metrics"]
+            # logger.info(cmds)
+            rebirthcmd = funcy.first(funcy.where(cmds, name = "Node Control/Rebirth" ))
+            ic(rebirthcmd)
+            if rebirthcmd is not None and rebirthcmd["value"]:
+                
+                logger.info("Republishing node birth now: ")
+                logger.info(self.app.get_dictionary())
+                self.needrebirth = True
+                #TODO: attempting to leave birth system to wrapper
+                self.app.publish_all_births()
+                time.sleep(.6)
+                #self.app.publish_data(send_all=True)
+                self.needrebirth = False
+                    
+        if "NCMD" in str(topic): #prevents double handling since ncmds go thru message and commands
             return None
+        
         if self.DECODE_PAYLOAD:
-            # try:
-            #     logger.info(msg)
-            #     if not isinstance(msg, str):
-            #         _data = str(self._payload_parser.parse_payload(msg.payload))
-            #     else:
             _data = msg if isinstance(msg, str) else json.dumps(msg) #covers dictionary cmds
             print("RECEIVED PAYLOAD: \n" + datetime.datetime.utcnow().isoformat() + " " + str(topic) + "\n\t\t" + _data)
-            # except:
-            #     pass
         
         decodemsg = str(_data)
-        self.handle_message(decodemsg, False)
+        #commenting out handle_message since NCMDs go to both on message and on command..
+        #self.handle_message(decodemsg, False)
     
     #TODO: take ncmd/dcmd requests from Hivemq (use for moving into bus/events.py)
     def on_command(self, payload):
         print(f"Received CMD: {payload}")
         for cmd in payload['metrics']:
             name = cmd["name"]
-            value = cmd["value"]
+            msg = cmd["value"]
             
-            if name == "STXRequest" and value:
-                logger.info(value)
-                self.handle_message(value, True) #sending command's request json to handle for bus    
-    
-    def handle_message(self, msg, iscommand):
-        logger.info(f"Handling message: {msg}")
-        logger.info(f"subscriber handler starting at: {threading.current_thread()}")
-        if iscommand:
-            msgcompact = ''.join(msg.split()).lower()
-            
-            #need to figure out how to determine MQTT request to event request type:
-            if  'storeplate' in msgcompact: #import one plate
-                self.bus.tell(events.ImportRequest(None, None, []).from_json(msg))
-                #self.bus.handle(events.ImportRequest(None, None, []).from_json(msg))
-            elif 'retrieveplate' in msgcompact: #export one plate
-                self.bus.tell(events.ExportRequest(None, None).from_json(msg))
-            elif 'picktube' in msgcompact:
-                self.bus.tell(events.PickRequest().from_json(msg))
-            else:
-                logger.info("no command found, skipping handling msg - ")
-            return
-        
+            if name == "STXRequest" and msg:
+                logger.info(f"Handling message: {msg}")
+                logger.info(f"subscriber handler starting at: {threading.current_thread()}")
+                msgcompact = ''.join(str(msg).split()).lower()
+                    
+                #need to figure out how to determine MQTT request to event request type:
+                if  'storeplate' in msgcompact: #import one plate
+                    self.bus.tell(events.ImportRequest(None, None, []).from_json(json.loads(msg)))
+                    #self.bus.handle(events.ImportRequest(None, None, []).from_json(msg))
+                elif 'retrieveplate' in msgcompact: #export one plate
+                    self.bus.tell(events.ExportRequest(None, None).from_json(json.loads(msg)))
+                elif 'picktube' in msgcompact:
+                    self.bus.tell(events.PickRequest().from_json(json.loads(msg)))
+                else:
+                    logger.info("no command found, skipping handling msg - ")
+                return
         
     # ---------------------------------------------------------------
     #     MQTT Publisher functions
@@ -133,90 +182,228 @@ class HiveMQSubscribe():
     
     # publishing responses back to hivemq as DDATA
     def publish_response(self, msg, device = None):
+        #self.app.data.set_value("CmdResponse", msg)
         if device == 1:
-            self.liconicapi1.data.set_value("Response", msg)
-            self.liconicapi1.publish_data()
+            self.TTLSWNPR149153.data.set_value("CmdResponse", msg)
+            self.TTLSWNPR149153.publish_data(send_all = True)
         elif device == 2:
-            self.liconicapi2.data.set_value("Response", msg)
-            self.liconicapi2.publish_data()
+            self.TTLSWNPR149071.data.set_value("CmdResponse", msg)
+            self.TTLSWNPR149071.publish_data(send_all = True)
         else:
             logger.error("Issue handling response. This should not happen.")
             return 
+        
+        
+        
+    def publish_device_status(self, evt: events.BiobankStatusChange, device = None):
+        dict = asdict(evt) 
+        for key, val in dict.items(): 
+            if str(key) not in ["device", "hostname"]: 
+            #if key != "device" or key != "hostname":
+                equip = getattr(self, evt.device.lower()) #getting self.<device> variable
+                if equip is not None:
+                    
+                    if not evt.ready == None and ("Interface" in evt.device or "Storage" in evt.device or "TubePicker" in evt.device):
+                        d = equip.get_dictionary()
+                        logger.info(d)
+                        #TODO: add extra function to use web resources to tell status of currently running job
+                        for datatag in d["data"]:
+                            if "name" in datatag and datatag["name"] == "ready":
+                                if device == 1:
+                                    sys_device = self.TTLSWNPR149153
+                                elif device == 2:
+                                    sys_device = self.TTLSWNPR149071
+                                else:
+                                    logger.warning("Wrong device sent in code. This should not happen:")
+                                #sys_device = getattr(self, "liconicapi" + str(device)) #gets liconicapi1/2
+                                prev = datatag["value"] #if busy is 0, done/free is 1
+                                if evt.ready == 1 and prev == 0:
+                                    sys_device.data.set_value("Current_Job_Status", "Success")
+                                    logger.info(sys_device.data.get_value("Current_Job"))
+                                    #TODO: may have to remove below line as web socket gives false positive completions
+                                    # sys_device.data.set_value("Last_Completed_Job", sys_device.data.get_value("Current_Job"))
+                                elif evt.ready == 0 and prev == 1:
+                                    sys_device.data.set_value("Current_Job_Status", "Busy")
+                                elif evt.ready == 1 and prev == 1:
+                                    sys_device.data.set_value("Current_Job_Status", "Waiting for Job")
+                                    #sys_device.publish_data(send_all=True)
+                                    continue
+                                elif evt.ready == 0 and prev == 0:
+                                    logger.info(prev)
+                                    logger.info(evt.ready)
+                                    sys_device.data.set_value("Current_Job_Status", "Waiting to complete job")
+                                else: #TODO only happens when evt.ready is None 
+                                    break
+                                while self.needrebirth:
+                                    time.sleep(.2)
+                                sys_device.publish_data(send_all=True)
+                                time.sleep(.1)
+                    
+                    equip.data.set_value(key, val, spb_data_type = 4)
+                while self.needrebirth:
+                    time.sleep(.2)
+                equip.publish_data(send_all = True)
+                
+    def publish_job_status(self, hostname, jsonmsg):
+        # logger.info("Publishing Job statuses here: ")
+        # find if current job is running via existence in the web response 
+        # else, status is finished/not running
+        
+        if hostname == 1:
+            sys_device = self.TTLSWNPR149153
+        elif hostname == 2:
+            sys_device = self.TTLSWNPR149071
+        else:            
+            logger.warning("Incorrectly set hostname. This should not happen")
+            return
+        curjob = str(sys_device.data.get_value("Current_Job"))
+        
+        #logger.info(json.loads(jsonmsg)['sys']['jobs']['job'])
+        # jobids=[]
+        # if not json.loads(jsonmsg)['sys']['jobs']== None:
+        #     logger.info(json.loads(jsonmsg)['sys']['jobs']['job'].items())
+        #     for id, value in json.loads(jsonmsg)['sys']['jobs']['job'].items():
+        #         logger.info(id)
+        #         logger.info(value)
+        #         if "@uid" == id:
+        #             jobids.append(value)
+        #for some reason this below code does NOT work when both simulators are not on, use above
+        #code in case the prod just keeps crashing out
+        #TODO: what if msg's ['sys']['jobs'] has nothing?
+        if json.loads(jsonmsg)['sys']['jobs']:
+            jobids = [job["@uid"] for job in json.loads(jsonmsg)['sys']['jobs']['job'] ] #\
+                #if "@uid" in json.loads(jsonmsg)["sys"]["jobs"]["job"] else [job["@id"] for job in json.loads(jsonmsg)["sys"]["jobs"]["job"] ]
+            logger.info(jobids)
+            
+            if curjob in jobids:
+                logger.info("found matching job. Job currently running")
+                sys_device.data.set_value("Current_Job_Status", "Running")
+            else:
+                sys_device.data.set_value("Current_Job_Status", "Completed / Waiting for Next Job")
+                if not curjob == "None":
+                    sys_device.data.set_value("Last_Completed_Job", curjob)
+                sys_device.data.set_value("Current_Job", "None")
+                
+                
+            sys_device.publish_data(send_all=True)
+                
+        
+    def publish_latest_error(self, jsonmsg, hostname):
+        if not self.needrebirth:
+            if hostname == 1:
+                sys_dev = self.TTLSWNPR149153
+            elif hostname == 2:
+                sys_dev = self.TTLSWNPR149071
+            else:
+                logger.error("Hostname not set up correctly. This should not happen")
+                return
+            sys_dev.data.set_value("Last_Failed_Job", jsonmsg)
+            sys_dev.publish_data(send_all=True)
     
     def publish_custom_cmd(self, msg):
         self.devscada.publish_command_edge_node(self.conf["mqtt_redis"]["edge_node"], msg)  
+        
+    def publish_heartbeat_dev(self, ctr, device):
+        if not self.needrebirth:
+        #if self.app.is_birth_published:
+            if device == 1:
+                self.TTLSWNPR149153.data.set_value("Heartbeat", str(ctr))
+                # self.preview_birth(self.liconicapi1)
+                self.TTLSWNPR149153.publish_data(send_all = True)
+            elif device == 2:
+                self.TTLSWNPR149071.data.set_value("Heartbeat", str(ctr))
+                self.TTLSWNPR149071.publish_data(send_all = True)
+            else:
+                logger.error("Incorrect device chosen.  This should not happen!")
+            return
      
+    def publish_queue_data(self, queuelen, device, jobid, nextjob):
+        logger.info("checking if queue data is being posted here")
+        if device == 1: #for .5ml plttype commands
+            self.TTLSWNPR149153.data.set_value("Queue_Length", str(queuelen))
+            self.TTLSWNPR149153.data.set_value("Current_Job", jobid)
+            self.TTLSWNPR149153.data.set_value("Next_Job", nextjob)
+            
+            self.TTLSWNPR149153.publish_data(send_all = True)
+        elif device == 2: #for 1.9ml plttype commands
+            self.TTLSWNPR149071.data.set_value("Queue_Length", str(queuelen))
+            self.TTLSWNPR149071.data.set_value("Current_Job", jobid)
+            self.TTLSWNPR149071.data.set_value("Next_Job", nextjob)
+            #self.liconicapi2.data.set_value("Current_Job", util.nearest_second()) #TODO: do we want the jobid for last job OR the time it was sent?
+            self.TTLSWNPR149071.publish_data(send_all = True)
+        else:
+            logger.error("Incorrect hostname set! Should not happen.")
+        
     # publishing NCMD data messages
     def publish_spb_import(self):
         #how command is constructed: make a dictionary for the metrics of the payload
         #first item would be the name of the command itself followed by its value as a string
         #STXRequest to be changed in future
         json_struct = {
-            "STXRequest": '''{
+            "STXRequest": json.dumps({
                 "Command": {
                     "Cmd": "StorePlate",
-                    "User": "ADMIN",
-                    "Partition": "Storage11",
+                    "User": "PMPDBiobank_user",
+                    "Partition": "Storage1",
                     "Transferstation": "1"
                 },
                 "Plates": [
                     {
-                    "PltBCR": "00900939",
+                    "PltBCR": "00900953test",
                     "PltMat": "Serum",
                     "PltTPos": [{
                         "PX": "1",
                         "PY": "1",
                         "PYA": "A",
                         "PTV": "1",
-                        "TbBCR": "0090093911"
+                        "TbBCR": "0090095311"
                     }],
                     "PltType": "0.5ml"
                 }
                 ]
-            }'''.replace("\n", '')
+            })
         }
         #sample type: protein lot, upstream/downstream sample name as replacement for partition
         #want to store sample types in layout of the biobank
         #need mapping of sample type to partition
         #need to publish a command value message:
-        self.devscada.publish_command_edge_node(self.conf["mqtt_redis"]["edge_node"], json_struct)  
+        self.devscada.send_commands(eon_name = self.conf["mqtt_redis"]["edge_node"], commands = json_struct)  
     
     def publish_spb_export(self):
         json_struct = {
-            "STXRequest": '''{
+            "STXRequest": json.dumps({
                 "Command": {
                     "Cmd": "RetrievePlate",
-                    "User": "ADMIN",
+                    "User": "PMPDBiobank_user",
                     "Transferstation": "1",
-                    "PltType": "0.5ml", 
+                    "PltType": "1.9ml", 
                     "Parameters": [{
                         "Parameter": "Target Partition",
-                        "Value": "Storage11"
+                        "Value": "Test_21"
                     }]
                 },
                 "Plates": {
-                    "PltBCR": "00900938"
+                    "PltBCR": "00900941"
                 }
-            }'''
+            })
             }      
         
-        self.devscada.publish_command_edge_node(self.conf["mqtt_redis"]["edge_node"], json_struct)
+        self.devscada.send_commands(eon_name = self.conf["mqtt_redis"]["edge_node"], commands = json_struct)
     
     def publish_spb_pick(self):
         json_struct = {
-            "STXRequest": '''{
+            "STXRequest": json.dumps({
                 "Command": {
-                    "ID": "20201",
                     "Cmd": "PickTubes",
-                    "User": "ADMIN",
-                    "PltType" : "0.5ml", 
+                    "User": "PMPDBiobank_user",
+                    "PltType" : "1.9ml",  
                     "Parameters": [{
                         "Parameter": "Target Partition",
-                        "Value": "Storage11"
+                        "Value": "Interface_21"
                     },
                     {
                         "Parameter": "Source Partition",
-                        "Value": "Interface11"
+                        "Value": "Test_21"
                     },
                     {
                         "Parameter": "Consolidation"
@@ -224,21 +411,18 @@ class HiveMQSubscribe():
                     ]
                 },
                 "Tubes": [{
-                        "Tube": "0090093911",
-                        "PlateBCR": "00900939",
+                        "Tube": "0090094311",
+                        "PlateBCR": "00900943",
                         "PltTPos": {
                             "PX": "1",
-                            "PY": "1",
+                            "PY": "2",
                             "PYA": "A"
                         },
-                        "PltType": "FluidX 0.5ml"
+                        "PltType": "1.9ml"
                     }
-                    ],
-                "Plates": {
-                    "PltType": "0.5ml"
-                }
-            }'''
+                    ]
+            })
         }
         
-        self.devscada.publish_command_edge_node(self.conf["mqtt_redis"]["edge_node"], json_struct)
-#clientsub = HiveMQSubscribe("tarpmpdapp03d", 1883)
+        self.devscada.send_commands(eon_name = self.conf["mqtt_redis"]["edge_node"], commands = json_struct)
+#clientsub = HiveMQSubscribe("tarpmpduns04d", 1883)
