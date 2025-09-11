@@ -36,7 +36,7 @@ pipeline {
                     spec:
                       containers:
                       - name: nixbuild
-                        image: ${ecrCustomImageRepo}:nix_228
+                        image: ${ecrCustomImageRepo}:nix_228RB
                         imagePullPolicy: Always
                         command: ["/bin/sh"]
                         args: ["-c", "tail -f /dev/null"]
