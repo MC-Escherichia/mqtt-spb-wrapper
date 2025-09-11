@@ -36,7 +36,7 @@
 
         mqtt-spb-wrapper = mkPoetryApplication ({
           projectDir = ./mqtt-spb-wrapper;
-        overrides = overrides1;
+          overrides = overrides1;
         } // envVars);
 
         overrides1 = overrides.withDefaults (self: super: {
@@ -76,12 +76,12 @@
             overrides = overrides1;
           });
           container = let uns-biobank = self.packages.x86_64-linux.uns-biobank;
-          in pkgs.dockerTools.buildImage {
+          in pkgs.dockerTools.buildLayeredImage {
             name = "uns-biobank";
             tag = "latest";
             created = "now";
-            copyToRoot = uns-biobank;
-            config = { Cmd = [ "/bin/biobank" "watch" ]; };
+            contents = [ uns-biobank ];
+            config = { Cmd = [ "/bin/runflask" ]; };
           };
           rawService =
             systemd.lib.${system}.generateSystemd "service" "unsbiobank" {
