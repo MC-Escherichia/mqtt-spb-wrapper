@@ -12,7 +12,7 @@ def branchLabel, gitCommit, nodeImage, nginxImage, dockerEnv,
 
 
 def util         = new Util()
-def kubLabel = "pmpd-dataeng-BUNS-${UUID.randomUUID().toString()}"
+def kubLabel = "pmpd-dataeng-buns-${UUID.randomUUID().toString()}"
 
 def ecrCustomImageRepo = "154919775133.dkr.ecr.us-east-1.amazonaws.com/pmpd/shared"
 def ecrSambal = new ecrUtil()
@@ -36,7 +36,7 @@ pipeline {
                     spec:
                       containers:
                       - name: nixbuild
-                        image: ${ecrCustomImageRepo}:nix_228
+                        image: ${ecrCustomImageRepo}:nix_228RB
                         imagePullPolicy: Always
                         command: ["/bin/sh"]
                         args: ["-c", "tail -f /dev/null"]
@@ -57,7 +57,7 @@ pipeline {
                         canDeployImage = deployableBranches.contains(gitBranch)
                         println """canDeployImage: ${canDeployImage}"""
                         if (canDeployImage) {
-                            ecrTags = [gitCommit, "BUNS-${gitBranch}"]
+                            ecrTags = [gitCommit, "buns-${gitBranch}"]
                         } else {
                             ecrTags = [gitCommit]
                         }
