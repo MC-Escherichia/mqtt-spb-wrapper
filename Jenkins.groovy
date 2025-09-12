@@ -85,7 +85,7 @@ pipeline {
                         }
                     }
                 }
-                container("jnlp") {
+                // container("jnlp") {
                     script {
                         println """canDeployImage: ${canDeployImage}"""
                         if (canDeployImage) {
@@ -105,7 +105,7 @@ pipeline {
                                     customAction: genDockerfile // See above Script Example
                         }
                     }
-                }
+                // }
             }
         }
 
