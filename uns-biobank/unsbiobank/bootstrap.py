@@ -7,6 +7,7 @@ import sys
 from unsbiobank.entrypoints.mqtt_eventconsumer import HiveMQSubscribe
 from unsbiobank.adapters import mqtt_eventpublisher, biobankapi
 from threading import Thread
+import os
 
 def bootstrap(
     start_orm: bool = True,
@@ -18,6 +19,11 @@ def bootstrap(
     ispytest=False, #if dev pushes test requests
     isinitschema: bool = False #used for running on adminschema
 ) -> messagebus.MessageBus:
+    
+    if os.path.exists('unsbiobank/entrypoints/static/log.txt'):
+        os.remove('unsbiobank/entrypoints/static/log.txt')
+    log_format = "<green>{time:YYYY-MM-DD HH:mm:ss.SSS zz}</green> | <level>{level: <8}</level> | <yellow>Line {line: >4} ({file}):</yellow> <b>{message}</b>"
+    logger.add('unsbiobank/entrypoints/static/log.txt', format=log_format)
     
     # if not ispytest:
     #     with uow:

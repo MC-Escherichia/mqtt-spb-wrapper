@@ -73,6 +73,15 @@ def create_app(bus=None):#bootstrap=bootstrap, bus = None):
         # return response.content.decode()
         return f"<textarea>{response.content.decode('utf-8')}</textarea>"
     
+    @app.route('/logs')
+    def show_logs():
+        try:
+            with open('unsbiobank/entrypoints/static/log.txt', 'r') as file:
+                content = file.read()
+            return f"<pre>{content}</pre>"
+        except FileNotFoundError:
+            return "Log file not found."
+    
     # def async_run(*args,**kwargs):
     #     all_routines = ic(coroutines + [ asyncio.to_thread(app.run(*args, **kwargs))] )
     #     return asyncio.run(asyncio.gather(

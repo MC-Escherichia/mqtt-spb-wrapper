@@ -26,3 +26,4 @@ output/*
 .oldenv
 .direnv
 /node_modules/
+unsbiobank/entrypoints/static/*
