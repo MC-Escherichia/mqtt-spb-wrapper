@@ -75,8 +75,8 @@ configfile = {
         "mqtt_server_type": "hivemq",
         "mqtt_redis": {
             "hostname": "tarpmpduns04d",
-            "username": "",
-            "password": "",
+            "username": None,
+            "password": None,
             "port": 1883,
             "group_name": "biobank",
             "edge_node": "unsbiobank",

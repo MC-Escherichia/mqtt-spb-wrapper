@@ -36,7 +36,7 @@ class LiconicBioBankAPI():
     def get_jobstatuses(self):
         response = requests.get(f'http://{self.conf["hostname"]}:{self.conf["port"]}/Scheduler/webresources/scheduler/jobs')
         # response = requests.get('http://TTLSWNPR149153:8080/RegeneronReport/webresources/Report')
-        logger.info(response.content.decode('utf-8'))
+        # logger.info(response.content.decode('utf-8'))
         return response.content.decode('utf-8')
         
     def send_liconic_cmd(self, xmlcommand, cmdname: str):
@@ -90,7 +90,7 @@ class LiconicBiobankAPI_2():
     def get_jobstatuses(self):
         response = requests.get(f'http://{self.conf["hostname"]}:{self.conf["port"]}/Scheduler/webresources/scheduler/jobs')
         # response = requests.get('http://TTLSWNPR149153:8080/RegeneronReport/webresources/Report')
-        logger.info(response.content.decode('utf-8'))
+        # logger.info(response.content.decode('utf-8'))
         return response.content.decode('utf-8')
         
     def send_liconic_cmd(self, xmlcommand, cmdname: str):
@@ -215,15 +215,15 @@ class BiobankWebSocket_1(pykka.ThreadingActor):
                         #syncing up old message data with newly updated information from ws
                         if id == "Interface11":
                             # message = self.update_missing_data(message, self.imp_status)
-                            logger.info(message)
+                            # logger.info(message)
                             self.imp_status = message
                         elif id == "Storage11":
                             # message = self.update_missing_data(message, self.exp_status)
-                            logger.info(message)
+                            # logger.info(message)
                             self.exp_status = message
                         elif id == "TubePicker11":
                             # message = self.update_missing_data(message, self.pick_status)
-                            logger.info(message)
+                            # logger.info(message)
                             self.pick_status = message
                         
                         self.bus.tell(status)
@@ -281,7 +281,7 @@ class BiobankWebSocket_2(pykka.ThreadingActor):
                             self.uow.spblistener.publish_heartbeat_dev(self.hrtbeat, 2)            
                             #will now read or wait 2 seconds for new message
                             message = json.loads(websocket.recv(timeout = 2))
-                            logger.info(message)
+                            # logger.info(message)
                         except Exception as e: #if no messages received yet, should we rerun?
                             #logger.warning(e)
                             #logger.warning("No messages received")
@@ -330,15 +330,15 @@ class BiobankWebSocket_2(pykka.ThreadingActor):
                          #syncing up old message data with newly updated information from ws
                         if id == "Interface21":
                             # message = self.update_missing_data(message, self.imp_status)
-                            logger.info(message)
+                            # logger.info(message)
                             self.imp_status = message
                         elif id == "Storage21":
                             # message = self.update_missing_data(message, self.exp_status)
-                            logger.info(message)
+                            # logger.info(message)
                             self.exp_status = message
                         elif id == "TubePicker21":
                             # message = self.update_missing_data(message, self.pick_status)
-                            logger.info(message)
+                            # logger.info(message)
                             self.pick_status = message
                         
                         self.bus.tell(status)

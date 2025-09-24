@@ -124,7 +124,7 @@ class HiveMQSubscribe():
     def on_message(self, topic, msg):        
         _data = ""
         logger.info(msg)
-        logger.info(str(topic))
+        # logger.info(str(topic))
         if str(topic) == "spBv1.0/"+self.conf["mqtt_redis"]["group_name"] + "/NCMD/unsbiobank":                
             cmds = msg["metrics"]
             # logger.info(cmds)
@@ -133,7 +133,7 @@ class HiveMQSubscribe():
             if rebirthcmd is not None and rebirthcmd["value"]:
                 
                 logger.info("Republishing node birth now: ")
-                logger.info(self.app.get_dictionary())
+                # logger.info(self.app.get_dictionary())
                 self.needrebirth = True
                 #TODO: attempting to leave birth system to wrapper
                 self.app.publish_all_births()
@@ -205,7 +205,7 @@ class HiveMQSubscribe():
                     
                     if not evt.ready == None and ("Interface" in evt.device or "Storage" in evt.device or "TubePicker" in evt.device):
                         d = equip.get_dictionary()
-                        logger.info(d)
+                        # logger.info(d)
                         #TODO: add extra function to use web resources to tell status of currently running job
                         for datatag in d["data"]:
                             if "name" in datatag and datatag["name"] == "ready":
@@ -219,7 +219,7 @@ class HiveMQSubscribe():
                                 prev = datatag["value"] #if busy is 0, done/free is 1
                                 if evt.ready == 1 and prev == 0:
                                     sys_device.data.set_value("Current_Job_Status", "Success")
-                                    logger.info(sys_device.data.get_value("Current_Job"))
+                                    # logger.info(sys_device.data.get_value("Current_Job"))
                                     #TODO: may have to remove below line as web socket gives false positive completions
                                     # sys_device.data.set_value("Last_Completed_Job", sys_device.data.get_value("Current_Job"))
                                 elif evt.ready == 0 and prev == 1:
@@ -229,8 +229,8 @@ class HiveMQSubscribe():
                                     #sys_device.publish_data(send_all=True)
                                     continue
                                 elif evt.ready == 0 and prev == 0:
-                                    logger.info(prev)
-                                    logger.info(evt.ready)
+                                    # logger.info(prev)
+                                    # logger.info(evt.ready)
                                     sys_device.data.set_value("Current_Job_Status", "Waiting to complete job")
                                 else: #TODO only happens when evt.ready is None 
                                     break
