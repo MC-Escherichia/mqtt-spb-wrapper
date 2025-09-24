@@ -47,6 +47,10 @@ def handle_pick_request(evt: events.ImportRequest, uow: unit_of_work.AbstractUni
 
 #TODO:make case statement to determine if it needs to be handled
 def handle_ready(evt: events.BiobankStatusChange, uow: unit_of_work.AbstractUnitOfWork):
+    """
+    determine if the device is ready to receive a new command, and if so, check if 
+    there is a job in the queue that can be sent for that device
+    """
     with uow:
         logger.info("handling biobank status change")
         if evt.ready:
@@ -63,7 +67,9 @@ def handle_ready(evt: events.BiobankStatusChange, uow: unit_of_work.AbstractUnit
 
 #make case statement to determine if it needs to be handled
 def handle_status_change(evt: events.BiobankStatusChange, uow: unit_of_work.AbstractUnitOfWork):
-    
+    """
+    publishes status change to MQTT server
+    """
     with uow:
         logger.info(f"creating spb msg of queue/web socket here: {evt}" )
         uow.spblistener.publish_device_status(evt, device = evt.hostname)

@@ -29,7 +29,9 @@ class ImportCommand(Command):
     
     #puts together formatted xml file using the class fields
     def toxml(self): #convert tube positions to px pya among other things in xml file
-        
+        """
+        Converts the command to an XML string for API communication.
+        """
         if self.biobankid == 3:
             logger.error("Incorrect plate type size specified. This should not happen")
             #TODO for incorrect platetypes, we should make a custom error response from our side to UNS

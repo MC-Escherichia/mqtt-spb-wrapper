@@ -28,6 +28,9 @@ import requests
 class LiconicBioBankAPI():
     url: str
     def __init__(self):
+        """
+        Initializes the API client for the first Liconic biobank, setting up the base URL from configuration.
+        """
         self.conf = config.configfile["dev"]["liconicapi1"] #TODO: change depending on where application is placed
         self.url = f'http://{self.conf["hostname"]}:{self.conf["port"]}/Scheduler/webresources/xml/'
         logger.info(f"url set as {self.url}")
@@ -40,6 +43,10 @@ class LiconicBioBankAPI():
         return response.content.decode('utf-8')
         
     def send_liconic_cmd(self, xmlcommand, cmdname: str):
+        """
+        Sends an XML command to the Liconic API using HTTP POST. 
+        Handles connection errors and returns the response.
+        """
         try:
             response = requests.post(self.url + cmdname, data=xmlcommand, \
             headers={'Content-type': 'application/xml; charset=UTF-8'})
@@ -50,6 +57,9 @@ class LiconicBioBankAPI():
             
         
     def importing(self, cmd: commands.ImportCommand):
+        """
+        Converts an import command to XML, logs it, sends it to the Liconic API, and returns the response.
+        """
         #use util definition to convert python command to xml
         #self.url = 'http://TTLSWNPR149153:8080/Scheduler/webresources/xml/import' 
         
@@ -61,6 +71,10 @@ class LiconicBioBankAPI():
         return response
           
     def exporting(self, cmd: commands.ExportCommand):
+        """
+        exporting(cmd): Converts an export command to XML, logs it, 
+        sends it to the Liconic API, and returns the response.
+        """
         #self.url = 'http://TTLSWNPR149153:8080/Scheduler/webresources/xml/export' 
         logger.info("sending export command")
         xmlcommand = cmd.toxml()
@@ -80,6 +94,9 @@ class LiconicBioBankAPI():
 
 #covers second tube size of 1.9ml
 class LiconicBiobankAPI_2():
+    """
+    should be VERY similar setup as the API class above
+    """
     url: str
     def __init__(self):
         self.conf = config.configfile["dev"]["liconicapi2"] #TODO: change depending on where application is placed
@@ -134,6 +151,10 @@ class LiconicBiobankAPI_2():
 class BiobankWebSocket_1(pykka.ThreadingActor):
     url: str
     def __init__(self, uow, bus): #need uow to take biobankqueue and process new bus enqueues: 
+        """
+        Initializes the websocket client for the first Liconic biobank, 
+        setting up the URL and references to the unit of work and message bus.
+        """
         super().__init__()
         websocket.enableTrace(True)
         conf = config.configfile["dev"]["liconicapi1"]
@@ -163,6 +184,11 @@ class BiobankWebSocket_1(pykka.ThreadingActor):
     #take statuses of all objects and return a spb message to publish back to uns
     #creates the events/commands for handlers to respond on
     def start_ws(self):
+        """
+        Connects to the websocket, listens for messages, 
+        processes device status updates, and sends heartbeat/status events 
+        to the message bus. Handles reconnection on errors.
+        """
         logger.info("starting web socket")
         logger.info(f"ws for server1 starting at: {threading.current_thread()}")
         while True:
@@ -267,6 +293,11 @@ class BiobankWebSocket_2(pykka.ThreadingActor):
         self.hrtbeat = 0
     
     def start_ws(self):
+        """
+        Connects to the websocket, listens for messages, 
+        processes device status updates, and sends heartbeat/status events 
+        to the message bus. Handles reconnection on errors.
+        """
         logger.info("starting web socket")
         logger.info(f"ws for server2 starting at: {threading.current_thread()}")
         while True:

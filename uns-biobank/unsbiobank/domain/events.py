@@ -45,6 +45,9 @@ class ImportRequest(Event):
     
     #we need to know what mqtt will consume from UNS before finalizing function
     def from_json(self, request):
+        """
+        Creates an event instance from JSON data.
+        """
         logger.info(f"handling message in bus at: {threading.current_thread()}")
         #request_load = ic(json.loads(request))
         request_load = request

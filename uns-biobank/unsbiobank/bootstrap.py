@@ -9,6 +9,11 @@ from unsbiobank.adapters import mqtt_eventpublisher, biobankapi
 from threading import Thread
 import os
 
+#-------------------------------------------------------------
+# Instantiates the message bus, unit of work, and event/command handlers 
+# for the application.
+#-------------------------------------------------------------
+
 def bootstrap(
     start_orm: bool = True,
     uow: unit_of_work.AbstractUnitOfWork = unit_of_work.MQTTUnitOfWork(),

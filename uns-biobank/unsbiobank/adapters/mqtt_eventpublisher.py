@@ -2,6 +2,12 @@ import paho.mqtt.client as mqtt
 from loguru import logger
 #from unsbiobank.service_layer import unit_of_work
 
+#--------------------------------------
+# THIS MODULE IS NOW REPLACED BY mqtt_eventconsumer.py in entrypoints/ folder!!! 
+# DISREGARD THIS MODULE IN THE MEANTIME
+#--------------------------------------
+
+
 #using hivemqttclient as a inhertited class for the pub and sub classes
 # class HiveMQTTClient():
 #     def __init__(self, broker_address, port):

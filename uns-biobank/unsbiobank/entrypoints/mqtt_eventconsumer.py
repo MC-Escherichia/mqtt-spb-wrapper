@@ -20,6 +20,12 @@ import funcy
 class HiveMQSubscribe():
 
     def __init__(self, broker_address, port, development = True, bus = None):
+        """
+        Initializes the MQTT subscriber, sets up device objects, 
+        configures command/data values, and connects event handlers. 
+        Prepares the MQTT edge node and devices for communication and 
+        starts the main run loop.
+        """
         super().__init__()
         self.conf = config.configfile["dev"] #TODO: change depending on where application is placed
         self.needrebirth = False
@@ -85,10 +91,18 @@ class HiveMQSubscribe():
     
     #DO NOT use this function in production. only in dev to check for bdseq or seq!
     def preview_birth(self, node):
+        """
+        For development only. Serializes and deserializes a 
+        node's birth payload to preview its structure and logs the result.
+        """
         logger.info(node.deserialize_payload_birth(node.serialize_payload_birth()))
         return
     
     def connect_all_nodes(self):
+        """
+        Attempts to connect the main edge node and SCADA node 
+        to the MQTT broker, retrying until both are connected.
+        """
         _connected = []
         while not _connected:
             _connected.append( self.app.connect(self.conf["mqtt_redis"]["hostname"], self.conf["mqtt_redis"]["port"],  self.conf["mqtt_redis"]["username"],  self.conf["mqtt_redis"]["password"], timeout = 60) )
@@ -99,6 +113,11 @@ class HiveMQSubscribe():
                 time.sleep(1)
     
     def run(self):
+        """
+        Starts the subscriber: connects all nodes, 
+        publishes birth messages for the edge node and SCADA node, 
+        and prepares for data exchange.
+        """
         logger.info(f"initializing subscriber at: {threading.current_thread()}")               
         
         self.connect_all_nodes() 
@@ -121,7 +140,11 @@ class HiveMQSubscribe():
     #     MQTT Subscriber functions
     # ---------------------------------------------------------------
     #TODO: use this to process as ndata/ddata messages
-    def on_message(self, topic, msg):        
+    def on_message(self, topic, msg):   
+        """
+        Handles incoming MQTT messages. Processes NCMD messages, 
+        triggers rebirth if needed, and logs/prints payloads for debugging.
+        """     
         _data = ""
         logger.info(msg)
         # logger.info(str(topic))
@@ -154,6 +177,11 @@ class HiveMQSubscribe():
     
     #TODO: take ncmd/dcmd requests from Hivemq (use for moving into bus/events.py)
     def on_command(self, payload):
+        """
+        Handles incoming command messages. Parses the command, 
+        determines its type (store, retrieve, pick), and dispatches 
+        the appropriate event to the message bus.
+        """
         print(f"Received CMD: {payload}")
         for cmd in payload['metrics']:
             name = cmd["name"]
@@ -182,6 +210,10 @@ class HiveMQSubscribe():
     
     # publishing responses back to hivemq as DDATA
     def publish_response(self, msg, device = None):
+        """
+        Publishes a response message to a specific device (by device number), 
+        updating its data and sending it to the broker.
+        """
         #self.app.data.set_value("CmdResponse", msg)
         if device == 1:
             self.TTLSWNPR149153.data.set_value("CmdResponse", msg)
@@ -196,6 +228,10 @@ class HiveMQSubscribe():
         
         
     def publish_device_status(self, evt: events.BiobankStatusChange, device = None):
+        """
+        Publishes the status of a device based on a BiobankStatusChange event. 
+        Updates device data fields and publishes the new status.
+        """
         dict = asdict(evt) 
         for key, val in dict.items(): 
             if str(key) not in ["device", "hostname"]: 
@@ -246,6 +282,12 @@ class HiveMQSubscribe():
                 
     def publish_job_status(self, hostname, jsonmsg):
         # logger.info("Publishing Job statuses here: ")
+        """
+        Publishes the current job status for a device, 
+        updating job-related fields based on job information in a JSON message.
+        Checks if current job is running via existence in the web response, 
+        or else, status is finished/not running.
+        """
         # find if current job is running via existence in the web response 
         # else, status is finished/not running
         
@@ -288,7 +330,11 @@ class HiveMQSubscribe():
             sys_device.publish_data(send_all=True)
                 
         
-    def publish_latest_error(self, jsonmsg, hostname):
+    def publish_latest_error(self, jsonmsg, hostname):        
+        """
+        Publishes the latest error message to the appropriate device, 
+        updating its data and sending it to the broker
+        """
         if not self.needrebirth:
             if hostname == 1:
                 sys_dev = self.TTLSWNPR149153
@@ -301,9 +347,16 @@ class HiveMQSubscribe():
             sys_dev.publish_data(send_all=True)
     
     def publish_custom_cmd(self, msg):
+        """
+        Publishes a custom command to the SCADA node for the edge node.
+        """
         self.devscada.publish_command_edge_node(self.conf["mqtt_redis"]["edge_node"], msg)  
         
     def publish_heartbeat_dev(self, ctr, device):
+        """
+        Publishes a heartbeat value to a device, 
+        updating its data and sending it to the broker.
+        """
         if not self.needrebirth:
         #if self.app.is_birth_published:
             if device == 1:
@@ -318,6 +371,10 @@ class HiveMQSubscribe():
             return
      
     def publish_queue_data(self, queuelen, device, jobid, nextjob):
+        """
+        Publishes queue-related data (queue length, current job, next job) 
+        to a device       
+        """
         logger.info("checking if queue data is being posted here")
         if device == 1: #for .5ml plttype commands
             self.TTLSWNPR149153.data.set_value("Queue_Length", str(queuelen))
@@ -336,9 +393,12 @@ class HiveMQSubscribe():
         
     # publishing NCMD data messages
     def publish_spb_import(self):
-        #how command is constructed: make a dictionary for the metrics of the payload
-        #first item would be the name of the command itself followed by its value as a string
-        #STXRequest to be changed in future
+        """
+        Publishes a sample "StorePlate" command to the SCADA node, simulating an import operation.
+        - how command is constructed: make a dictionary for the metrics of the payload
+        - first item would be the name of the command itself followed by its value as a string
+        - STXRequest can be changed via UNS views        
+        """
         json_struct = {
             "STXRequest": json.dumps({
                 "Command": {
@@ -370,6 +430,9 @@ class HiveMQSubscribe():
         self.devscada.send_commands(eon_name = self.conf["mqtt_redis"]["edge_node"], commands = json_struct)  
     
     def publish_spb_export(self):
+        """
+        Publishes a sample "RetrievePlate" command to the SCADA node, simulating an export operation.
+        """
         json_struct = {
             "STXRequest": json.dumps({
                 "Command": {
@@ -391,6 +454,9 @@ class HiveMQSubscribe():
         self.devscada.send_commands(eon_name = self.conf["mqtt_redis"]["edge_node"], commands = json_struct)
     
     def publish_spb_pick(self):
+        """
+        Publishes a sample "PickTubes" command to the SCADA node, simulating a tube picking operation.
+        """
         json_struct = {
             "STXRequest": json.dumps({
                 "Command": {
