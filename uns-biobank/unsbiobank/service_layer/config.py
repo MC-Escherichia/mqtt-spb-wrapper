@@ -117,6 +117,6 @@ def create_config(test=False, admin = False):
     #suffix = "dev" if "pytest" not in sys.modules else "test"
     # dev = os.getenv("FLASK_ENV") == "development"
     # suffix = "dev" if "pytest" not in sys.modules else "test"
-    d = dict(mergedicts(configfile["common"], configfile[mode]))
-    
+    #d = dict(mergedicts(configfile["common"], configfile[mode])) #no common existent for now
+    d = dict(configfile[mode])
     return d

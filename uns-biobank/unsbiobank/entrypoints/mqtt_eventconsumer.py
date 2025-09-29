@@ -27,7 +27,7 @@ class HiveMQSubscribe():
         starts the main run loop.
         """
         super().__init__()
-        self.conf = config.configfile["dev"] #TODO: change depending on where application is placed
+        self.conf = config.create_config() #config.configfile["dev"] #TODO: change depending on where application is placed
         self.needrebirth = False
         self.app = MqttSpbEntityEdgeNodeWithDevices(spb_group_name = self.conf["mqtt_redis"]["group_name"],
                                spb_eon_name = self.conf["mqtt_redis"]["edge_node"],
