@@ -82,15 +82,15 @@ class ImportRequest(Event):
                     #     logger.info("No PTb found. using rest of plate data for tube context:")
                     #     tubes.append(Tube(plate['PltTPos']['TbBCR'], plate['PltTPos'], plate['PltTPos']['PTV']) )
                     
-            self.plates.append(Plate(plate['PltBCR'], tubes, plate['PltType']))
-        #self.barcode = plate_fld['PltBCR'] if 'PltUID' not in plate_fld else plate_fld['PltUID']
+            self.plates.append(Plate(plate['RckBCR'], tubes, plate['PltType']))
+        #self.barcode = plate_fld['RckBCR'] if 'PltUID' not in plate_fld else plate_fld['PltUID']
             
         for key in cmd:
             if 'Parameters' == key: 
                 params = cmd[key]
         self.parameters = params if params != [] else None
 
-        # self.plates.append(Plate(plate_fld['PltBCR'], tubes, plate_fld['PltType']))
+        # self.plates.append(Plate(plate_fld['RckBCR'], tubes, plate_fld['PltType']))
         self.purpose = cmd['Partition'] if "Partition" in cmd else None
         self.transferstation = cmd['Transferstation']
         if 'User' in cmd:
@@ -155,7 +155,7 @@ class ExportRequest(Event):
         try: #since plate field is optional...
             plate_fld = ic(request_load['Plates'])
             if 'PltUID' not in plate_fld:
-                self.barcode = plate_fld['PltBCR'] 
+                self.barcode = plate_fld['RckBCR'] 
             else:
                 self.pltuid = plate_fld['PltUID']
                 

@@ -22,6 +22,48 @@ import traceback
 import requests
 
 #TODO: two biobankapi's to represent the two hostnames based on tube/plate size (1.9 , .5 ) 
+class Abstract_Biobank():
+    url:str
+    def send_liconic_cmd(self, xmlcommand, cmdname: str):
+        try:
+            response = requests.post(self.url + cmdname, data=xmlcommand, \
+            headers={'Content-type': 'application/xml; charset=UTF-8'})
+        except Exception as e:
+            logger.warning(e)
+            return "Connection to the Liconic API is broken.  Please check if Liconic system is running Apache server."
+        return response.content
+            
+        
+    def importing(self, cmd: commands.ImportCommand):
+        #use util definition to convert python command to xml
+       
+        logger.info("sending import command")
+        xmlcommand = cmd.toxml()
+        dom = xml.dom.minidom.parseString(xmlcommand) # or xml.dom.minidom.parseString(xml_string)
+        pretty_xml_as_string = ic(dom.toprettyxml())
+        response = self.send_liconic_cmd(xmlcommand, 'import')
+        return response
+          
+    def exporting(self, cmd: commands.ExportCommand):
+        #self.url = 'http://TTLSWNPR149153:8080/Scheduler/webresources/xml/export' 
+        logger.info("sending export command")
+        xmlcommand = cmd.toxml()
+        dom = xml.dom.minidom.parseString(xmlcommand) # or xml.dom.minidom.parseString(xml_string)
+        pretty_xml_as_string = ic(dom.toprettyxml())
+        response = self.send_liconic_cmd(xmlcommand, 'export')
+        return response
+    
+    def picking(self, cmd: commands.PickCommand):
+        #self.url = 'http://TTLSWNPR149153:8080/Scheduler/webresources/xml/pick' 
+        logger.info("sending pick command")
+        xmlcommand = cmd.toxml()
+        dom = xml.dom.minidom.parseString(xmlcommand) # or xml.dom.minidom.parseString(xml_string)
+        pretty_xml_as_string = ic(dom.toprettyxml())
+        response = self.send_liconic_cmd(xmlcommand, 'pick')
+        return response
+
+
+
 
 #receives UNS json commmand requests and converts to xml and POSTS to liconic api
 #covers tube size of 0.5ml

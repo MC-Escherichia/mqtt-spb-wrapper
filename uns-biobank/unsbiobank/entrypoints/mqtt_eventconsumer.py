@@ -409,7 +409,7 @@ class HiveMQSubscribe():
                 },
                 "Plates": [
                     {
-                    "PltBCR": "00900953test",
+                    "RckBCR": "00900953test",
                     "PltMat": "Serum",
                     "PltTPos": [{
                         "PX": "1",
@@ -446,7 +446,7 @@ class HiveMQSubscribe():
                     }]
                 },
                 "Plates": {
-                    "PltBCR": "00900941"
+                    "RckBCR": "00900941"
                 }
             })
             }      
