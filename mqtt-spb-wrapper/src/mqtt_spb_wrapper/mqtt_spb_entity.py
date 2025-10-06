@@ -2,9 +2,9 @@ import time
 import paho.mqtt.client as mqtt
 
 from .spb_base import SpbEntity, SpbTopic, SpbPayloadParser
-from .spb_protobuf import getNodeDeathPayload
-
-
+from .spb_protobuf import getNodeDeathPayload, Payload
+import re
+import base64
 class MqttSpbEntity(SpbEntity):
 
     def __init__(self,
@@ -107,7 +107,10 @@ class MqttSpbEntity(SpbEntity):
         if send_all or self.data.is_updated():
 
             payload_bytes = self.serialize_payload_data(send_all)  # Get the data payload
-
+            # print(payload_bytes)
+            # pb_payload=Payload()
+            # print(pb_payload.ParseFromString(payload_bytes))
+            
             if self._spb_eon_device_name is None:  # EoN
                 topic = "%s/%s/NDATA/%s" % (self._spb_namespace,
                                             self._spb_domain_name,
@@ -300,6 +303,9 @@ class MqttSpbEntity(SpbEntity):
             return False
 
         # send payload to broker
+        #NOTE: attempting to sanitize the \u from the payload here for mqtt engine
+        # sanitized_payload = re.sub(r'[\u0000-\u001F]', r'', payload.decode('utf-8', errors='replace'))
+        # res = self._mqtt.publish(topic, sanitized_payload, qos, retrain)
         res = self._mqtt.publish(topic, payload, qos, retrain)
 
         return res.is_published()

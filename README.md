@@ -32,6 +32,16 @@ Then `exit` to go back to top-level shell and `nix build .` will try to build th
 
 `nix develop` will return you to the working environment for the project. 
 
+## Reloading Changes in mqtt-spb-wrapper
+
+If you make changes to the `mqtt-spb-wrapper` subfolder (for example, updating code or pulling new changes from its repository), you need to reload your development environment so that Nix and Poetry recognize the updates. To do this, simply run:
+
+```
+direnv reload .
+```
+
+in your project root directory. This will reload the flake and refresh the environment, ensuring that any changes in `mqtt-spb-wrapper` are picked up by your development shell and Python environment.
+
 ## SPB Troubleshooting
 
 ### How to run the project
