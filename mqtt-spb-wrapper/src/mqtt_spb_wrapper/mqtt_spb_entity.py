@@ -5,6 +5,7 @@ from .spb_base import SpbEntity, SpbTopic, SpbPayloadParser
 from .spb_protobuf import getNodeDeathPayload, Payload
 import re
 import base64
+import json
 class MqttSpbEntity(SpbEntity):
 
     def __init__(self,
@@ -107,7 +108,8 @@ class MqttSpbEntity(SpbEntity):
         if send_all or self.data.is_updated():
 
             payload_bytes = self.serialize_payload_data(send_all)  # Get the data payload
-            # print(payload_bytes)
+            # payload_fin = json.dumps(self.deserialize_payload_data(payload_bytes)).encode('utf-8')
+            # print(payload_fin)
             # pb_payload=Payload()
             # print(pb_payload.ParseFromString(payload_bytes))
             
@@ -306,6 +308,10 @@ class MqttSpbEntity(SpbEntity):
         #NOTE: attempting to sanitize the \u from the payload here for mqtt engine
         # sanitized_payload = re.sub(r'[\u0000-\u001F]', r'', payload.decode('utf-8', errors='replace'))
         # res = self._mqtt.publish(topic, sanitized_payload, qos, retrain)
+        # if not isinstance(payload, str):
+        #     print
+        #     payload_fin = json.dumps(self.deserialize_payload_data(payload)).encode('utf-8')
+        # print(payload_fin)
         res = self._mqtt.publish(topic, payload, qos, retrain)
 
         return res.is_published()

@@ -961,6 +961,8 @@ class MqttSpbEntityEdgeNodeWithDevices(MqttSpbEntity):
                     
                     payload = getNodeDeathPayload(lwtexist=True)
                     payload_bytes = bytearray(payload.SerializeToString())
+                    # payload_fin = json.dumps(self.deserialize_payload_data(payload_bytes)).encode('utf-8')
+                    # print(payload_fin)
                     topic = "spBv1.0/" + device._spb_domain_name + "/DDEATH/" + device._spb_eon_name + "/" + device._spb_eon_device_name
                     self._mqtt.publish(topic, payload_bytes, 0, False)  # Set message
                 
@@ -970,6 +972,8 @@ class MqttSpbEntityEdgeNodeWithDevices(MqttSpbEntity):
                 payload_bytes = bytearray(payload.SerializeToString())
                 if not self.edgenode == None:
                     topic = "spBv1.0/" + self._spb_domain_name + "/NDEATH/" + self._spb_eon_name
+                    # payload_fin = json.dumps(self.deserialize_payload_data(payload_bytes)).encode('utf-8')
+                    # print(payload_fin)
                     self._mqtt.publish(topic, payload_bytes, 0, False)  # Set message 
                 
 
