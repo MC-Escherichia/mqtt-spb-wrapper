@@ -1050,116 +1050,116 @@ class MqttSpbEntityEdgeNodeWithDevices(MqttSpbEntity):
 #         return False
 
 
-class MqttSpbEntityApplication(MqttSpbEntityDevice):
+# class MqttSpbEntityApplication(MqttSpbEntityDevice):
 
-    def __init__(self, spb_group_name, spb_app_entity_name, debug_info=False):
+#     def __init__(self, spb_group_name, spb_app_entity_name, debug_info=False):
 
-        # Initialized the object ( parent class ) with Device_id as None - Configuring it as edge node
-        super().__init__(spb_group_name, spb_app_entity_name, None,
-                         debug_info=debug_info,
-                         filter_cmd_msg=False)
+#         # Initialized the object ( parent class ) with Device_id as None - Configuring it as edge node
+#         super().__init__(spb_group_name, spb_app_entity_name, None,
+#                          debug_info=debug_info,
+#                          filter_cmd_msg=False)
 
-    # Override class method
-    def _mqtt_on_connect(self, client, userdata, flags, rc):
+#     # Override class method
+#     def _mqtt_on_connect(self, client, userdata, flags, rc):
 
-        # Call the parent method
-        super()._mqtt_on_connect(client, userdata, flags, rc)
+#         # Call the parent method
+#         super()._mqtt_on_connect(client, userdata, flags, rc)
 
-        # Subscribe to all group topics
-        if rc == 0:
-            topic = "spBv1.0/" + self.spb_group_name + "/#"
-            self._mqtt.subscribe(topic)
-            logger.info("%s - Subscribed to MQTT topic: %s" % (self._entity_domain, topic))
+#         # Subscribe to all group topics
+#         if rc == 0:
+#             topic = "spBv1.0/" + self.spb_group_name + "/#"
+#             self._mqtt.subscribe(topic)
+#             logger.info("%s - Subscribed to MQTT topic: %s" % (self._entity_domain, topic))
 
 
-class MqttSpbEntityScada(MqttSpbEntity):
+# class MqttSpbEntityScada(MqttSpbEntity):
 
-    def __init__(self, spb_group_name, spb_scada_name, debug_info=False, publish_only = False):
-        self.pub_only = publish_only
-        # Initialized the object ( parent class ) with Device_id as None - Configuring it as edge node
-        super().__init__(spb_group_name, spb_scada_name, None,
-                         debug_info=debug_info,
-                         filter_cmd_msg=False,
-                         entity_is_scada=True)
+#     def __init__(self, spb_group_name, spb_scada_name, debug_info=False, publish_only = False):
+#         self.pub_only = publish_only
+#         # Initialized the object ( parent class ) with Device_id as None - Configuring it as edge node
+#         super().__init__(spb_group_name, spb_scada_name, None,
+#                          debug_info=debug_info,
+#                          filter_cmd_msg=False,
+#                          entity_is_scada=True)
 
-    # Override class method
-    def _mqtt_on_connect(self, client, userdata, flags, rc):
+#     # Override class method
+#     def _mqtt_on_connect(self, client, userdata, flags, rc):
 
-        # Call the parent method
-        super()._mqtt_on_connect(client, userdata, flags, rc)
+#         # Call the parent method
+#         super()._mqtt_on_connect(client, userdata, flags, rc)
 
-        # Subscribe to all group topics
-        if rc == 0:
-            topic = "spBv1.0/" + self.spb_group_name + "/#"
-            if not self.pub_only:
-                self._mqtt.subscribe(topic)
-            logger.info("%s - Subscribed to MQTT topic: %s" % (self._entity_domain, topic))
+#         # Subscribe to all group topics
+#         if rc == 0:
+#             topic = "spBv1.0/" + self.spb_group_name + "/#"
+#             if not self.pub_only:
+#                 self._mqtt.subscribe(topic)
+#             logger.info("%s - Subscribed to MQTT topic: %s" % (self._entity_domain, topic))
 
-    def publish_command_edge_node(self, spb_eon_name, commands):
+#     def publish_command_edge_node(self, spb_eon_name, commands):
 
-        if not self.is_connected():  # If not connected
-            logger.warning(
-                "%s - Could not send publish_command_edge_node(), not connected to MQTT server" % self._entity_domain)
-            return False
+#         if not self.is_connected():  # If not connected
+#             logger.warning(
+#                 "%s - Could not send publish_command_edge_node(), not connected to MQTT server" % self._entity_domain)
+#             return False
 
-        if not isinstance(commands, dict):  # If no data commands as dictionary
-            logger.warning(
-                "%s - Could not send publish_command_edge_node(), commands not provided or not valid. Please provide a dictionary of command:value" % self._entity_domain)
-            return False
+#         if not isinstance(commands, dict):  # If no data commands as dictionary
+#             logger.warning(
+#                 "%s - Could not send publish_command_edge_node(), commands not provided or not valid. Please provide a dictionary of command:value" % self._entity_domain)
+#             return False
 
-        # PAYLOAD
-        payload = getDdataPayload()
+#         # PAYLOAD
+#         payload = getDdataPayload()
 
-        # Add the list of commands to the payload metrics
-        for k in commands:
-            logger.info(commands[k])
-            addMetric(payload, k, None, self._spb_data_type(commands[k]), commands[k])
+#         # Add the list of commands to the payload metrics
+#         for k in commands:
+#             logger.info(commands[k])
+#             addMetric(payload, k, None, self._spb_data_type(commands[k]), commands[k])
 
-        # Send payload if there is new data
-        topic = "spBv1.0/" + self.spb_group_name + "/NCMD/" + spb_eon_name
+#         # Send payload if there is new data
+#         topic = "spBv1.0/" + self.spb_group_name + "/NCMD/" + spb_eon_name
 
-        if payload.metrics:
-            payload_bytes = bytearray(payload.SerializeToString())
-            self._loopback_topic = topic
-            self._mqtt.publish(topic, payload_bytes, 0, False)
+#         if payload.metrics:
+#             payload_bytes = bytearray(payload.SerializeToString())
+#             self._loopback_topic = topic
+#             self._mqtt.publish(topic, payload_bytes, 0, False)
 
-            logger.info("%s - Published COMMAND message to %s" % (self._entity_domain, topic))
+#             logger.info("%s - Published COMMAND message to %s" % (self._entity_domain, topic))
 
-            return True
+#             return True
 
-        logger.warning("%s - Could not publish COMMAND message to %s" % (self._entity_domain, topic))
-        return False
+#         logger.warning("%s - Could not publish COMMAND message to %s" % (self._entity_domain, topic))
+#         return False
 
-    def publish_command_device(self, spb_eon_name, spb_eon_device_name, commands):
+#     def publish_command_device(self, spb_eon_name, spb_eon_device_name, commands):
 
-        if not self.is_connected():  # If not connected
-            logger.warning(
-                "%s - Could not send publish_command_device(), not connected to MQTT server" % self._entity_domain)
-            return False
+#         if not self.is_connected():  # If not connected
+#             logger.warning(
+#                 "%s - Could not send publish_command_device(), not connected to MQTT server" % self._entity_domain)
+#             return False
 
-        if not isinstance(commands, dict):  # If no data commands as dictionary
-            logger.warning(
-                "%s - Could not send publish_command_device(), commands not provided or not valid. Please provide a dictionary of command:value" % self._entity_domain)
-            return False
+#         if not isinstance(commands, dict):  # If no data commands as dictionary
+#             logger.warning(
+#                 "%s - Could not send publish_command_device(), commands not provided or not valid. Please provide a dictionary of command:value" % self._entity_domain)
+#             return False
 
-        # PAYLOAD
-        payload = getDdataPayload()
+#         # PAYLOAD
+#         payload = getDdataPayload()
 
-        # Add the list of commands to the payload metrics
-        for k in commands:
-            addMetric(payload, k, None, self._spb_data_type(commands[k]), commands[k])
+#         # Add the list of commands to the payload metrics
+#         for k in commands:
+#             addMetric(payload, k, None, self._spb_data_type(commands[k]), commands[k])
 
-        # Send payload if there is new data
-        topic = "spBv1.0/" + self.spb_group_name + "/DCMD/" + spb_eon_name + "/" + spb_eon_device_name
+#         # Send payload if there is new data
+#         topic = "spBv1.0/" + self.spb_group_name + "/DCMD/" + spb_eon_name + "/" + spb_eon_device_name
 
-        if payload.metrics:
-            payload_bytes = bytearray(payload.SerializeToString())
-            self._loopback_topic = topic
-            self._mqtt.publish(topic, payload_bytes, 0, False)
+#         if payload.metrics:
+#             payload_bytes = bytearray(payload.SerializeToString())
+#             self._loopback_topic = topic
+#             self._mqtt.publish(topic, payload_bytes, 0, False)
 
-            logger.info("%s - Published COMMAND message to %s" % (self._entity_domain, topic))
+#             logger.info("%s - Published COMMAND message to %s" % (self._entity_domain, topic))
 
-            return True
+#             return True
 
-        logger.warning("%s - Could not publish COMMAND message to %s" % (self._entity_domain, topic))
-        return False
+#         logger.warning("%s - Could not publish COMMAND message to %s" % (self._entity_domain, topic))
+#         return False
