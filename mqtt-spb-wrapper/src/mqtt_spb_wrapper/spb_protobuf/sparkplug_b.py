@@ -11,10 +11,10 @@
 # *   Cirrus Link Solutions - initial implementation
 # ********************************************************************************/
 
-from mqtt_spb_wrapper.spb_protobuf import sparkplug_b_pb2
+from mqtt_spb_wrapper.spb_core import sparkplug_b_pb2
 import time
 from .sparkplug_b_pb2 import Payload
-from mqtt_spb_wrapper.spb_protobuf.array_packer import *
+from mqtt_spb_wrapper.spb_core.array_packer import *
 
 seqNum = 0
 bdSeq = 0
@@ -453,6 +453,7 @@ def addMetricDataset_from_dict(payload, name, alias, data):
         dict_to_dataset_metric(payload, "environmental_data", 1, data)
 
     """
+    
     # Extract columns and data types
     columns = list(data.keys())
 
@@ -466,7 +467,7 @@ def addMetricDataset_from_dict(payload, name, alias, data):
     types = []
     for value in first_row:
         if isinstance(value, int):
-            types.append(DataSetDataType.Int64)
+            types.append(DataSetDataType.Int32)
         elif isinstance(value, float):
             types.append(DataSetDataType.Float)
         elif isinstance(value, str):
@@ -488,7 +489,7 @@ def addMetricDataset_from_dict(payload, name, alias, data):
             value = data[col][i]
             # Add the value based on its type
             if isinstance(value, int):
-                element.long_value = value
+                element.int_value = value
             elif isinstance(value, float):
                 element.float_value = value
             elif isinstance(value, str):
