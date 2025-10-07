@@ -14,7 +14,7 @@
 from mqtt_spb_wrapper.spb_core import sparkplug_b_pb2
 import time
 from .sparkplug_b_pb2 import Payload
-from mqtt_spb_wrapper.spb_core.array_packer import *
+from .array_packer import *
 
 seqNum = 0
 bdSeq = 0

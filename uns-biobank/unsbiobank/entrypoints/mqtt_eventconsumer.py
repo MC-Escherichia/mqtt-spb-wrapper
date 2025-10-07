@@ -49,7 +49,7 @@ class HiveMQSubscribe():
             if "TTLS" in device: #devices for Liconic host metadata
                 setattr(self, device, MqttSpbEntityDevice(self.conf["mqtt_redis"]["group_name"], \
                     self.conf["mqtt_redis"]["edge_node"], \
-                        device, debug_enabled = False))
+                        device, debug = False))
                 tmpdev = getattr(self, device)
                 for title in ["CmdResponse", "Heartbeat", "Queue_Length", "Current_Job", "Current_Job_Status", "Last_Completed_Job", "Next_Job", "Last_Failed_Job"]:
                     tmpdev.data.set_value(title, str("None"))
@@ -57,7 +57,7 @@ class HiveMQSubscribe():
             else: #devices for Liconic devices
                 setattr(self, device.lower(), MqttSpbEntityDevice(self.conf["mqtt_redis"]["group_name"], \
                     self.conf["mqtt_redis"]["edge_node"], \
-                        device, debug_enabled = False))
+                        device, debug = False))
                 tmpdev = getattr(self, device.lower())
                 for item in ["init", "busy", "ready", "error", "door", "disabled"]:
                     if item in ["device"]: #for tags with tag statuses
