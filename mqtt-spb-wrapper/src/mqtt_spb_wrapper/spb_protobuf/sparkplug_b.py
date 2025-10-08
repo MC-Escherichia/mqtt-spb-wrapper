@@ -467,7 +467,7 @@ def addMetricDataset_from_dict(payload, name, alias, data):
     types = []
     for value in first_row:
         if isinstance(value, int):
-            types.append(DataSetDataType.Int32)
+            types.append(DataSetDataType.Int32)#Int64
         elif isinstance(value, float):
             types.append(DataSetDataType.Float)
         elif isinstance(value, str):

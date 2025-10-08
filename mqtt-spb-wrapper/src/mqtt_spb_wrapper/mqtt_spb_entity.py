@@ -66,6 +66,7 @@ class MqttSpbEntity(SpbEntity):
 
         # Publish BIRTH message
         payload_bytes = self.serialize_payload_birth()
+        # payload_fin = json.dumps(self.deserialize_payload_data(payload_bytes)).encode('utf-8')
 
         if self._spb_eon_device_name is None:  # EoN
             topic = "%s/%s/NBIRTH/%s" % (self._spb_namespace,
@@ -109,9 +110,6 @@ class MqttSpbEntity(SpbEntity):
 
             payload_bytes = self.serialize_payload_data(send_all)  # Get the data payload
             # payload_fin = json.dumps(self.deserialize_payload_data(payload_bytes)).encode('utf-8')
-            # print(payload_fin)
-            # pb_payload=Payload()
-            # print(pb_payload.ParseFromString(payload_bytes))
             
             if self._spb_eon_device_name is None:  # EoN
                 topic = "%s/%s/NDATA/%s" % (self._spb_namespace,
@@ -225,6 +223,7 @@ class MqttSpbEntity(SpbEntity):
                                                    self._spb_group_name,
                                                    self._spb_eon_name,
                                                    self._spb_eon_device_name)
+                # payload_fin = json.dumps(self.deserialize_payload_data(payload_bytes)).encode('utf-8')
                 self._mqtt_payload_set_last_will(topic, payload_bytes)  # Set message
 
         # MQTT Connect
@@ -264,6 +263,7 @@ class MqttSpbEntity(SpbEntity):
                 else:  # Normal node
                     payload = getNodeDeathPayload()
                     payload_bytes = bytearray(payload.SerializeToString())
+                    # payload_fin = json.dumps(self.deserialize_payload_data(payload_bytes)).encode('utf-8')
                     if self._spb_eon_device_name is None:  # EoN
                         topic = "%s/%s/NDEATH/%s" % (self._spb_namespace,
                                                      self._spb_group_name,
@@ -394,7 +394,8 @@ class MqttSpbEntity(SpbEntity):
         payload = SpbPayloadParser().parse_payload(msg.payload)
 
         # Add the timestamp when the message was received
-        payload['timestamp_rx'] = msg_ts_rx
+        if payload:
+            payload['timestamp_rx'] = msg_ts_rx
 
         # Execute the callback function if it is not None
         if self.on_message is not None:

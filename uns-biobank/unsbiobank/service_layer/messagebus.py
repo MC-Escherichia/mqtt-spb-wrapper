@@ -41,7 +41,7 @@ class MessageBus(pykka.ThreadingActor):
     def handle(self, message: Message): #handling any message puts on main thread
         self.queue.append(message)
         self.results = []
-        logger.info(f"handling message in bus at: {threading.current_thread()}")
+        # logger.info(f"handling message in bus at: {threading.current_thread()}")
         while len(self.queue) > 0:
             message = self.queue.popleft() 
             if isinstance(message, events.Event):

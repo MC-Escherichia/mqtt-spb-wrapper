@@ -45,8 +45,32 @@ configfile = {
             "password": "",
             "port": 8080
         }
-  },
-  "dev": {
+    },
+    "local": {
+        "env": "local",
+        "mqtt_server_type": "hivemq",
+        "mqtt_redis": {
+            "hostname": "tarpmpduns04d.regeneron.regn.com",
+            "username": None,
+            "password": None,
+            "port": 1883,
+            "group_name": "biobanktest", #
+            "edge_node": "unsbiobank",
+            "device": "LiconicAPI",
+            "timeout": 60
+        },
+        "liconicapi1": {
+            "hostname": "TTLSWNPR149153.regeneron.regn.com",
+            "password": "",
+            "port": 8080
+        },
+        "liconicapi2": {
+            "hostname": "TTLSWNPR149071.regeneron.regn.com", #need to find out second Liconic server name to replace here..
+            "password": "",
+            "port": 8080
+        }
+    },
+    "dev": {
         "env": "dev",
         "mqtt_server_type": "hivemq",
         "mqtt_redis": {
@@ -69,8 +93,8 @@ configfile = {
             "password": "",
             "port": 8080
         }
-  },
-  "prod": {
+    },
+    "prod": {
         "env": "prod",
         "mqtt_server_type": "hivemq",
         "mqtt_redis": {
@@ -107,7 +131,7 @@ def create_config(test=False, admin = False):
     #NOTE: manually setting env to local will give same db as dev
     # difference is where we place flask static storage for reports
     elif os.getenv("FLASK_ENV")=="local":
-      mode = "dev"
+      mode = "local"
     else:
       mode = "prod"
 

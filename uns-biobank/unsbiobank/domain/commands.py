@@ -73,7 +73,7 @@ class ImportCommand(Command):
         
         #picks out platetype from plates
         #throws error if plate is empty
-        ic(json_data)
+        logger.info(json.dumps(json_data))
         return util.json_to_xml(json.dumps(json_data))
 
     #maps a plate's size to a specific type
@@ -112,7 +112,7 @@ class ExportCommand(Command):
             json_data['STXRequest']['Command']['Parameters'] = self.parameters
         if self.barcode != None:
             json_data['STXRequest']['Plates'] = {"PltBCR": self.barcode}
-        ic(json_data)
+        logger.info(json.dumps(json_data))
         return util.json_to_xml(json.dumps(json_data))
     
 
@@ -171,6 +171,6 @@ class PickCommand(Command):
         
         #json_data['STXRequest']["Tubes"] = self.tubes
         
-        ic(json_data)
+        logger.info(json.dumps(json_data))
         return util.json_to_xml(json.dumps(json_data))
 
