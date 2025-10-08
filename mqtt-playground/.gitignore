@@ -1,0 +1,18 @@
+# Node modules
+node_modules/
+npm-debug.log*
+
+# System certificates (copied from host)
+ca-certificates.crt
+
+# Docker volumes
+broker/data/*
+broker/logs/*
+
+# IDE files
+.vscode/
+.idea/
+
+# OS files
+.DS_Store
+Thumbs.db

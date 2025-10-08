@@ -461,19 +461,19 @@ class SpbEntity:
     Initialize the class and set some basic configuration parameters.
 
     Args:
-        spb_domain_name (str): spB Domain name
+        spb_group_name (str): spB Domain name
         spb_eon_name (str): spB Edge of Network (EoN) node name
         spb_eon_device_name (str, optional): spB Edge of Network Devide (EoND) node name. If set to None, the entity is of an EoN type.
-        debug_enabled ( bool, optional): Enable console debug messages
+        debug ( bool, optional): Enable console debug messages
         debug_id ( str, optional ): Console debug identification for the class messages.
     """
 
     def __init__(
             self,
-            spb_domain_name: str,
+            spb_group_name: str,
             spb_eon_name: str,
             spb_eon_device_name: str = None,
-            debug_enabled: bool = False,
+            debug: bool = False,
             debug_id: str = "SPB_ENTITY",
     ):
 
@@ -486,21 +486,21 @@ class SpbEntity:
         self.commands = MetricGroup(birth_prefix="")
 
         # Private members -----------
-        self._spb_domain_name = spb_domain_name
+        self._spb_group_name = spb_group_name
         self._spb_eon_name = spb_eon_name
         self._spb_eon_device_name = spb_eon_device_name
 
         if spb_eon_device_name is None:
-            self._entity_domain = "spBv1.%s.%s" % (self._spb_domain_name, self._spb_eon_name)
+            self._entity_domain = "spBv1.%s.%s" % (self._spb_group_name, self._spb_eon_name)
         else:
-            self._entity_domain = "spBv1.%s.%s.%s" % (self._spb_domain_name, self._spb_eon_name, self._spb_eon_device_name)
+            self._entity_domain = "spBv1.%s.%s.%s" % (self._spb_group_name, self._spb_eon_name, self._spb_eon_device_name)
 
         if spb_eon_device_name is None:
             self._entity_name = self._spb_eon_name
         else:
             self._entity_name = self._spb_eon_device_name
 
-        self._debug_enabled = debug_enabled     # Debug parameters
+        self._debug_enabled = debug     # Debug parameters
         self._debug_id = debug_id
         self._update_debug_id()
 
@@ -521,7 +521,7 @@ class SpbEntity:
         """
 
 
-        temp = {'spb_domain_name': self._spb_domain_name,
+        temp = {'spb_group_name': self._spb_group_name,
                 'spb_eon_name': self._spb_eon_name}
 
         if self._spb_eon_device_name is not None:
@@ -583,8 +583,8 @@ class SpbEntity:
         self._update_debug_id()
 
     @property
-    def spb_domain_name(self):
-        return self._spb_domain_name
+    def spb_group_name(self):
+        return self._spb_group_name
 
     @property
     def spb_eon_name(self):
@@ -885,7 +885,7 @@ class SpbEntity:
 
         payload = SpbPayloadParser(data_bytes).payload
 
-        if payload is not None:
+        if payload:
 
             # Iterate over the metrics to update the data fields
             for field in payload.get('metrics', []):
@@ -896,7 +896,9 @@ class SpbEntity:
                     metric_value=field
                 )
 
-        return payload
+            return payload
+        else:
+            return None
 
     def serialize_payload_cmd(self, send_all=False):
 
@@ -957,7 +959,7 @@ class SpbTopic:
         Name space representation ( default - spBv1.0 )
         """
 
-        self.domain_name = None
+        self.group_name = None
         """
         spB domain name
         """
@@ -1002,13 +1004,13 @@ class SpbTopic:
             raise ValueError(f"Invalid topic string: {topic_str}")
 
         # Check name space
-        if topic_fields[0] != "spBv1.0" and topic_fields[0] != "sspBv1.0":
+        if topic_fields[0] != "spBv1.0":
             raise ValueError(f"Invalid topic string: {topic_str}")
 
         self.topic = topic_str
 
         self.namespace = topic_fields[0]
-        self.domain_name = topic_fields[1]
+        self.group_name = topic_fields[1]
         self.message_type = topic_fields[2]
         self.eon_name = None
         self.eon_device_name = None
@@ -1025,7 +1027,7 @@ class SpbTopic:
             self.eon_device_name = topic_fields[4]
             self.entity_name = self.eon_device_name
 
-        self.domain = "%s.%s.%s" % (self.namespace, self.domain_name, self.eon_name)
+        self.domain = "%s.%s.%s" % (self.namespace, self.group_name, self.eon_name)
         if self.eon_device_name is not None:
             self.domain += ".%s" % self.eon_device_name
 
@@ -1043,7 +1045,7 @@ class SpbTopic:
 
         out = "%s/%s/%s/%s" % (
             self.namespace,
-            self.domain_name,
+            self.group_name,
             self.message_type,
             self.eon_name,
         )
@@ -1053,16 +1055,14 @@ class SpbTopic:
 
         return out
 
+
 class SpbPayloadParser:
     """
-        Class to parse binary payloads into dictionary
+    Class to parse binary SparkplugB payloads into dictionaries with decoded values
     """
 
     def __init__(self, payload_data=None):
-
         self.payload = None
-
-        # If data is passed, then process it
         if payload_data is not None:
             self.parse_payload(payload_data)
 
@@ -1077,63 +1077,161 @@ class SpbPayloadParser:
 
     def parse_payload(self, payload_data):
         """
-           Parse MQTT sparkplug B payload bytes ( protobuff ) into JSON
-        :param payload_data: bytes ( protobuff )
-        :return:  Dictionary or None if fails
+        Parse MQTT SparkplugB payload bytes (protobuf) into a dictionary
+        :param payload_data: bytes (protobuf payload)
+        :return: dictionary or None if parsing fails
         """
         pb_payload = Payload()
+        payload = None
 
         try:
             pb_payload.ParseFromString(payload_data)
-            payload = MessageToDict(pb_payload)  # Convert it to DICT for easy handeling
 
+            if not str(pb_payload):
+                raise ValueError("Invalid payload")
 
-            if "metrics" in payload.keys():
-                for i in range(len(payload['metrics'])):
+            payload = MessageToDict(pb_payload)
 
-                    # value - Add the metrics [TYPE_value] field into [value] field for convenience
-                    for k in payload['metrics'][i].keys():
-                        if "Value" in k:
-                            payload['metrics'][i]['value'] = payload['metrics'][i][k]
-                            break
+            if "metrics" in payload:
 
-                    # PARSE values - If value is numeric type, convert it
-                    if payload['metrics'][i]['datatype'] == MetricDataType.Double or payload['metrics'][i]['datatype'] == MetricDataType.Float:
-                        payload['metrics'][i]['value'] = float(payload['metrics'][i]['value'])
-                    elif payload['metrics'][i]['datatype'] >= MetricDataType.Int8 and payload['metrics'][i]['datatype'] <= MetricDataType.UInt64:
-                        payload['metrics'][i]['value'] = int(payload['metrics'][i]['value'])
-                    elif payload['metrics'][i]['datatype'] == MetricDataType.Boolean:
-                        payload['metrics'][i]['value'] = bool(payload['metrics'][i]['value'])
-                    elif payload['metrics'][i]['datatype'] == MetricDataType.DateTime:
+                for metric in payload["metrics"]:
+
+                    # Parse properties
+                    if "properties" in metric:
+                        metric["properties"]["key_value"] = self._decode_metric_property_values(metric)  # parse and decode the properties
+
+                    # Extract a common value field for convenience
+                    value = self._decode_metric_value(metric)
+                    if value is None:   # If no value, skip this metric
+                        continue
+
+                    metric["value"] = value
+
+                    # Force alias to int if present
+                    if "alias" in metric:
                         try:
-                            payload['metrics'][i]['value'] = datetime.fromtimestamp(int(payload['metrics'][i]['value']) / 1000)
-                        except:
-                            pass
-                    elif payload['metrics'][i]['datatype'] == MetricDataType.Bytes or payload['metrics'][i]['datatype'] == MetricDataType.File:
-                        try:
-                            payload['metrics'][i]['value'] = base64.b64decode(payload['metrics'][i]['value'])
-                        except:
+                            metric["alias"] = int(metric["alias"])
+                        except (ValueError, TypeError):
                             pass
 
-                    # BUG FIX - Decoder makes alias as string, force alias to be int
-                    try:
-                        payload['metrics'][i]['alias'] = int(payload['metrics'][i]['alias'])
-                    except:
-                        pass
-
-        except Exception as e:
-
-            # Check if payload is from SCADA
+        except Exception:
+            # Possibly a status message ("ONLINE" / "OFFLINE")
             try:
                 _payload = payload_data.decode()
-            except Exception as e1:
-                return None
+                if _payload in {"ONLINE", "OFFLINE"}:
+                    self.payload = _payload
+                    return self.payload
+            except Exception:
+                pass
 
-            if _payload == "OFFLINE" or _payload == "ONLINE":
-                self.payload = _payload
-                return self.payload
+        self.payload = payload
+        return self.payload
 
+    def _decode_metric_value(self, metric):
+        """
+        Decode the actual value based on datatype and raw fields
+        """
+        datatype = metric.get("datatype")
+        value_field = next((k for k in metric if k.endswith("Value")), None)
+
+        if not value_field:
+            return None  # Nothing to decode
+
+        raw_val = metric.get(value_field)
+
+        if datatype is None or raw_val is None:
             return None
 
-        self.payload = payload  # Save the current payload
-        return self.payload
+        # Parse the data value based on datatype
+        return self._decode_value(datatype, raw_val)
+
+    def _decode_metric_property_values(self, metric):
+        """
+        Decode and detect the metric properties and parse the actual value based on datatype and raw fields
+        """
+
+        if "properties" not in metric:  # There must be a properties field
+            return {}
+
+        keys = metric["properties"].get("keys", {})
+        values = metric["properties"].get("values", {})
+
+        if len(keys) != len(values):    # Sizes must be the same
+            return {}
+
+        property_values = {}    # To store the results
+
+        # Iterate over the properties
+        for index in range(len(keys)):
+
+            # Extract fields
+            name = keys[index]
+            datatype = values[index].get("type", None)
+            value_field = next((k for k in values[index] if k.endswith("Value")), None)
+
+            if not value_field or not datatype: # Nothing to decode
+                continue    # Skip this property
+
+            raw_val = values[index].get(value_field, None)    # Get the actual value
+
+            if raw_val is None:
+                continue    # Skip this property
+
+            # Parse the data value based on datatype
+            property_values[name] = self._decode_value(datatype, raw_val)
+
+        return property_values  # Return the result
+
+    def _decode_value(self, datatype, raw_val):
+
+        # Numeric types
+        if datatype in [MetricDataType.Float, MetricDataType.Double]:
+            return float(raw_val)
+
+        elif datatype in [
+            MetricDataType.Int8, MetricDataType.Int16,
+            MetricDataType.Int32, MetricDataType.Int64
+        ]:
+            bit_width = {
+                MetricDataType.Int8: 8,
+                MetricDataType.Int16: 16,
+                MetricDataType.Int32: 32,
+                MetricDataType.Int64: 64,
+            }.get(datatype)
+            return self._fix_signed_int(int(raw_val), bit_width)
+
+        elif datatype in [MetricDataType.UInt8, MetricDataType.UInt16, MetricDataType.UInt32]:
+            return int(raw_val)  # unsigned, already fine
+
+        elif datatype == MetricDataType.UInt64:
+            return int(raw_val)
+
+        elif datatype == MetricDataType.Boolean:
+            return bool(raw_val)
+
+        elif datatype == MetricDataType.DateTime:
+            try:
+                return datetime.fromtimestamp(int(raw_val) / 1000)
+            except Exception:
+                return raw_val
+
+        elif datatype in [MetricDataType.Bytes, MetricDataType.File]:
+            try:
+                return base64.b64decode(raw_val)
+            except Exception:
+                return raw_val
+
+        else:
+            return raw_val  # Fallback
+
+    @staticmethod
+    def _fix_signed_int(val, bits):
+        """
+        Reinterpret an unsigned integer as a signed value of bit width
+        """
+        mask = (1 << bits) - 1
+        val = val & mask
+        sign_bit = 1 << (bits - 1)
+        if val & sign_bit:
+            val -= (1 << bits)
+        return val

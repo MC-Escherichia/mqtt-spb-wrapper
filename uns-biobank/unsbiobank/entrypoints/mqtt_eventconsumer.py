@@ -31,10 +31,10 @@ class HiveMQSubscribe():
         self.needrebirth = False
         self.app = MqttSpbEntityEdgeNodeWithDevices(spb_group_name = self.conf["mqtt_redis"]["group_name"],
                                spb_eon_name = self.conf["mqtt_redis"]["edge_node"],
-                               debug_info = True) #debug is true
+                               debug_info = True, include_spb_rebirth=True) #debug is true
         
         #setting up cmds/data values for edge node and scada entities
-        self.app.commands.set_value("STXRequest", "{}", spb_data_type=12)
+        self.app.commands.set_value("STXRequest", "{}" ) #, spb_data_type=12)
         self.app.commands.set_value("Node Control/Rebirth", False)
         #self.app.edgenode.data.set_value("STXRequest", "{}", spb_data_type = 12)
         
@@ -49,7 +49,7 @@ class HiveMQSubscribe():
             if "TTLS" in device: #devices for Liconic host metadata
                 setattr(self, device, MqttSpbEntityDevice(self.conf["mqtt_redis"]["group_name"], \
                     self.conf["mqtt_redis"]["edge_node"], \
-                        device, debug_enabled = False))
+                        device, debug = False))
                 tmpdev = getattr(self, device)
                 for title in ["CmdResponse", "Heartbeat", "Queue_Length", "Current_Job", "Current_Job_Status", "Last_Completed_Job", "Next_Job", "Last_Failed_Job"]:
                     tmpdev.data.set_value(title, str("None"))
@@ -57,7 +57,7 @@ class HiveMQSubscribe():
             else: #devices for Liconic devices
                 setattr(self, device.lower(), MqttSpbEntityDevice(self.conf["mqtt_redis"]["group_name"], \
                     self.conf["mqtt_redis"]["edge_node"], \
-                        device, debug_enabled = False))
+                        device, debug = False))
                 tmpdev = getattr(self, device.lower())
                 for item in ["init", "busy", "ready", "error", "door", "disabled"]:
                     if item in ["device"]: #for tags with tag statuses
@@ -439,14 +439,14 @@ class HiveMQSubscribe():
                     "Cmd": "RetrievePlate",
                     "User": "PMPDBiobank_user",
                     "Transferstation": "1",
-                    "PltType": "1.9ml", 
+                    "PltType": "0.5ml", 
                     "Parameters": [{
                         "Parameter": "Target Partition",
-                        "Value": "Test_21"
+                        "Value": "Storage1"
                     }]
                 },
                 "Plates": {
-                    "RckBCR": "00900941"
+                    "RckBCR": "MK01353383"
                 }
             })
             }      
