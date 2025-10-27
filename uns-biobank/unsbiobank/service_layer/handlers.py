@@ -18,7 +18,7 @@ def handle_import_request(evt: events.ImportRequest, uow: unit_of_work.AbstractU
         # and each plate has its own plate type
         
         for plate in evt.plates:
-            cmd = commands.ImportCommand(f"{util.nearest_second()}_Import_jason.cariaga", evt.userid, evt.purpose_to_partition(), evt.transferstation, plate, biobankid = evt.platetype_to_cmd(plate))
+            cmd = commands.ImportCommand(f"{util.nearest_second()}_Import_jason.cariaga", evt.userid, evt.purpose_to_partition(plate), evt.transferstation, plate, biobankid = evt.platetype_to_cmd(plate))
             uow.biobankqueue.add_job(cmd)
             #response = uow.enqueue(commands.ImportCommand(f"{util.nearest_second()}_Import_jason.cariaga", 'jason.cariaga', evt.purpose_to_partition(), evt.transferstation, plate)) 
         

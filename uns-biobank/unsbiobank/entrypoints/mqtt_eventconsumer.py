@@ -31,10 +31,10 @@ class HiveMQSubscribe():
         self.needrebirth = False
         self.app = MqttSpbEntityEdgeNodeWithDevices(spb_group_name = self.conf["mqtt_redis"]["group_name"],
                                spb_eon_name = self.conf["mqtt_redis"]["edge_node"],
-                               debug_info = True, include_spb_rebirth=True) #debug is true
+                               debug_info = True)#, include_spb_rebirth=True) #debug is true
         
         #setting up cmds/data values for edge node and scada entities
-        self.app.commands.set_value("STXRequest", "{}" ) #, spb_data_type=12)
+        self.app.commands.set_value("STXRequest", "{}", spb_data_type=12)
         self.app.commands.set_value("Node Control/Rebirth", False)
         #self.app.edgenode.data.set_value("STXRequest", "{}", spb_data_type = 12)
         
@@ -315,14 +315,16 @@ class HiveMQSubscribe():
         if json.loads(jsonmsg)['sys']['jobs']:
             jobids = [job["@uid"] for job in json.loads(jsonmsg)['sys']['jobs']['job'] ] #\
                 #if "@uid" in json.loads(jsonmsg)["sys"]["jobs"]["job"] else [job["@id"] for job in json.loads(jsonmsg)["sys"]["jobs"]["job"] ]
-            logger.info(jobids)
+            #logger.info(jobids)
             
             if curjob in jobids:
+                logger.info(jobids)
                 logger.info("found matching job. Job currently running")
                 sys_device.data.set_value("Current_Job_Status", "Running")
             else:
                 sys_device.data.set_value("Current_Job_Status", "Completed / Waiting for Next Job")
                 if not curjob == "None":
+                    logger.info(jobids)
                     sys_device.data.set_value("Last_Completed_Job", curjob)
                 sys_device.data.set_value("Current_Job", "None")
                 
@@ -399,6 +401,7 @@ class HiveMQSubscribe():
         - first item would be the name of the command itself followed by its value as a string
         - STXRequest can be changed via UNS views        
         """
+        #NOTE: on TbBCR, assume that the tube barcodes use a Ax: prefix to indicate the well field of the tube
         json_struct = {
             "STXRequest": json.dumps({
                 "Command": {
@@ -409,14 +412,28 @@ class HiveMQSubscribe():
                 },
                 "Plates": [
                     {
-                    "RckBCR": "00900953test",
+                    "RckBCR": "009009test",
                     "PltMat": "Serum",
                     "PltTPos": [{
                         "PX": "1",
                         "PY": "1",
                         "PYA": "A",
                         "PTV": "1",
-                        "TbBCR": "0090095311"
+                        "TbBCR": "A1:009009test1"
+                    },
+                                {
+                        "PX": "1",
+                        "PY": "2",
+                        "PYA": "A",
+                        "PTV": "1",
+                        "TbBCR": "A1:009009test2"
+                    },
+                                {
+                        "PX": "1",
+                        "PY": "3",
+                        "PYA": "A",
+                        "PTV": "1",
+                        "TbBCR": "A1:009009test2"
                     }],
                     "PltType": "0.5ml"
                 }
@@ -446,7 +463,7 @@ class HiveMQSubscribe():
                     }]
                 },
                 "Plates": {
-                    "RckBCR": "MK01353383"
+                    "RckBCR": "00900940"
                 }
             })
             }      

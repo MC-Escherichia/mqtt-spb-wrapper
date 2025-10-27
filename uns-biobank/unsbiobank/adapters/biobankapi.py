@@ -40,7 +40,8 @@ class Abstract_Biobank():
         logger.info("sending import command")
         xmlcommand = cmd.toxml()
         dom = xml.dom.minidom.parseString(xmlcommand) # or xml.dom.minidom.parseString(xml_string)
-        pretty_xml_as_string = ic(dom.toprettyxml())
+        pretty_xml_as_string = dom.toprettyxml()
+        logger.info(pretty_xml_as_string)
         response = self.send_liconic_cmd(xmlcommand, 'import')
         return response
           
@@ -49,7 +50,8 @@ class Abstract_Biobank():
         logger.info("sending export command")
         xmlcommand = cmd.toxml()
         dom = xml.dom.minidom.parseString(xmlcommand) # or xml.dom.minidom.parseString(xml_string)
-        pretty_xml_as_string = ic(dom.toprettyxml())
+        pretty_xml_as_string = dom.toprettyxml()
+        logger.info(pretty_xml_as_string)
         response = self.send_liconic_cmd(xmlcommand, 'export')
         return response
     
@@ -58,7 +60,8 @@ class Abstract_Biobank():
         logger.info("sending pick command")
         xmlcommand = cmd.toxml()
         dom = xml.dom.minidom.parseString(xmlcommand) # or xml.dom.minidom.parseString(xml_string)
-        pretty_xml_as_string = ic(dom.toprettyxml())
+        pretty_xml_as_string = dom.toprettyxml()
+        logger.info(pretty_xml_as_string)
         response = self.send_liconic_cmd(xmlcommand, 'pick')
         return response
 
@@ -108,7 +111,8 @@ class LiconicBioBankAPI():
         logger.info("sending import command")
         xmlcommand = cmd.toxml()
         dom = xml.dom.minidom.parseString(xmlcommand) # or xml.dom.minidom.parseString(xml_string)
-        pretty_xml_as_string = ic(dom.toprettyxml())
+        pretty_xml_as_string = dom.toprettyxml()
+        logger.info(pretty_xml_as_string)
         response = self.send_liconic_cmd(xmlcommand, 'import')
         return response
           
@@ -121,7 +125,8 @@ class LiconicBioBankAPI():
         logger.info("sending export command")
         xmlcommand = cmd.toxml()
         dom = xml.dom.minidom.parseString(xmlcommand) # or xml.dom.minidom.parseString(xml_string)
-        pretty_xml_as_string = ic(dom.toprettyxml())
+        pretty_xml_as_string = dom.toprettyxml()
+        logger.info(pretty_xml_as_string)
         response = self.send_liconic_cmd(xmlcommand, 'export')
         return response
     
@@ -130,7 +135,8 @@ class LiconicBioBankAPI():
         logger.info("sending pick command")
         xmlcommand = cmd.toxml()
         dom = xml.dom.minidom.parseString(xmlcommand) # or xml.dom.minidom.parseString(xml_string)
-        pretty_xml_as_string = ic(dom.toprettyxml())
+        pretty_xml_as_string = dom.toprettyxml()
+        logger.info(pretty_xml_as_string)
         response = self.send_liconic_cmd(xmlcommand, 'pick')
         return response
 
@@ -168,7 +174,8 @@ class LiconicBiobankAPI_2():
         logger.info("sending import command")
         xmlcommand = cmd.toxml()
         dom = xml.dom.minidom.parseString(xmlcommand) # or xml.dom.minidom.parseString(xml_string)
-        pretty_xml_as_string = ic(dom.toprettyxml())
+        pretty_xml_as_string = dom.toprettyxml()
+        logger.info(pretty_xml_as_string)
         response = self.send_liconic_cmd(xmlcommand, 'import')
         return response
           
@@ -177,7 +184,8 @@ class LiconicBiobankAPI_2():
         logger.info("sending export command")
         xmlcommand = cmd.toxml()
         dom = xml.dom.minidom.parseString(xmlcommand) # or xml.dom.minidom.parseString(xml_string)
-        pretty_xml_as_string = ic(dom.toprettyxml())
+        pretty_xml_as_string = dom.toprettyxml()
+        logger.info(pretty_xml_as_string)
         response = self.send_liconic_cmd(xmlcommand, 'export')
         return response
     
@@ -186,7 +194,8 @@ class LiconicBiobankAPI_2():
         logger.info("sending pick command")
         xmlcommand = cmd.toxml()
         dom = xml.dom.minidom.parseString(xmlcommand) # or xml.dom.minidom.parseString(xml_string)
-        pretty_xml_as_string = ic(dom.toprettyxml())
+        pretty_xml_as_string = dom.toprettyxml()
+        logger.info(pretty_xml_as_string)
         response = self.send_liconic_cmd(xmlcommand, 'pick')
         return response
     

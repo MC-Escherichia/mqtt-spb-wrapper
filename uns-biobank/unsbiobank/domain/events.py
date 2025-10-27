@@ -7,6 +7,7 @@ from icecream import ic
 from unsbiobank.domain.udt import Plate, Tube, Parameter
 import threading
 from unsbiobank.domain import util
+import os
 
 #writing events and commands having an event class (internal) and an external event class which specifies the topic (would be a class property) to publish to
 class Event:
@@ -20,7 +21,34 @@ class Event:
         else: 
             return 3 
         
-    pass
+    # map partition type from UI to a usable partition value for the XML command
+    # gets called in handlers - acts as bridge for giving partition information to command
+    def purpose_to_partition(self, plate):
+        #1. Protein control retain
+        #2. Analyte        
+        #NOTE: we are only using below block as a test before we conclude the final
+        #destinations for the mapping:
+        #TODO: create block of code where using dev just has plates sent to a fixed partition, but
+        # prod has partitions setup in certain locations
+        if os.getenv("FLASK_ENV")=="development" or os.getenv("FLASK_ENV")=="local": #uses fixed partitions for local/dev work
+            if '.5' in plate.size:
+                return "Storage1"
+            elif '1.9' in plate.size:
+                return "Test_21"
+            else: 
+                logger.error("Incorrect plate size.  Please try a command request with a proper plate size.")         
+        else: #handles prod deployments
+            if '.5' in plate.size:
+                return "Storage1"
+            elif '1.9' in plate.size:
+                return "Test_21"
+            else: 
+                logger.error("Incorrect plate size.  Please try a command request with a proper plate size.") 
+        # if self.purpose == 'Protein Control Retain':
+        #     logger.info("found matching purpose. changing to alternate name now:")
+        #     self.purpose = "Storage1"
+        return
+        
 
 # @dataclass
 # class JobResponse(Event):
@@ -74,7 +102,8 @@ class ImportRequest(Event):
                 for tube in plate['PltTPos']:
                     ic(tube) 
                     tubepos = {"PX": tube["PX"], "PY":tube["PY"], "PYA":tube["PYA"], "PTV":tube["PTV"]}
-                    tubes.append(Tube(tube['TbBCR'], tubepos, tube['PTV']) )
+                    #NOTE: what to do with prefix of TbBCR?
+                    tubes.append(Tube(tube['TbBCR'].split(':')[1], tubepos, tube['PTV']) ) #TODO: need to split the string so that Ax: prefix is removed from barcode
                     # if 'PTb' in plate['PltTPos']: #PTb is tube metadata including tube barcode, material, concentration, etc
                     #     tubes.append(Tube(plate['PltTPos']['TbBCR'], plate_fld['PltTPos'], plate_fld['PltTPos']['PTV']) )
                     #     ## tubes.append( Tube(plate[key]['PTb']['TbBCR'], plate_fld[key], plate_fld[key]['PTV']) ) #We are assuming PTb also has TbBCR..
@@ -115,22 +144,34 @@ class ImportRequest(Event):
             return 3 
     
     #map partition type from UI to a usable partition value for the XML command
-    def purpose_to_partition(self):
-        #1. Protein control retain
-        #2. Analyte        
-        #TODO: we are only using below block as a test before we conclude the final
-        #destinations for the mapping:
-        if self.purpose == 'Protein Control Retain':
-            logger.info("found matching purpose. changing to alternate name now:")
-            self.purpose = "Storage1"
-        
-        #return self.purposemp
-        return self.purpose #use this for the main partition 
+    # def purpose_to_partition(self, plate):
+    #     #1. Protein control retain
+    #     #2. Analyte        
+    #     #NOTE: we are only using below block as a test before we conclude the final
+    #     #destinations for the mapping:
+    #     if os.getenv("FLASK_ENV")=="development" or os.getenv("FLASK_ENV")=="local": #uses fixed partitions for local/dev work
+    #         if '.5' in plate.size:
+    #             return "Storage1"
+    #         elif '1.9' in plate.size:
+    #             return "Test_21"
+    #         else: 
+    #             logger.error("Incorrect plate size.  Please try a command request with a proper plate size.")         
+    #     else: #handles prod deployments
+    #         #TODO: create block of code where using prod
+    #         # has partitions setup in certain locations
+    #         if '.5' in plate.size:
+    #             return "Storage1"
+    #         elif '1.9' in plate.size:
+    #             return "Test_21"
+    #         else: 
+    #             logger.error("Incorrect plate size.  Please try a command request with a proper plate size.") 
+    #     return
+        # return self.purpose #use this for the main partition 
 
 @dataclass
 class ExportRequest(Event):
     transferstation: str
-    #purpose: str #alternative naming for partitions (TBD)
+    #purpose: str #alternative naming for partitions - NOTE: might not be needed for this job since parameters id's purpose
     #plates: Plate #one plate being exported at a time
     parameters: List[str]=None #includes the partition/purpose and whether is a pickjob export
     barcode: str=None #main way to identify plate (either stores barcode or userid)
@@ -188,8 +229,16 @@ class ExportRequest(Event):
     #     else: 
     #         return 3 
     
+    #NOTE: for now we keep this but do we need it now that parameters covers the need of this function?
     def purpose_to_partition(self):
-        return "Storage11" 
+        if '.5' in plate.size:
+            return "Storage1"
+        elif '1.9' in plate.size:
+            return "Test_21"
+        else: 
+            logger.error("Incorrect plate size.  Please try a command request with a proper plate size.") 
+        
+        # return "Storage11" 
 
     
 
@@ -249,10 +298,16 @@ class PickRequest(Event):
     #     else: 
     #         return 3 
     
-    def purpose_to_partition(self):
-        #eventually map purpose (user definited definition of partition) to Liconic partition type
-        #return self.purpose
-        return "Storage11" 
+    # def purpose_to_partition(self):
+    #     #eventually map purpose (user definited definition of partition) to Liconic partition type
+    #     #return self.purpose
+    #     if '.5' in plate.size:
+    #         return "Storage1"
+    #     elif '1.9' in plate.size:
+    #         return "Test_21"
+    #     else: 
+    #         logger.error("Incorrect plate size.  Please try a command request with a proper plate size.") 
+        
 
 
 @dataclass
