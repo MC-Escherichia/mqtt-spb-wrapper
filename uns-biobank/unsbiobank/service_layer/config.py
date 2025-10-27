@@ -78,7 +78,7 @@ configfile = {
             "username": None,
             "password": None,
             "port": 1883,
-            "group_name": "biobank1", #
+            "group_name": "biobank", #
             "edge_node": "unsbiobank",
             "device": "LiconicAPI",
             "timeout": 60
@@ -102,7 +102,7 @@ configfile = {
             "username": None,
             "password": None,
             "port": 1883,
-            "group_name": "biobank",
+            "group_name": "biobank1",
             "edge_node": "unsbiobank",
             "device": "LiconicAPI",
             "timeout": 60

@@ -412,14 +412,28 @@ class HiveMQSubscribe():
                 },
                 "Plates": [
                     {
-                    "RckBCR": "00900953test",
+                    "RckBCR": "009009test",
                     "PltMat": "Serum",
                     "PltTPos": [{
                         "PX": "1",
                         "PY": "1",
                         "PYA": "A",
                         "PTV": "1",
-                        "TbBCR": "A1:0090095311"
+                        "TbBCR": "A1:009009test1"
+                    },
+                                {
+                        "PX": "1",
+                        "PY": "2",
+                        "PYA": "A",
+                        "PTV": "1",
+                        "TbBCR": "A1:009009test2"
+                    },
+                                {
+                        "PX": "1",
+                        "PY": "3",
+                        "PYA": "A",
+                        "PTV": "1",
+                        "TbBCR": "A1:009009test2"
                     }],
                     "PltType": "0.5ml"
                 }
@@ -449,7 +463,7 @@ class HiveMQSubscribe():
                     }]
                 },
                 "Plates": {
-                    "RckBCR": "MK01353383"
+                    "RckBCR": "00900940"
                 }
             })
             }      
