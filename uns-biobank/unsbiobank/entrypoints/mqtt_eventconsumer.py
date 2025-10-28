@@ -31,7 +31,7 @@ class HiveMQSubscribe():
         self.needrebirth = False
         self.app = MqttSpbEntityEdgeNodeWithDevices(spb_group_name = self.conf["mqtt_redis"]["group_name"],
                                spb_eon_name = self.conf["mqtt_redis"]["edge_node"],
-                               debug_info = True)#, include_spb_rebirth=True) #debug is true
+                               debug_info = True, include_spb_rebirth=True) #debug is true
         
         #setting up cmds/data values for edge node and scada entities
         self.app.commands.set_value("STXRequest", "{}", spb_data_type=12)
