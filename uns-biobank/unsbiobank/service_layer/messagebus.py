@@ -30,7 +30,7 @@ class MessageBus(pykka.ThreadingActor):
     #figure out processing queue for threads
     def on_receive(self, message):
         if isinstance(message, Message.__args__):
-            logger.info("message is a command | event | queue model")
+            #logger.info("message is a command | event | queue model")
             return self.handle(message)
         elif message == 'uow':
             return self.uow 
@@ -57,7 +57,9 @@ class MessageBus(pykka.ThreadingActor):
     def handle_event(self, event: events.Event):
         for handler in self.event_handlers[type(event)]:
             try:
-                logger.debug(f"handling event {event} with handler {handler.__name__}")
+                #TODO: set event parser for non job status/heartbeat related handlers
+                if not isinstance(event, events.BiobankJobStatus):
+                    logger.debug(f"handling event {event} with handler {handler.__name__}")
                 handler(event)
                 self.queue.extend(self.uow.collect_new_events())
             except Exception:
