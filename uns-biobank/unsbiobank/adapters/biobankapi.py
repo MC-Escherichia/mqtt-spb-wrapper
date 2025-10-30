@@ -284,8 +284,10 @@ class BiobankWebSocket_1(pykka.ThreadingActor):
                                 logger.warning(message)
                                                             
                         #hostname must remain as 1 for distinction btw other biobank                 
-                        status = events.BiobankStatusChange(device = id, init = message["Device"]["init"] \
-                                , busy = message["Device"]["busy"], ready = message["Device"]["ready"], disabled = message["Device"]["disabled"] \
+                        status = events.BiobankStatusChange(device = id, init = message["Device"]["init"] if 'init' in message["Device"] else None \
+                                , busy = message["Device"]["busy"] if 'busy' in message["Device"] else None \
+                                    , ready = message["Device"]["ready"] if 'ready' in message["Device"] else None \
+                                        , disabled = message["Device"]["disabled"] if 'disabled' in message["Device"] else None \
                                     , error = message["Device"]["error"] if 'error' in message["Device"] else None \
                                         , door = message["Device"]["door"] if 'door' in message["Device"] else None, hostname = 1 ) #hostname = 1 for first server, 2 for 2nd web socket
                         

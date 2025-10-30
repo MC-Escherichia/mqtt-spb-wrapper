@@ -100,7 +100,7 @@ class ImportRequest(Event):
             if 'PltTPos' in plate: #all tube information goes here
                 #try:
                 for tube in plate['PltTPos']:
-                    ic(tube) 
+                    #ic(tube) 
                     tubepos = {"PX": tube["PX"], "PY":tube["PY"], "PYA":tube["PYA"], "PTV":tube["PTV"]}
                     #NOTE: what to do with prefix of TbBCR?
                     tubes.append(Tube(tube['TbBCR'].split(':')[1], tubepos, tube['PTV']) ) #TODO: need to split the string so that Ax: prefix is removed from barcode
