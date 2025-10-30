@@ -169,20 +169,21 @@ class HiveMQSubscribe():
         
         if self.DECODE_PAYLOAD:
             _data = msg if isinstance(msg, str) else json.dumps(msg) #covers dictionary cmds
-            print("RECEIVED PAYLOAD: \n" + datetime.datetime.utcnow().isoformat() + " " + str(topic) + "\n\t\t" + _data)
+            logger.info("RECEIVED PAYLOAD: \n" + datetime.datetime.utcnow().isoformat() + " " + str(topic) + "\n\t\t" + _data)
         
         decodemsg = str(_data)
         #commenting out handle_message since NCMDs go to both on message and on command..
         #self.handle_message(decodemsg, False)
     
     #TODO: take ncmd/dcmd requests from Hivemq (use for moving into bus/events.py)
+    #TODO: find a way to write back to ndata for stxrequest
     def on_command(self, payload):
         """
         Handles incoming command messages. Parses the command, 
         determines its type (store, retrieve, pick), and dispatches 
         the appropriate event to the message bus.
         """
-        print(f"Received CMD: {payload}")
+        logger.info(f"Received CMD: {payload}")
         for cmd in payload['metrics']:
             name = cmd["name"]
             msg = cmd["value"]
