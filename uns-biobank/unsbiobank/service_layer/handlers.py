@@ -39,7 +39,7 @@ def handle_pick_request(evt: events.ImportRequest, uow: unit_of_work.AbstractUni
             logger.error("Tubes not found in command. Aborting now:")
             return
         else:
-            cmd = commands.PickCommand(f"{util.nearest_second()}_Pick_jason.cariaga", evt.userid, evt.purpose_to_partition(), evt.parameters, evt.tubes, evt.platetype_to_cmd())
+            cmd = commands.PickCommand(f"{util.nearest_second()}_Pick_jason.cariaga", evt.userid, evt.purpose_to_partition(plate=None) if not evt.purpose == None else None, evt.parameters, evt.tubes, evt.platetype_to_cmd())
             uow.biobankqueue.add_job(cmd)
             # response = uow.enqueue(commands.PickCommand(f"{util.nearest_second()}_Pick_jason.cariaga", 'jason.cariaga', evt.purpose_to_partition(), evt.parameters, evt.tubes, evt.platetype_to_cmd())) 
     return 

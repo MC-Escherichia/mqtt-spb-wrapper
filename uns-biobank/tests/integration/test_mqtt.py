@@ -88,7 +88,7 @@ def test_mqtt_pick(real_client, pick_job_json):
         uow.spblistener.publish_custom_cmd(query)
         time.sleep(3)
         stored_evt = events.PickRequest(tubes=[{'Tube': '0090093911', \
-            'PlateBCR': '00900939', 'PltTPos': {'PX': '1', 'PY': '1', 'PYA': 'A'}, \
+            'RckBCR': '00900939', 'PltTPos': {'PX': '1', 'PY': '1', 'PYA': 'A'}, \
                 'PltType': 'FluidX 0.5ml'}], parameters=[{'Parameter': 'Target Partition', \
                     'Value': 'Storage11'}, {'Parameter': 'Source Partition', 'Value': \
                         'Interface11'}, {'Parameter': 'Consolidation'}], purpose=None, \

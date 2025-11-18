@@ -58,7 +58,7 @@ class MessageBus(pykka.ThreadingActor):
         for handler in self.event_handlers[type(event)]:
             try:
                 #TODO: set event parser for non job status/heartbeat related handlers
-                if not isinstance(event, events.BiobankJobStatus):
+                if not isinstance(event, events.BiobankJobStatus) or not isinstance(event, events.BiobankJobStatus):
                     logger.debug(f"handling event {event} with handler {handler.__name__}")
                 handler(event)
                 self.queue.extend(self.uow.collect_new_events())

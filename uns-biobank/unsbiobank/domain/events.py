@@ -23,13 +23,16 @@ class Event:
         
     # map partition type from UI to a usable partition value for the XML command
     # gets called in handlers - acts as bridge for giving partition information to command
-    def purpose_to_partition(self, plate):
+    def purpose_to_partition(self, plate = None):
         #1. Protein control retain
         #2. Analyte        
         #NOTE: we are only using below block as a test before we conclude the final
         #destinations for the mapping:
         #TODO: create block of code where using dev just has plates sent to a fixed partition, but
         # prod has partitions setup in certain locations
+        #TODO: Does there need to be a partition/purpose for pick jobs?
+        if plate == None:
+            logger.info("Plate is set as None. Detecting Pick job.  TBD on how to handle it as of now.")
         if os.getenv("FLASK_ENV")=="development" or os.getenv("FLASK_ENV")=="local": #uses fixed partitions for local/dev work
             if '.5' in plate.size:
                 return "Storage1"

@@ -148,21 +148,22 @@ class PickCommand(Command):
         #to be processed in xml
         json_data['STXRequest']["Tubes"] = []
         for tube in self.tubes:
-            if "PlateBCR" in tube:
+            if "RckBCR" in tube:
                 tube_json = {
                         "Tube": tube["Tube"],
                         "Plate": {
-                        "PltBCR": tube["PlateBCR"],
+                        "PltBCR": tube["RckBCR"],
                         "PltType": '1' if '0.5' in tube["PltType"] else '2'
                         }
                     }
+                #NOTE: we do not need PltTPos for pick jobs, but if it exists, will check for exact placement requests
                 if "PltTPos" in tube:
                     tube_json["PltTPos"] = tube['PltTPos']
                     
                 # json_data['STXRequest']["Tubes"].append({ 
                 #     "Tube": tube["Tube"],
                 #     "Plate": {
-                #         "PlateBCR": tube["PlateBCR"]
+                #         "RckBCR": tube["RckBCR"]
                 #     }})
                 json_data['STXRequest']["Tubes"].append(tube_json)
                 

@@ -51,7 +51,7 @@ class HiveMQSubscribe():
                     self.conf["mqtt_redis"]["edge_node"], \
                         device, debug = False))
                 tmpdev = getattr(self, device)
-                for title in ["CmdResponse", "Heartbeat", "Queue_Length", "Current_Job", "Current_Job_Status", "Last_Completed_Job", "Next_Job", "Last_Failed_Job"]:
+                for title in ["CmdResponse", "Heartbeat", "Queue_Length", "Plate_In_Use", "Current_Job", "Current_Job_Status", "Last_Completed_Job", "Next_Job", "Last_Failed_Job"]:
                     tmpdev.data.set_value(title, str("None"))
                     
             else: #devices for Liconic devices
@@ -313,13 +313,18 @@ class HiveMQSubscribe():
             #for some reason this below code does NOT work when both simulators are not on, use above
             #code in case the prod just keeps crashing out
             #TODO: what if msg's ['sys']['jobs'] has nothing?
-            if json.loads(jsonmsg)['sys']['jobs']:
-                jobids = [job["@uid"] for job in json.loads(jsonmsg)['sys']['jobs']['job'] ] #\
+            msgstr = json.loads(jsonmsg)
+            if msgstr['sys']['jobs']:
+                # logger.info(jsonmsg)
+                if not isinstance (msgstr['sys']['jobs']['job'], dict):
+                    jobids = [job["@uid"] for job in msgstr['sys']['jobs']['job'] ]
+                else:
+                    jobids = [ msgstr['sys']['jobs']['job']['@uid'] ]
                     #if "@uid" in json.loads(jsonmsg)["sys"]["jobs"]["job"] else [job["@id"] for job in json.loads(jsonmsg)["sys"]["jobs"]["job"] ]
                 #logger.info(jobids)
                 
                 if curjob in jobids:
-                    logger.info(jobids)
+                    #logger.info(msgstr)
                     logger.info("found matching job. Job currently running")
                     sys_device.data.set_value("Current_Job_Status", "Running")
                 else:
@@ -456,10 +461,10 @@ class HiveMQSubscribe():
                     "Cmd": "RetrievePlate",
                     "User": "PMPDBiobank_user",
                     "Transferstation": "1",
-                    "PltType": "0.5ml", 
+                    "PltType": "0.5ml",#"1.9ml", #"0.5ml", 
                     "Parameters": [{
                         "Parameter": "Target Partition",
-                        "Value": "Storage1"
+                        "Value": "Storage1"#"Test_21"#"Storage1"
                     }]
                 },
                 "Plates": {
@@ -479,29 +484,29 @@ class HiveMQSubscribe():
                 "Command": {
                     "Cmd": "PickTubes",
                     "User": "PMPDBiobank_user",
-                    "PltType" : "1.9ml",  
+                    "PltType" : "0.5ml",  
                     "Parameters": [{
                         "Parameter": "Target Partition",
-                        "Value": "Interface_21"
+                        "Value": "Interface11"
                     },
                     {
                         "Parameter": "Source Partition",
-                        "Value": "Test_21"
-                    },
-                    {
-                        "Parameter": "Consolidation"
-                    }
+                        "Value": "Storage1" #"Test_21"
+                    }#,
+                    # {
+                    #     "Parameter": "Consolidation" #consolidation might end the pick job and start a new job 
+                    # }
                     ]
                 },
                 "Tubes": [{
-                        "Tube": "0090094311",
-                        "PlateBCR": "00900943",
-                        "PltTPos": {
-                            "PX": "1",
-                            "PY": "2",
-                            "PYA": "A"
-                        },
-                        "PltType": "1.9ml"
+                        "Tube": "009009test2",
+                        "RckBCR": "00900940", #rack bcr where tube MOVES to
+                        # "PltTPos": {
+                        #     "PX": "1",
+                        #     "PY": "2",
+                        #     "PYA": "A"
+                        # },
+                        "PltType": "0.5ml"
                     }
                     ]
             })

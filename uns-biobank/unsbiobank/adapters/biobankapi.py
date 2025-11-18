@@ -393,7 +393,7 @@ class BiobankWebSocket_2(pykka.ThreadingActor):
                                 if 'error' in message["Device"] and message["Device"]["error"] != 0:
                                     #TODO: what to do when getting a liconic error from ws
                                     logger.warning("ERROR FOUND IN LICONIC WHILE RUNNING SIMULATED CMD. MUST BE HANDLED BY USER")
-                            elif "Shovel" in message or "Level" in message:
+                            elif "Shovel" in message or "Level" or "Xfer" in message:
                                 continue
                             else:
                                 logger.warning(message)
