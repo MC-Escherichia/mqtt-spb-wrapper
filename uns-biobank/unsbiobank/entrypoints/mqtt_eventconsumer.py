@@ -398,6 +398,16 @@ class HiveMQSubscribe():
         else:
             logger.error("Incorrect hostname set! Should not happen.")
         
+    #-----------------------------    
+    #NOTE Partition mappings (use util.Partition.from_string(<friendly name>))
+    # friendly name = "actual string of partition"
+    # STORAGE_1 = "Storage1"
+    # STORAGE_21 = "Test_21"
+    # STORAGE_22 = "Test_22"
+    # INTERFACE_1 = "Interface11"
+    # INTERFACE_2 = "Interface21"
+    #-----------------------------      
+        
     # publishing NCMD data messages
     def publish_spb_import(self):
         """
@@ -412,7 +422,7 @@ class HiveMQSubscribe():
                 "Command": {
                     "Cmd": "StorePlate",
                     "User": "PMPDBiobank_user",
-                    "Partition": "Storage1",
+                    "Partition": f"{util.Partition.from_string('Storage 1')}" #"Storage1",
                     "Transferstation": "1"
                 },
                 "Plates": [
@@ -464,11 +474,11 @@ class HiveMQSubscribe():
                     "PltType": "0.5ml",#"1.9ml", #"0.5ml", 
                     "Parameters": [{
                         "Parameter": "Target Partition",
-                        "Value": "Storage1"#"Test_21"#"Storage1"
+                        "Value": f"{util.Partition.from_string('Storage 1')}"#"Test_21"#"Storage1"
                     }]
                 },
                 "Plates": {
-                    "RckBCR": "00900940"
+                    "RckBCR": "009009test"
                 }
             })
             }      
@@ -487,11 +497,11 @@ class HiveMQSubscribe():
                     "PltType" : "0.5ml",  
                     "Parameters": [{
                         "Parameter": "Target Partition",
-                        "Value": "Interface11"
+                        "Value": f"{util.Partition.from_string('Interface 1')}"#"Interface11"
                     },
                     {
                         "Parameter": "Source Partition",
-                        "Value": "Storage1" #"Test_21"
+                        "Value": f"{util.Partition.from_string('Storage 1')}"#"Storage1" #"Test_21"
                     }#,
                     # {
                     #     "Parameter": "Consolidation" #consolidation might end the pick job and start a new job 
