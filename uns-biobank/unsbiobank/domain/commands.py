@@ -124,7 +124,14 @@ class PickCommand(Command):
     parameters: List[str]=None
     tubes: List[str] = None #for pick tubes will need to be a customized list of json
     biobankid: str=None
-        
+    
+    def getallbarcodes(self):
+        tubes = []
+        for tube in self.tubes:
+            if "RckBCR" in tube:
+                tubes.append(tube["RckBCR"])
+        return tubes
+    
     def toxml(self): #convert tube positions to px pya among other things in xml file
         
         if self.biobankid == 3:

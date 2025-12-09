@@ -483,7 +483,7 @@ class ErrJobResponse(Event):
 class BiobankJobStatus(Event):
     hostname: int
     jobid: str = None
-    jobstatus: str = None #["running", "Completed", "Failed/Stopped"]
+    jobstatus: str = None #["Running", "Done", "Failed/Stopped", "Created"]
     jobtype: str = None #["Export", "Import", "PickTube"]
     
 

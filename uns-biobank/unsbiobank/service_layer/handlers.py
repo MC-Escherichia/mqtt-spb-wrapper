@@ -72,7 +72,7 @@ def handle_status_change(evt: events.BiobankStatusChange, uow: unit_of_work.Abst
     """
     with uow:
         logger.info(f"creating spb msg of queue/web socket here: {evt}" )
-        uow.spblistener.publish_device_status(evt, device = evt.hostname)
+        #uow.spblistener.publish_device_status(evt, device = evt.hostname)
         #uow.spblistener.publish_response(evt.tojson(), device = evt.hostname) #TODO: get device to change based on hostname with web socket
 
 
@@ -109,7 +109,7 @@ def handle_import_cmd(cmd: commands.ImportCommand, uow: unit_of_work.AbstractUni
             logger.error("Invalid plate type specified! Should not happen.")
         queuelen = uow.biobankqueue.get_queue_len()
         ic(queuelen)
-        uow.spblistener.publish_queue_data(queuelen, device = cmd.biobankid, jobid = cmd.cmdid, nextjob = uow.biobankqueue.check_job())
+        uow.spblistener.publish_queue_data(queuelen, device = cmd.biobankid, jobid = cmd.cmdid, nextjob = uow.biobankqueue.check_job(), platebcr = cmd.plate.barcode)
         
         #logger.info(response.content.decode("utf-8")) #this is what will go to the actual import response, NOT content
         #sending response content into response event
@@ -130,7 +130,7 @@ def handle_export_cmd(cmd: commands.ExportCommand, uow: unit_of_work.AbstractUni
         queuelen = uow.biobankqueue.get_queue_len()
         nextjob = uow.biobankqueue.check_job()
         logger.info("queue length is: " + str(queuelen))
-        uow.spblistener.publish_queue_data(queuelen, device = cmd.biobankid, jobid = cmd.cmdid, nextjob = nextjob.cmdid if not nextjob == None else "None")
+        uow.spblistener.publish_queue_data(queuelen, device = cmd.biobankid, jobid = cmd.cmdid, nextjob = nextjob.cmdid if not nextjob == None else "None", platebcr = cmd.barcode)
         
         uow.enqueue(events.ExportResponse(hostname=cmd.biobankid, userid = cmd.userid).fromxml(response, cmd.transferstation))
     return response
@@ -147,7 +147,7 @@ def handle_pick_cmd(cmd: commands.PickCommand, uow: unit_of_work.AbstractUnitOfW
         logger.info(response)
         queuelen = uow.biobankqueue.get_queue_len()
         ic(queuelen)
-        uow.spblistener.publish_queue_data(queuelen, device = cmd.biobankid, jobid = cmd.cmdid, nextjob = uow.biobankqueue.check_job())
+        uow.spblistener.publish_queue_data(queuelen, device = cmd.biobankid, jobid = cmd.cmdid, nextjob = uow.biobankqueue.check_job(), platebcr = cmd.getallbarcodes())
         
         uow.enqueue(events.PickResponse(hostname=cmd.biobankid, userid = cmd.userid).fromxml(response))
     return response

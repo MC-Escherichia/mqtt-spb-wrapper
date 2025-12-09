@@ -314,25 +314,54 @@ class HiveMQSubscribe():
             #code in case the prod just keeps crashing out
             #TODO: what if msg's ['sys']['jobs'] has nothing?
             msgstr = json.loads(jsonmsg)
+            
+            #TODO: initial attempt at changing event listener logic for job metadata
             if msgstr['sys']['jobs']:
                 # logger.info(jsonmsg)
+                
+                #NOTE: grabs the list of job id's if msg's joblist is a list, else grab the single job's uid
+                #grab list of job dictionaries
                 if not isinstance (msgstr['sys']['jobs']['job'], dict):
                     jobids = [job["@uid"] for job in msgstr['sys']['jobs']['job'] ]
+                    joblist = [job for job in msgstr['sys']['jobs']['job']]
                 else:
                     jobids = [ msgstr['sys']['jobs']['job']['@uid'] ]
-                    #if "@uid" in json.loads(jsonmsg)["sys"]["jobs"]["job"] else [job["@id"] for job in json.loads(jsonmsg)["sys"]["jobs"]["job"] ]
-                #logger.info(jobids)
+                    joblist = [msgstr['sys']['jobs']['job']]
+        
+                #joblist = [job for job in msgstr['sys']['jobs']['job']]
+                for job in joblist:
+                    if curjob in job['@uid']:
+                        tasks = job["tasks"]
+                        if isinstance(tasks, list):
+                            sys_device.data.set_value("Current_Job_Status", str(tasks[-1]['@cstat']))
+                        else:
+                            sys_device.data.set_value("Current_Job_Status", str(tasks['@cstat']))
+                    else: #when current job running is not seen in the scheduler anymore, consider complete
+                        sys_device.data.set_value("Current_Job_Status", "Completed / Waiting for Next Job")
+                        if not curjob == "None":
+                            # logger.info(jobids)
+                            sys_device.data.set_value("Last_Completed_Job", curjob)
+                        sys_device.data.set_value("Current_Job", "None")
+            
+            # if msgstr['sys']['jobs']:
+            #     # logger.info(jsonmsg)
+            #     if not isinstance (msgstr['sys']['jobs']['job'], dict):
+            #         jobids = [job["@uid"] for job in msgstr['sys']['jobs']['job'] ]
+            #     else:
+            #         jobids = [ msgstr['sys']['jobs']['job']['@uid'] ]
+            #         #if "@uid" in json.loads(jsonmsg)["sys"]["jobs"]["job"] else [job["@id"] for job in json.loads(jsonmsg)["sys"]["jobs"]["job"] ]
+            #     #logger.info(jobids)
                 
-                if curjob in jobids:
-                    #logger.info(msgstr)
-                    logger.info("found matching job. Job currently running")
-                    sys_device.data.set_value("Current_Job_Status", "Running")
-                else:
-                    sys_device.data.set_value("Current_Job_Status", "Completed / Waiting for Next Job")
-                    if not curjob == "None":
-                        logger.info(jobids)
-                        sys_device.data.set_value("Last_Completed_Job", curjob)
-                    sys_device.data.set_value("Current_Job", "None")
+            #     if curjob in jobids:
+            #         #logger.info(msgstr)
+            #         logger.info("found matching job. Job currently running")
+            #         sys_device.data.set_value("Current_Job_Status", "Running")
+            #     else:
+            #         sys_device.data.set_value("Current_Job_Status", "Completed / Waiting for Next Job")
+            #         if not curjob == "None":
+            #             logger.info(jobids)
+            #             sys_device.data.set_value("Last_Completed_Job", curjob)
+            #         sys_device.data.set_value("Current_Job", "None")
                     
                 sys_device.publish_data(send_all=True)
                 
@@ -377,7 +406,7 @@ class HiveMQSubscribe():
                 logger.error("Incorrect device chosen.  This should not happen!")
             return
      
-    def publish_queue_data(self, queuelen, device, jobid, nextjob):
+    def publish_queue_data(self, queuelen, device, jobid, nextjob, platebcr=None):
         """
         Publishes queue-related data (queue length, current job, next job) 
         to a device       
@@ -387,12 +416,13 @@ class HiveMQSubscribe():
             self.TTLSWNPR149153.data.set_value("Queue_Length", str(queuelen))
             self.TTLSWNPR149153.data.set_value("Current_Job", jobid)
             self.TTLSWNPR149153.data.set_value("Next_Job", nextjob)
-            
+            self.TTLSWNPR149153.data.set_value("Plate_In_Use", f"Plate: {platebcr}; {jobid}")
             self.TTLSWNPR149153.publish_data(send_all = True)
         elif device == 2: #for 1.9ml plttype commands
             self.TTLSWNPR149071.data.set_value("Queue_Length", str(queuelen))
             self.TTLSWNPR149071.data.set_value("Current_Job", jobid)
             self.TTLSWNPR149071.data.set_value("Next_Job", nextjob)
+            self.TTLSWNPR149071.data.set_value("Plate_In_Use", f"Plate: {platebcr}; {jobid}")
             #self.liconicapi2.data.set_value("Current_Job", util.nearest_second()) #TODO: do we want the jobid for last job OR the time it was sent?
             self.TTLSWNPR149071.publish_data(send_all = True)
         else:
@@ -471,14 +501,14 @@ class HiveMQSubscribe():
                     "Cmd": "RetrievePlate",
                     "User": "PMPDBiobank_user",
                     "Transferstation": "1",
-                    "PltType": "1.9ml", #"0.5ml", 
+                    "PltType": "0.5ml", #"1.9ml", #"0.5ml", 
                     "Parameters": [{
                         "Parameter": "Target Partition",
-                        "Value": f"{util.Partition.from_string('Storage 21')}"
+                        "Value": f"{util.Partition.from_string('Storage 1')}"
                     }]
                 },
                 "Plates": {
-                    "RckBCR": "00900941"
+                    "RckBCR": "00900944"
                 }
             })
             }      
@@ -509,8 +539,8 @@ class HiveMQSubscribe():
                     ]
                 },
                 "Tubes": [{
-                        "Tube": "009009test2",
-                        "RckBCR": "00900940", #rack bcr where tube MOVES to
+                        "Tube": "0090094011",
+                        "RckBCR": "009009test", #rack bcr where tube MOVES to
                         # "PltTPos": {
                         #     "PX": "1",
                         #     "PY": "2",

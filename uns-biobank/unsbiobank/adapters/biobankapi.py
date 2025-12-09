@@ -84,7 +84,7 @@ class LiconicBioBankAPI():
     def get_jobstatuses(self):
         response = requests.get(f'http://{self.conf["hostname"]}:{self.conf["port"]}/Scheduler/webresources/scheduler/jobs')
         # response = requests.get('http://TTLSWNPR149153:8080/RegeneronReport/webresources/Report')
-        # logger.info(response.content.decode('utf-8'))
+        #logger.info(response.content.decode('utf-8'))
         return response.content.decode('utf-8')
         
     def send_liconic_cmd(self, xmlcommand, cmdname: str):
@@ -155,7 +155,7 @@ class LiconicBiobankAPI_2():
     def get_jobstatuses(self):
         response = requests.get(f'http://{self.conf["hostname"]}:{self.conf["port"]}/Scheduler/webresources/scheduler/jobs')
         # response = requests.get('http://TTLSWNPR149153:8080/RegeneronReport/webresources/Report')
-        # logger.info(response.content.decode('utf-8'))
+        #logger.info(util.xml_to_json(response.content.decode('utf-8')))
         return response.content.decode('utf-8')
         
     def send_liconic_cmd(self, xmlcommand, cmdname: str):

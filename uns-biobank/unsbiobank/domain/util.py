@@ -10,6 +10,7 @@ from enum import Enum
 
 class Partition(Enum):
     STORAGE_1 = "Storage1"
+    STORAGE_12 = "Storage12"
     STORAGE_21 = "Test_21"
     STORAGE_22 = "Test_22"
     INTERFACE_1 = "Interface11"
