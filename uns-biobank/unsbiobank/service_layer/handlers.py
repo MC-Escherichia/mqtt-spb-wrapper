@@ -18,7 +18,7 @@ def handle_import_request(evt: events.ImportRequest, uow: unit_of_work.AbstractU
         # and each plate has its own plate type
         
         for plate in evt.plates:
-            cmd = commands.ImportCommand(f"{util.nearest_second()}_Import_jason.cariaga", evt.userid, evt.purpose_to_partition(plate), evt.transferstation, plate, biobankid = evt.platetype_to_cmd(plate))
+            cmd = commands.ImportCommand(f"{util.nearest_second()}_Import_{evt.userid}", evt.userid, evt.purpose_to_partition(plate), evt.transferstation, plate, biobankid = evt.platetype_to_cmd(plate))
             uow.biobankqueue.add_job(cmd)
             #response = uow.enqueue(commands.ImportCommand(f"{util.nearest_second()}_Import_jason.cariaga", 'jason.cariaga', evt.purpose_to_partition(), evt.transferstation, plate)) 
         
@@ -27,7 +27,7 @@ def handle_import_request(evt: events.ImportRequest, uow: unit_of_work.AbstractU
 def handle_export_request(evt: events.ImportRequest, uow: unit_of_work.AbstractUnitOfWork):
     ic(evt)
     with uow:
-        cmd = commands.ExportCommand(f"{util.nearest_second()}_Export_jason.cariaga", evt.userid,  evt.transferstation, evt.parameters, evt.barcode if evt.barcode is not None else evt.pltuid, evt.platetype_to_cmd())
+        cmd = commands.ExportCommand(f"{util.nearest_second()}_Export_{evt.userid}", evt.userid,  evt.transferstation, evt.parameters, evt.barcode if evt.barcode is not None else evt.pltuid, evt.platetype_to_cmd())
         uow.biobankqueue.add_job(cmd)
         # response = uow.enqueue(commands.ExportCommand(f"{util.nearest_second()}_Export_jason.cariaga", 'jason.cariaga',  evt.transferstation, evt.parameters, evt.barcode if evt.barcode is not None else evt.pltuid, evt.platetype_to_cmd())) 
 
@@ -39,7 +39,7 @@ def handle_pick_request(evt: events.ImportRequest, uow: unit_of_work.AbstractUni
             logger.error("Tubes not found in command. Aborting now:")
             return
         else:
-            cmd = commands.PickCommand(f"{util.nearest_second()}_Pick_jason.cariaga", evt.userid, evt.purpose_to_partition(plate=None) if not evt.purpose == None else None, evt.parameters, evt.tubes, evt.platetype_to_cmd())
+            cmd = commands.PickCommand(f"{util.nearest_second()}_Pick_{evt.userid}", evt.userid, evt.purpose_to_partition(plate=None) if not evt.purpose == None else None, evt.parameters, evt.tubes, evt.platetype_to_cmd())
             uow.biobankqueue.add_job(cmd)
             # response = uow.enqueue(commands.PickCommand(f"{util.nearest_second()}_Pick_jason.cariaga", 'jason.cariaga', evt.purpose_to_partition(), evt.parameters, evt.tubes, evt.platetype_to_cmd())) 
     return 
@@ -85,6 +85,9 @@ def handle_job_status(evt: events.BiobankJobStatus, uow: unit_of_work.AbstractUn
             jobstatuses = uow.biobank2.get_jobstatuses()
         else:
             logger.warning("Incorrectly set hostname. This should not happen")
+            return
+        if "Error reached:" in jobstatuses:
+            logger.warning("Connection was reset by the peer.  Will not send any new data until reconnection is made.")
             return
         jsonmsg = evt.from_xml(jobstatuses)
         # logger.info(jsonmsg)

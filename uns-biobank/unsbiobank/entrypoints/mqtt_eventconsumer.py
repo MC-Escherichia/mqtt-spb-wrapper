@@ -314,7 +314,7 @@ class HiveMQSubscribe():
             #code in case the prod just keeps crashing out
             #TODO: what if msg's ['sys']['jobs'] has nothing?
             msgstr = json.loads(jsonmsg)
-            
+            #logger.info(msgstr)
             #TODO: initial attempt at changing event listener logic for job metadata
             if msgstr['sys']['jobs']:
                 # logger.info(jsonmsg)
@@ -327,12 +327,15 @@ class HiveMQSubscribe():
                 else:
                     jobids = [ msgstr['sys']['jobs']['job']['@uid'] ]
                     joblist = [msgstr['sys']['jobs']['job']]
-        
+                #logger.info(joblist)
+                #logger.info(curjob)
                 #joblist = [job for job in msgstr['sys']['jobs']['job']]
                 for job in joblist:
                     if curjob in job['@uid']:
                         tasks = job["tasks"]
+                        #logger.info(tasks)
                         if isinstance(tasks, list):
+                            logger.info(f"found the tasks is a list.{tasks}")
                             sys_device.data.set_value("Current_Job_Status", str(tasks[-1]['@cstat']))
                         else:
                             sys_device.data.set_value("Current_Job_Status", str(tasks['@cstat']))

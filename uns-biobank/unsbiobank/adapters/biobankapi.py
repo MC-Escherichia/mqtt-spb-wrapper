@@ -82,7 +82,11 @@ class LiconicBioBankAPI():
         pass
     
     def get_jobstatuses(self):
-        response = requests.get(f'http://{self.conf["hostname"]}:{self.conf["port"]}/Scheduler/webresources/scheduler/jobs')
+        try:
+            response = requests.get(f'http://{self.conf["hostname"]}:{self.conf["port"]}/Scheduler/webresources/scheduler/jobs')
+        except Exception as e:
+            logger.error(e)
+            return f"Error reached: {e}"
         # response = requests.get('http://TTLSWNPR149153:8080/RegeneronReport/webresources/Report')
         #logger.info(response.content.decode('utf-8'))
         return response.content.decode('utf-8')
@@ -153,7 +157,11 @@ class LiconicBiobankAPI_2():
         pass
     
     def get_jobstatuses(self):
-        response = requests.get(f'http://{self.conf["hostname"]}:{self.conf["port"]}/Scheduler/webresources/scheduler/jobs')
+        try:
+            response = requests.get(f'http://{self.conf["hostname"]}:{self.conf["port"]}/Scheduler/webresources/scheduler/jobs')
+        except Exception as e:
+            logger.error(e)
+            return f"Error reached: {e}"
         # response = requests.get('http://TTLSWNPR149153:8080/RegeneronReport/webresources/Report')
         #logger.info(util.xml_to_json(response.content.decode('utf-8')))
         return response.content.decode('utf-8')
