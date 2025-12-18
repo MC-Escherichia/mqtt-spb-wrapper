@@ -40,7 +40,7 @@ class HiveMQSubscribe():
         
         #assign list of devices under the edge node app:
         self.devices = ["TTLSWNPR149153", "TTLSWNPR149071", "Interface11", "Storage11", "TubePicker11", "Interface12", "Storage12", "TubePicker12", \
-            "Lift", "Interface21", "Storage21", "TubePicker21", "Interface22", "Storage22", "TubePicker22"]
+            "Lift", "Interface21", "Storage21", "TubePicker21", "Interface22", "Storage22", "TubePicker22", "EventListener"]
 
         #setattr(x, 'foo', 123) is equivalent to x.foo = 123
         #filling in class variables based on self.device list and adding it to self.app's devices
@@ -51,9 +51,14 @@ class HiveMQSubscribe():
                     self.conf["mqtt_redis"]["edge_node"], \
                         device, debug = False))
                 tmpdev = getattr(self, device)
-                for title in ["CmdResponse", "Heartbeat", "Queue_Length", "Plate_In_Use", "Current_Job", "Current_Job_Status", "Last_Completed_Job", "Next_Job", "Last_Failed_Job"]:
+                for title in ["CmdResponse", "Heartbeat", "Queue_Length", "Plate_In_Use", "Current_Job", "Current_Job_Status", "Last_Completed_Job", "Next_Job", "Last_Failed_Job, EventListener"]:
                     tmpdev.data.set_value(title, str("None"))
-                    
+            elif "EventListener" in device:
+                setattr(self, device, MqttSpbEntityDevice(self.conf["mqtt_redis"]["group_name"], \
+                    self.conf["mqtt_redis"]["edge_node"], \
+                        device, debug = False))
+                tmpdev = getattr(self, device)
+                tmpdev.data.set_value("POST_Msg", "None")
             else: #devices for Liconic devices
                 setattr(self, device.lower(), MqttSpbEntityDevice(self.conf["mqtt_redis"]["group_name"], \
                     self.conf["mqtt_redis"]["edge_node"], \
@@ -226,8 +231,19 @@ class HiveMQSubscribe():
             logger.error("Issue handling response. This should not happen.")
             return 
         
+    #TODO: create publisher function for whole event listener msgs in dev/prod deploy instances        
+    def publish_event_listener_msg(self, msg, device = None):
+        logger.info(msg)
+        #TODO: find a better fail case for msg
+        if not msg == None:
+            self.EventListener.data.set_value("POST_Msg", msg)
+            self.EventListener.publish_data(send_all = True)
+        else:
+            logger.error("Event Listener publish was not executed. This should not happen.")
+        return 
         
-        
+    
+    
     def publish_device_status(self, evt: events.BiobankStatusChange, device = None):
         """
         Publishes the status of a device based on a BiobankStatusChange event. 

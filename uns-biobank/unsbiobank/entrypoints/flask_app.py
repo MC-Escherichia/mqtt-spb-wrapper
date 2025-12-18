@@ -63,12 +63,14 @@ def create_app(bus=None):#bootstrap=bootstrap, bus = None):
     def eventlistener():
         # Accept JSON or form data
         if request.is_json:
-            data = request.get_json()
+            data = json.dumps(request.get_json())
             logger.info(f"Received JSON event: {data}")
         else:
-            data = request.data.decode('utf-8')
+            data = request.data.decode('utf-8').replace("\n", "").replace("\r", "")
             logger.info(f"Received raw event: {data}")
-
+        with app.bus.ask('uow') as uow:
+            #uow.mqttpub.publish_test_import()
+            uow.spblistener.publish_event_listener_msg(str(data))
         # TODO: Process or forward the event to the message bus or MQTT as needed
 
         return jsonify({"status": "received", "data": data}), 200
