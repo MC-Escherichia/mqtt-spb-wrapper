@@ -146,7 +146,7 @@ class HiveMQPublish():
             },
             "Tubes": [{
                     "Tube": "0090093911",
-                    "PlateBCR": "00900939",
+                    "RckBCR": "00900939",
                     "PltTPos": {
                         "PX": "1",
                         "PY": "1",
