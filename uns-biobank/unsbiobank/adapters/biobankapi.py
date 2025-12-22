@@ -20,6 +20,7 @@ from icecream import ic
 import threading
 import traceback
 import requests
+import re
 
 #TODO: two biobankapi's to represent the two hostnames based on tube/plate size (1.9 , .5 ) 
 class Abstract_Biobank():
@@ -279,6 +280,9 @@ class BiobankWebSocket_1(pykka.ThreadingActor):
                                 continue
                             pass
                         
+                        # #TESTING NEW CODE FOR BUGS
+                        # if self.heartbeat % 4 == 0:
+                        #     message = {'Level': True }
                         id = None
                         if message != None:
                             if "Device" in message:
@@ -286,10 +290,12 @@ class BiobankWebSocket_1(pykka.ThreadingActor):
                                 if 'error' in message["Device"] and message["Device"]["error"] != 0:
                                     #TODO: what to do when getting a liconic error from ws
                                     logger.warning("ERROR FOUND IN LICONIC WHILE RUNNING SIMULATED CMD. MUST BE HANDLED BY USER")
-                            elif "Shovel" in message or "Level" in message:
+                            #NOTE: what to do with known non-device ws data? ("Shovel", "Level", "Xfer")
+                            elif any(key in message for key in ["Shovel", "Level", "Xfer"]): # re.search(r"\b(Shovel|Level|Xfer)\b", message, re.IGNORECASE):# 
+                                logger.warning(f"RECEIVED a known non-device websocket message: {message}")
                                 continue
                             else:
-                                logger.warning(message)
+                                logger.warning(f"RECEIVED an unrecognized websocket message: {message}")
                                                             
                         #hostname must remain as 1 for distinction btw other biobank                 
                         status = events.BiobankStatusChange(device = id, init = message["Device"]["init"] if 'init' in message["Device"] else None \
@@ -394,6 +400,9 @@ class BiobankWebSocket_2(pykka.ThreadingActor):
                                 continue
                             pass
                         
+                        # #TESTING NEW CODE FOR BUGS
+                        # if self.heartbeat % 4 == 0:
+                        #     message = {'Level': True }
                         id = None
                         if message != None:
                             if "Device" in message:
@@ -401,10 +410,11 @@ class BiobankWebSocket_2(pykka.ThreadingActor):
                                 if 'error' in message["Device"] and message["Device"]["error"] != 0:
                                     #TODO: what to do when getting a liconic error from ws
                                     logger.warning("ERROR FOUND IN LICONIC WHILE RUNNING SIMULATED CMD. MUST BE HANDLED BY USER")
-                            elif "Shovel" in message or "Level" or "Xfer" in message:
+                             elif any(key in message for key in ["Shovel", "Level", "Xfer"]): # re.search(r"\b(Shovel|Level|Xfer)\b", message, re.IGNORECASE):#"Shovel" in message or "Level" or "Xfer" in message:
+                                logger.warning(f"RECEIVED a known non-device websocket message: {message}")
                                 continue
                             else:
-                                logger.warning(message)
+                                logger.warning(f"RECEIVED an unrecognized websocket message: {message}")
                                                 
                                                 
                         #TODO: lets keep the status msg of other fields IF there was an existing one before this one
