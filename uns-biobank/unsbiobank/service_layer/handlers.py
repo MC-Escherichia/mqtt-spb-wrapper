@@ -72,7 +72,7 @@ def handle_status_change(evt: events.BiobankStatusChange, uow: unit_of_work.Abst
     """
     with uow:
         logger.info(f"creating spb msg of queue/web socket here: {evt}" )
-        #uow.spblistener.publish_device_status(evt, device = evt.hostname)
+        uow.spblistener.publish_device_status(evt, device = evt.hostname)
         #uow.spblistener.publish_response(evt.tojson(), device = evt.hostname) #TODO: get device to change based on hostname with web socket
 
 

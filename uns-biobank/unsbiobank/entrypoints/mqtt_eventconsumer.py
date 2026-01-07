@@ -13,6 +13,7 @@ import json
 from dataclasses import asdict
 from icecream import ic
 import funcy
+import os
 
 #TODO: create self.config.py to gather username/password and spb edge node information
 
@@ -32,6 +33,17 @@ class HiveMQSubscribe():
         self.app = MqttSpbEntityEdgeNodeWithDevices(spb_group_name = self.conf["mqtt_redis"]["group_name"],
                                spb_eon_name = self.conf["mqtt_redis"]["edge_node"],
                                debug_info = True, include_spb_rebirth=True) #debug is true
+        #TODO: first attempt to use local dev side to pick up event listener information 
+        # from eksdev and send it to handlers for job statuses as replacement
+        if os.getenv("FLASK_ENV") == "local":
+            self.devconf = config.configfile["dev"]
+            self.dev_evtlistener = MqttSpbEntityDevice(self.devconf["mqtt_redis"]["group_name"], \
+                    self.devconf["mqtt_redis"]["edge_node"], \
+                        "EventListener", debug = False)
+            self.dev_evtlistener.on_message = self.evt_listener_on_message
+            self.dev_evtlistener.on_command = self.evt_listener_on_message
+            self.dev_evtlistener.on_connect = self.on_connect
+            self.dev_evtlistener.on_disconnect = self.on_disconnect
         
         #setting up cmds/data values for edge node and scada entities
         self.app.commands.set_value("STXRequest", "{}", spb_data_type=12)
@@ -51,7 +63,7 @@ class HiveMQSubscribe():
                     self.conf["mqtt_redis"]["edge_node"], \
                         device, debug = False))
                 tmpdev = getattr(self, device)
-                for title in ["CmdResponse", "Heartbeat", "Queue_Length", "Plate_In_Use", "Current_Job", "Current_Job_Status", "Last_Completed_Job", "Next_Job", "Last_Failed_Job, EventListener"]:
+                for title in ["CmdResponse", "Heartbeat", "Queue_Length", "Plate_In_Use", "Current_Job", "Current_Job_Status", "Last_Completed_Job", "Next_Job", "Last_Failed_Job", "EventListener"]:
                     tmpdev.data.set_value(title, str("None"))
             elif "EventListener" in device:
                 setattr(self, device, MqttSpbEntityDevice(self.conf["mqtt_redis"]["group_name"], \
@@ -112,6 +124,9 @@ class HiveMQSubscribe():
         while not _connected:
             _connected.append( self.app.connect(self.conf["mqtt_redis"]["hostname"], self.conf["mqtt_redis"]["port"],  self.conf["mqtt_redis"]["username"],  self.conf["mqtt_redis"]["password"], timeout = 60) )
             _connected.append( self.devscada.connect(self.conf["mqtt_redis"]["hostname"], self.conf["mqtt_redis"]["port"],  self.conf["mqtt_redis"]["username"],  self.conf["mqtt_redis"]["password"]) )
+            if os.getenv("FLASK_ENV") == "local":
+                logger.info("Connecting to eksdev evt listener: ")
+                _connected.append( self.dev_evtlistener.connect(self.devconf["mqtt_redis"]["hostname"], self.devconf["mqtt_redis"]["port"],  self.devconf["mqtt_redis"]["username"],  self.devconf["mqtt_redis"]["password"]) )
             if False in _connected:
                 _connected = []
                 logger.warning("One or more devices is not connected yet. Trying agian")
@@ -144,6 +159,18 @@ class HiveMQSubscribe():
     # ---------------------------------------------------------------
     #     MQTT Subscriber functions
     # ---------------------------------------------------------------
+
+    #TODO: use evt_listener_on_message for anything regarding local env for picking up
+    # evt for processing
+    def evt_listener_on_message(self, topic, msg):
+        
+        if self.DECODE_PAYLOAD:
+            _data = msg if isinstance(msg, str) else json.dumps(msg) #covers dictionary cmds
+            logger.info("RECEIVED PAYLOAD: \n" + datetime.datetime.utcnow().isoformat() + " " + str(topic) + "\n\t\t" + _data)
+        
+        decodemsg = str(_data)
+        
+        
     #TODO: use this to process as ndata/ddata messages
     def on_message(self, topic, msg):   
         """
@@ -476,28 +503,28 @@ class HiveMQSubscribe():
                 },
                 "Plates": [
                     {
-                    "RckBCR": "009009test",
+                    "RckBCR": "009010test",
                     "PltMat": "Serum",
                     "PltTPos": [{
                         "PX": "1",
                         "PY": "1",
                         "PYA": "A",
                         "PTV": "1",
-                        "TbBCR": "A1:009009test1"
+                        "TbBCR": "A1:009010test1"
                     },
                                 {
                         "PX": "1",
                         "PY": "2",
                         "PYA": "A",
                         "PTV": "1",
-                        "TbBCR": "A1:009009test2"
+                        "TbBCR": "A1:009010test2"
                     },
                                 {
                         "PX": "1",
                         "PY": "3",
                         "PYA": "A",
                         "PTV": "1",
-                        "TbBCR": "A1:009009test2"
+                        "TbBCR": "A1:009010test2"
                     }],
                     "PltType": "0.5ml"
                 }
