@@ -410,7 +410,7 @@ class BiobankWebSocket_2(pykka.ThreadingActor):
                                 if 'error' in message["Device"] and message["Device"]["error"] != 0:
                                     #TODO: what to do when getting a liconic error from ws
                                     logger.warning("ERROR FOUND IN LICONIC WHILE RUNNING SIMULATED CMD. MUST BE HANDLED BY USER")
-                             elif any(key in message for key in ["Shovel", "Level", "Xfer"]): # re.search(r"\b(Shovel|Level|Xfer)\b", message, re.IGNORECASE):#"Shovel" in message or "Level" or "Xfer" in message:
+                            elif any(key in message for key in ["Shovel", "Level", "Xfer"]): # re.search(r"\b(Shovel|Level|Xfer)\b", message, re.IGNORECASE):#"Shovel" in message or "Level" or "Xfer" in message:
                                 logger.warning(f"RECEIVED a known non-device websocket message: {message}")
                                 continue
                             else:
