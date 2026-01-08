@@ -87,7 +87,7 @@ def handle_job_status(evt: events.BiobankJobStatus, uow: unit_of_work.AbstractUn
             logger.warning("Incorrectly set hostname. This should not happen")
             return
         if "Error reached:" in jobstatuses:
-            logger.warning("Connection was reset by the peer.  Will not send any new data until reconnection is made.")
+            logger.warning(f"Connection was reset by the peer on hostname {evt.hostname}.  Will not send any new data until reconnection is made.")
             return
         jsonmsg = evt.from_xml(jobstatuses)
         # logger.info(jsonmsg)

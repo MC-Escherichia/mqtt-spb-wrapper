@@ -42,8 +42,7 @@ class HiveMQSubscribe():
                         "EventListener", debug = False)
             self.dev_evtlistener.on_message = self.evt_listener_on_message
             self.dev_evtlistener.on_command = self.evt_listener_on_message
-            self.dev_evtlistener.on_connect = self.on_connect
-            self.dev_evtlistener.on_disconnect = self.on_disconnect
+            # self.dev_evtlistener.on_connect = self.on_connect
         
         #setting up cmds/data values for edge node and scada entities
         self.app.commands.set_value("STXRequest", "{}", spb_data_type=12)
@@ -126,7 +125,11 @@ class HiveMQSubscribe():
             _connected.append( self.devscada.connect(self.conf["mqtt_redis"]["hostname"], self.conf["mqtt_redis"]["port"],  self.conf["mqtt_redis"]["username"],  self.conf["mqtt_redis"]["password"]) )
             if os.getenv("FLASK_ENV") == "local":
                 logger.info("Connecting to eksdev evt listener: ")
-                _connected.append( self.dev_evtlistener.connect(self.devconf["mqtt_redis"]["hostname"], self.devconf["mqtt_redis"]["port"],  self.devconf["mqtt_redis"]["username"],  self.devconf["mqtt_redis"]["password"]) )
+                _connected.append( self.dev_evtlistener.connect(self.devconf["mqtt_redis"]["hostname"], self.devconf["mqtt_redis"]["port"],  self.devconf["mqtt_redis"]["username"],  self.devconf["mqtt_redis"]["password"], skip_death=True) )
+                # Subscribe to the DDATA topic for EventListener
+                topic = f"spBv1.0/{self.devconf['mqtt_redis']['group_name']}/DDATA/{self.devconf['mqtt_redis']['edge_node']}/EventListener"
+                self.dev_evtlistener._mqtt.subscribe(topic)
+                logger.info(f"You are now subscribed to: {topic}")
             if False in _connected:
                 _connected = []
                 logger.warning("One or more devices is not connected yet. Trying agian")
@@ -585,8 +588,8 @@ class HiveMQSubscribe():
                     ]
                 },
                 "Tubes": [{
-                        "Tube": "0090094011",
-                        "RckBCR": "009009test", #rack bcr where tube MOVES to
+                        "Tube": "009010test1",
+                        "RckBCR": "00900944", #rack bcr where tube MOVES to
                         # "PltTPos": {
                         #     "PX": "1",
                         #     "PY": "2",
