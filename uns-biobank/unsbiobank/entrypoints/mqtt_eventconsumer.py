@@ -13,6 +13,7 @@ import json
 from dataclasses import asdict
 from icecream import ic
 import funcy
+import time
 import os
 
 #TODO: create self.config.py to gather username/password and spb edge node information
@@ -289,38 +290,39 @@ class HiveMQSubscribe():
                     if not evt.ready == None and ("Interface" in evt.device or "Storage" in evt.device or "TubePicker" in evt.device):
                         d = equip.get_dictionary()
                         # logger.info(d)
-                        #TODO: add extra function to use web resources to tell status of currently running job
-                        for datatag in d["data"]:
-                            if "name" in datatag and datatag["name"] == "ready":
-                                if device == 1:
-                                    sys_device = self.TTLSWNPR149153
-                                elif device == 2:
-                                    sys_device = self.TTLSWNPR149071
-                                else:
-                                    logger.warning("Wrong device sent in code. This should not happen:")
-                                #sys_device = getattr(self, "liconicapi" + str(device)) #gets liconicapi1/2
-                                prev = datatag["value"] #if busy is 0, done/free is 1
-                                if evt.ready == 1 and prev == 0:
-                                    sys_device.data.set_value("Current_Job_Status", "Success")
-                                    # logger.info(sys_device.data.get_value("Current_Job"))
-                                    #TODO: may have to remove below line as web socket gives false positive completions
-                                    # sys_device.data.set_value("Last_Completed_Job", sys_device.data.get_value("Current_Job"))
-                                elif evt.ready == 0 and prev == 1:
-                                    sys_device.data.set_value("Current_Job_Status", "Busy")
-                                elif evt.ready == 1 and prev == 1:
-                                    sys_device.data.set_value("Current_Job_Status", "Waiting for Job")
-                                    #sys_device.publish_data(send_all=True)
-                                    continue
-                                elif evt.ready == 0 and prev == 0:
-                                    # logger.info(prev)
-                                    # logger.info(evt.ready)
-                                    sys_device.data.set_value("Current_Job_Status", "Waiting to complete job")
-                                else: #TODO only happens when evt.ready is None 
-                                    break
-                                while self.needrebirth:
-                                    time.sleep(.2)
-                                sys_device.publish_data(send_all=True)
-                                time.sleep(.1)
+                        #NOTE: extra functionality to use web resources to tell status of currently running job
+                        #NOTE: commenting this out to test out new code with publish_job_status for GET requests
+                        # for datatag in d["data"]:
+                        #     if "name" in datatag and datatag["name"] == "ready":
+                        #         if device == 1:
+                        #             sys_device = self.TTLSWNPR149153
+                        #         elif device == 2:
+                        #             sys_device = self.TTLSWNPR149071
+                        #         else:
+                        #             logger.warning("Wrong device sent in code. This should not happen:")
+                        #         #sys_device = getattr(self, "liconicapi" + str(device)) #gets liconicapi1/2
+                        #         prev = datatag["value"] #if busy is 0, done/free is 1
+                        #         if evt.ready == 1 and prev == 0:
+                        #             sys_device.data.set_value("Current_Job_Status", "Success")
+                        #             # logger.info(sys_device.data.get_value("Current_Job"))
+                        #             #TODO: may have to remove below line as web socket gives false positive completions
+                        #             # sys_device.data.set_value("Last_Completed_Job", sys_device.data.get_value("Current_Job"))
+                        #         elif evt.ready == 0 and prev == 1:
+                        #             sys_device.data.set_value("Current_Job_Status", "Busy")
+                        #         elif evt.ready == 1 and prev == 1:
+                        #             sys_device.data.set_value("Current_Job_Status", "Waiting for Job")
+                        #             #sys_device.publish_data(send_all=True)
+                        #             continue
+                        #         elif evt.ready == 0 and prev == 0:
+                        #             # logger.info(prev)
+                        #             # logger.info(evt.ready)
+                        #             sys_device.data.set_value("Current_Job_Status", "Waiting to complete job")
+                        #         else: #TODO only happens when evt.ready is None 
+                        #             break
+                        #         while self.needrebirth:
+                        #             time.sleep(.2)
+                        #         sys_device.publish_data(send_all=True)
+                        #         time.sleep(.1)
                     
                     equip.data.set_value(key, val, spb_data_type = 4)
                 while self.needrebirth:
@@ -358,10 +360,9 @@ class HiveMQSubscribe():
             #             jobids.append(value)
             #for some reason this below code does NOT work when both simulators are not on, use above
             #code in case the prod just keeps crashing out
-            #TODO: what if msg's ['sys']['jobs'] has nothing?
             msgstr = json.loads(jsonmsg)
             #logger.info(msgstr)
-            #TODO: initial attempt at changing event listener logic for job metadata
+            #NOTE: initial attempt at changing our GET requests' logic for job metadata
             if msgstr['sys']['jobs']:
                 # logger.info(jsonmsg)
                 
@@ -376,21 +377,30 @@ class HiveMQSubscribe():
                 #logger.info(joblist)
                 #logger.info(curjob)
                 #joblist = [job for job in msgstr['sys']['jobs']['job']]
+                found = False #used for checking is search for curjob succeeded
                 for job in joblist:
+                    #logger.info(job)
                     if curjob in job['@uid']:
+                        found = True
                         tasks = job["tasks"]
                         #logger.info(tasks)
                         if isinstance(tasks, list):
                             logger.info(f"found the tasks is a list.{tasks}")
                             sys_device.data.set_value("Current_Job_Status", str(tasks[-1]['@cstat']))
                         else:
+                            logger.info(f"The status is: {str(tasks['@cstat'])}")
                             sys_device.data.set_value("Current_Job_Status", str(tasks['@cstat']))
                     else: #when current job running is not seen in the scheduler anymore, consider complete
-                        sys_device.data.set_value("Current_Job_Status", "Completed / Waiting for Next Job")
-                        if not curjob == "None":
-                            # logger.info(jobids)
-                            sys_device.data.set_value("Last_Completed_Job", curjob)
-                        sys_device.data.set_value("Current_Job", "None")
+                        continue
+                        #BUG: after checking job after a found job, makes current job none
+                if not found:
+                    sys_device.data.set_value("Current_Job_Status", "Completed / Waiting for Next Job")
+                    #if not curjob == "None":
+                    #   sys_device.data.set_value("Last_Completed_Job", curjob)
+                    # logger.info(jobids)
+                    sys_device.data.set_value("Last_Completed_Job", curjob)
+                    time.sleep(.5)
+                    sys_device.data.set_value("Current_Job", "None")
             
             # if msgstr['sys']['jobs']:
             #     # logger.info(jsonmsg)
@@ -478,13 +488,14 @@ class HiveMQSubscribe():
             logger.error("Incorrect hostname set! Should not happen.")
         
     #-----------------------------    
-    #NOTE Partition mappings (use util.Partition.from_string(<friendly name>))
+    #NOTE Partition mappings (use util.Partition.from_string(<friendly name, replace "_" with " ">))
     # friendly name = "actual string of partition"
     # STORAGE_1 = "Storage1"
     # STORAGE_21 = "Test_21"
     # STORAGE_22 = "Test_22"
     # INTERFACE_1 = "Interface11"
     # INTERFACE_2 = "Interface21"
+    #NOTE: these friendly names can be changed in util.py as needed
     #-----------------------------      
         
     # publishing NCMD data messages
@@ -557,7 +568,7 @@ class HiveMQSubscribe():
                     }]
                 },
                 "Plates": {
-                    "RckBCR": "00900944"
+                    "RckBCR": "009010test"
                 }
             })
             }      
