@@ -230,6 +230,9 @@ class HiveMQSubscribe():
                 msgcompact = ''.join(str(msg).split()).lower()
                     
                 #need to figure out how to determine MQTT request to event request type:
+                while self.needrebirth:
+                    time.sleep(.3)
+                logger.info("creating new request event for handling")
                 if  'storeplate' in msgcompact: #import one plate
                     self.bus.tell(events.ImportRequest(None, None, []).from_json(json.loads(msg)))
                     #self.bus.handle(events.ImportRequest(None, None, []).from_json(msg))
@@ -394,6 +397,8 @@ class HiveMQSubscribe():
                         continue
                         #BUG: after checking job after a found job, makes current job none
                 if not found:
+                    if hostname == 2:
+                        logger.info("job should be finished")
                     sys_device.data.set_value("Current_Job_Status", "Completed / Waiting for Next Job")
                     #if not curjob == "None":
                     #   sys_device.data.set_value("Last_Completed_Job", curjob)
@@ -561,7 +566,7 @@ class HiveMQSubscribe():
                     "Cmd": "RetrievePlate",
                     "User": "PMPDBiobank_user",
                     "Transferstation": "1",
-                    "PltType": "1.9ml", #"1.9ml", #"0.5ml", 
+                    "PltType": "1.9ml", #"1.9ml" for second floor sim, #"0.5ml for first floor sim", 
                     "Parameters": [{
                         "Parameter": "Target Partition",
                         "Value": f"{util.Partition.from_string('Storage 21')}"

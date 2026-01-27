@@ -61,8 +61,13 @@ def handle_ready(evt: events.BiobankStatusChange, uow: unit_of_work.AbstractUnit
                     or isinstance(cmd, commands.ExportCommand) \
                         or  isinstance(cmd, commands.PickCommand) ):
                     logger.info("Sending in a new job")
+                    if uow.biobankqueue.get_queue_len() > 5:
+                        logger.info("queue is too high at the moment. Must pause on sending jobs until time has passed!!")
                     uow.enqueue(uow.biobankqueue.send_job())
+            else:
+                logger.info("queue is empty.")
         else:
+            logger.info("device not ready yet.")
             return
 
 #make case statement to determine if it needs to be handled
