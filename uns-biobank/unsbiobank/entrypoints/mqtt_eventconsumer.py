@@ -561,14 +561,14 @@ class HiveMQSubscribe():
                     "Cmd": "RetrievePlate",
                     "User": "PMPDBiobank_user",
                     "Transferstation": "1",
-                    "PltType": "1.9ml", #"1.9ml", #"0.5ml", 
+                    "PltType": "0.5ml", #"1.9ml", #"0.5ml", 
                     "Parameters": [{
                         "Parameter": "Target Partition",
-                        "Value": f"{util.Partition.from_string('Storage 21')}"
+                        "Value": f"{util.Partition.from_string('Storage 1')}"
                     }]
                 },
                 "Plates": {
-                    "RckBCR": "00900941"
+                    "RckBCR": "009010test"
                 }
             })
             }      
