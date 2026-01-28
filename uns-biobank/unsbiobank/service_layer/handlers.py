@@ -85,9 +85,17 @@ def handle_job_status(evt: events.BiobankJobStatus, uow: unit_of_work.AbstractUn
     with uow:
         # logger.info("handling Biobank Web Resource. Parsing jobs now.")
         if evt.hostname == 1:
-            jobstatuses = uow.biobank.get_jobstatuses()
+            if evt.eventlistenermsg:
+                logger.info("recognizing event listener msg from hostname 1. Processing msg now")
+                jobstatuses = evt.eventlistenermsg
+            else:
+                jobstatuses = uow.biobank.get_jobstatuses()
         elif evt.hostname == 2:
-            jobstatuses = uow.biobank2.get_jobstatuses()
+            if evt.eventlistenermsg:
+                logger.info("recognizing event listener msg from hostname 2. Processing msg now")
+                jobstatuses = evt.eventlistenermsg
+            else:
+                jobstatuses = uow.biobank2.get_jobstatuses()
         else:
             logger.warning("Incorrectly set hostname. This should not happen")
             return
@@ -97,7 +105,7 @@ def handle_job_status(evt: events.BiobankJobStatus, uow: unit_of_work.AbstractUn
         jsonmsg = evt.from_xml(jobstatuses)
         # logger.info(jsonmsg)
         
-        uow.spblistener.publish_job_status(hostname = evt.hostname, jsonmsg = jsonmsg)
+        uow.spblistener.publish_job_status(hostname = evt.hostname, jsonmsg = jsonmsg, eventlistener = True if evt.eventlistenermsg else False)
 
 #---------------------------------------#
 #-----------Command Handlers--------------#

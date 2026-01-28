@@ -173,7 +173,13 @@ class HiveMQSubscribe():
             logger.info("RECEIVED PAYLOAD: \n" + datetime.datetime.utcnow().isoformat() + " " + str(topic) + "\n\t\t" + _data)
         
         decodemsg = str(_data)
-        
+        #TODO: call handler for biobankjobstatus 
+        # NOTE: tasks (convert xml to json, grab cmd id and answer's status/error msgs and pub to broker
+        # TODO: figure out how to get hostname from the Event Listener POST API
+        if '<STXRequest>' in decodemsg:
+            logger.info("detected event listener message")
+            res_evt_listener = events.BiobankJobStatus(hostname=1, eventlistenermsg = decodemsg)
+            self.bus.tell(res_evt_listener)
         
     #TODO: use this to process as ndata/ddata messages
     def on_message(self, topic, msg):   
@@ -332,7 +338,7 @@ class HiveMQSubscribe():
                     time.sleep(.2)
                 equip.publish_data(send_all = True)
                 
-    def publish_job_status(self, hostname, jsonmsg):
+    def publish_job_status(self, hostname, jsonmsg, eventlistener = False):
         # logger.info("Publishing Job statuses here: ")
         """
         Publishes the current job status for a device, 
@@ -364,48 +370,60 @@ class HiveMQSubscribe():
             #for some reason this below code does NOT work when both simulators are not on, use above
             #code in case the prod just keeps crashing out
             msgstr = json.loads(jsonmsg)
+            
+            # TODO: create event listener parser for job statuses (override job scheduler GET with this?)
+            if eventlistener:
+                logger.info(msgstr)
+                #if msgstr['']
+                return
+                
+            
+            
             #logger.info(msgstr)
             #NOTE: initial attempt at changing our GET requests' logic for job metadata
-            if msgstr['sys']['jobs']:
-                # logger.info(jsonmsg)
-                
-                #NOTE: grabs the list of job id's if msg's joblist is a list, else grab the single job's uid
-                #grab list of job dictionaries
-                if not isinstance (msgstr['sys']['jobs']['job'], dict):
-                    jobids = [job["@uid"] for job in msgstr['sys']['jobs']['job'] ]
-                    joblist = [job for job in msgstr['sys']['jobs']['job']]
-                else:
-                    jobids = [ msgstr['sys']['jobs']['job']['@uid'] ]
-                    joblist = [msgstr['sys']['jobs']['job']]
-                #logger.info(joblist)
-                #logger.info(curjob)
-                #joblist = [job for job in msgstr['sys']['jobs']['job']]
-                found = False #used for checking is search for curjob succeeded
-                for job in joblist:
-                    #logger.info(job)
-                    if curjob in job['@uid']:
-                        found = True
-                        tasks = job["tasks"]
-                        #logger.info(tasks)
-                        if isinstance(tasks, list):
-                            logger.info(f"found the tasks is a list.{tasks}")
-                            sys_device.data.set_value("Current_Job_Status", str(tasks[-1]['@cstat']))
-                        else:
-                            logger.info(f"The status is: {str(tasks['@cstat'])}")
-                            sys_device.data.set_value("Current_Job_Status", str(tasks['@cstat']))
-                    else: #when current job running is not seen in the scheduler anymore, consider complete
-                        continue
-                        #BUG: after checking job after a found job, makes current job none
-                if not found:
-                    if hostname == 2:
-                        logger.info("job should be finished")
-                    sys_device.data.set_value("Current_Job_Status", "Completed / Waiting for Next Job")
-                    #if not curjob == "None":
-                    #   sys_device.data.set_value("Last_Completed_Job", curjob)
-                    # logger.info(jobids)
-                    sys_device.data.set_value("Last_Completed_Job", curjob)
-                    time.sleep(.5)
-                    sys_device.data.set_value("Current_Job", "None")
+            else:
+                if msgstr['sys']['jobs']:
+                    # logger.info(jsonmsg)
+                    
+                    #NOTE: grabs the list of job id's if msg's joblist is a list, else grab the single job's uid
+                    #grab list of job dictionaries
+                    if not isinstance (msgstr['sys']['jobs']['job'], dict):
+                        jobids = [job["@uid"] for job in msgstr['sys']['jobs']['job'] ]
+                        joblist = [job for job in msgstr['sys']['jobs']['job']]
+                    else:
+                        jobids = [ msgstr['sys']['jobs']['job']['@uid'] ]
+                        joblist = [msgstr['sys']['jobs']['job']]
+                    #logger.info(joblist)
+                    #logger.info(curjob)
+                    #joblist = [job for job in msgstr['sys']['jobs']['job']]
+                    found = False #used for checking is search for curjob succeeded
+                    for job in joblist:
+                        #logger.info(job)
+                        if curjob in job['@uid']:
+                            found = True
+                            tasks = job["tasks"]
+                            #logger.info(tasks)
+                            if isinstance(tasks, list):
+                                logger.info(f"found the tasks is a list.{tasks}")
+                                sys_device.data.set_value("Current_Job_Status", str(tasks[-1]['@cstat']))
+                            else:
+                                logger.info(f"The status is: {str(tasks['@cstat'])}")
+                                sys_device.data.set_value("Current_Job_Status", str(tasks['@cstat']))
+                        else: #when current job running is not seen in the scheduler anymore, consider complete
+                            continue
+                            #BUG: after checking job after a found job, makes current job none
+                    if not found:
+                        if hostname == 2:
+                            logger.info("job should be finished")
+                        sys_device.data.set_value("Current_Job_Status", "Completed / Waiting for Next Job")
+                        #if not curjob == "None":
+                        #   sys_device.data.set_value("Last_Completed_Job", curjob)
+                        # logger.info(jobids)
+                        sys_device.data.set_value("Last_Completed_Job", curjob)
+                        time.sleep(.5)
+                        sys_device.data.set_value("Current_Job", "None")
+                        
+            sys_device.publish_data(send_all=True)
             
             # if msgstr['sys']['jobs']:
             #     # logger.info(jsonmsg)
@@ -427,7 +445,7 @@ class HiveMQSubscribe():
             #             sys_device.data.set_value("Last_Completed_Job", curjob)
             #         sys_device.data.set_value("Current_Job", "None")
                     
-                sys_device.publish_data(send_all=True)
+                # sys_device.publish_data(send_all=True)
                 
         
     def publish_latest_error(self, jsonmsg, hostname):        

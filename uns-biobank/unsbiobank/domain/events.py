@@ -485,7 +485,7 @@ class BiobankJobStatus(Event):
     jobid: str = None
     jobstatus: str = None #["Running", "Done", "Failed/Stopped", "Created"]
     jobtype: str = None #["Export", "Import", "PickTube"]
-    
+    eventlistenermsg: str = None     
 
     def from_xml(self, msg):
         newjson = util.xml_to_json(msg)
