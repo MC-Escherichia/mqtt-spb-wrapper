@@ -61,8 +61,13 @@ def handle_ready(evt: events.BiobankStatusChange, uow: unit_of_work.AbstractUnit
                     or isinstance(cmd, commands.ExportCommand) \
                         or  isinstance(cmd, commands.PickCommand) ):
                     logger.info("Sending in a new job")
+                    if uow.biobankqueue.get_queue_len() > 5:
+                        logger.info("queue is too high at the moment. Must pause on sending jobs until time has passed!!")
                     uow.enqueue(uow.biobankqueue.send_job())
+            else:
+                logger.info("queue is empty.")
         else:
+            logger.info("device not ready yet.")
             return
 
 #make case statement to determine if it needs to be handled
@@ -80,19 +85,27 @@ def handle_job_status(evt: events.BiobankJobStatus, uow: unit_of_work.AbstractUn
     with uow:
         # logger.info("handling Biobank Web Resource. Parsing jobs now.")
         if evt.hostname == 1:
-            jobstatuses = uow.biobank.get_jobstatuses()
+            if evt.eventlistenermsg:
+                logger.info("recognizing event listener msg from hostname 1. Processing msg now")
+                jobstatuses = evt.eventlistenermsg
+            else:
+                jobstatuses = uow.biobank.get_jobstatuses()
         elif evt.hostname == 2:
-            jobstatuses = uow.biobank2.get_jobstatuses()
+            if evt.eventlistenermsg:
+                logger.info("recognizing event listener msg from hostname 2. Processing msg now")
+                jobstatuses = evt.eventlistenermsg
+            else:
+                jobstatuses = uow.biobank2.get_jobstatuses()
         else:
             logger.warning("Incorrectly set hostname. This should not happen")
             return
         if "Error reached:" in jobstatuses:
-            logger.warning("Connection was reset by the peer.  Will not send any new data until reconnection is made.")
+            logger.warning(f"Connection was reset by the peer on hostname {evt.hostname}.  Will not send any new data until reconnection is made.")
             return
         jsonmsg = evt.from_xml(jobstatuses)
         # logger.info(jsonmsg)
         
-        uow.spblistener.publish_job_status(hostname = evt.hostname, jsonmsg = jsonmsg)
+        uow.spblistener.publish_job_status(hostname = evt.hostname, jsonmsg = jsonmsg, eventlistener = True if evt.eventlistenermsg else False)
 
 #---------------------------------------#
 #-----------Command Handlers--------------#
