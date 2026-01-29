@@ -253,6 +253,8 @@ class PickRequest(Event):
     plttype: str=None
     userid: str=None 
     #hostname: str=None
+
+#TODO: Add MultiPickRequest dataclass below PickRequest. Accepts {"1.9": [...], "0.5": [...], "target": "...", "User": "..."}? Confirm data format with team before implementation. Include from_json() method and itterate throught the plates (iterate_plates()) to yield platetype and barcode.
     
     def from_json(self, request):
         #request_load = ic(json.loads(request))

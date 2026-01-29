@@ -44,6 +44,7 @@ def handle_pick_request(evt: events.ImportRequest, uow: unit_of_work.AbstractUni
             # response = uow.enqueue(commands.PickCommand(f"{util.nearest_second()}_Pick_jason.cariaga", 'jason.cariaga', evt.purpose_to_partition(), evt.parameters, evt.tubes, evt.platetype_to_cmd())) 
     return 
 
+#TODO: Add handle_multi_pick_request(evt: events.MultiPickRequest, uow) - iterate over plates by type (1.9 and 0.5), create PickCommand for each, add to biobankqueue. See handle_pick_request for pattern.
 
 #TODO:make case statement to determine if it needs to be handled
 def handle_ready(evt: events.BiobankStatusChange, uow: unit_of_work.AbstractUnitOfWork):
@@ -205,6 +206,7 @@ EVENT_HANDLERS = {
     events.ImportRequest: [handle_import_request],
     events.ExportRequest: [handle_export_request],
     events.PickRequest: [handle_pick_request],
+    #TODO: Add events.MultiPickRequest: [handle_multi_pick_request] once MultiPickRequest event and handler are implemented
     events.ImportResponse: [handle_import_response],
     events.ExportResponse: [handle_export_response],
     events.PickResponse: [handle_pick_response],
