@@ -4,6 +4,7 @@ from unsbiobank.service_layer import unit_of_work
 from unsbiobank.domain import commands, events, model, util
 import sys
 from icecream import ic
+import json
 
 
 #---------------------------------------#
@@ -87,22 +88,33 @@ def handle_job_status(evt: events.BiobankJobStatus, uow: unit_of_work.AbstractUn
         if evt.hostname == 1:
             if evt.eventlistenermsg:
                 logger.info("recognizing event listener msg from hostname 1. Processing msg now")
-                jobstatuses = evt.eventlistenermsg
+                # jsonmsg = evt.eventlistenermsg
+                jsonload = json.loads(evt.eventlistenermsg)
+                if 'stringValue' in jsonload['metrics'][0]:
+                    schedulerxml = jsonload['metrics'][0]['stringValue']
             else:
-                jobstatuses = uow.biobank.get_jobstatuses()
+                schedulerxml = uow.biobank.get_jobstatuses()
+                # jsonmsg = evt.from_xml(schedulerxml)
         elif evt.hostname == 2:
             if evt.eventlistenermsg:
                 logger.info("recognizing event listener msg from hostname 2. Processing msg now")
-                jobstatuses = evt.eventlistenermsg
+                # jsonmsg = evt.eventlistenermsg
+                jsonload = json.loads(evt.eventlistenermsg)
+                if 'stringValue' in jsonload['metrics'][0]:
+                    schedulerxml = jsonload['metrics'][0]['stringValue']
+                else:
+                    logger.error('The POST request did not receive the proper string value metric needed!  This should not happen.')
+                    return
             else:
-                jobstatuses = uow.biobank2.get_jobstatuses()
+                schedulerxml = uow.biobank2.get_jobstatuses()
+                # jsonmsg = evt.from_xml(schedulerxml)
         else:
             logger.warning("Incorrectly set hostname. This should not happen")
             return
-        if "Error reached:" in jobstatuses:
+        if schedulerxml is not None and "Error reached:" in schedulerxml:
             logger.warning(f"Connection was reset by the peer on hostname {evt.hostname}.  Will not send any new data until reconnection is made.")
             return
-        jsonmsg = evt.from_xml(jobstatuses)
+        jsonmsg = evt.from_xml(schedulerxml)
         # logger.info(jsonmsg)
         
         uow.spblistener.publish_job_status(hostname = evt.hostname, jsonmsg = jsonmsg, eventlistener = True if evt.eventlistenermsg else False)
