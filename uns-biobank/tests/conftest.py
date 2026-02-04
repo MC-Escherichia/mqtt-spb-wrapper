@@ -47,6 +47,18 @@ def export_job_json():
 def pick_job_json():
     return "tests/fixtures/pick_json.json"
 
+@pytest.fixture
+def inventory_vial_response_json():
+    return "tests/fixtures/inventory_vial_response.json"
+
+@pytest.fixture
+def inventory_empty_plate_response_json():
+    return "tests/fixtures/inventory_empty_plate_response.json"
+
+@pytest.fixture
+def multi_pick_json():
+    return "tests/fixtures/multi_pick_json.json"
+
 class FakeBiobank(biobankapi.LiconicBioBankAPI, MagicMock):
     
     def __init__(self):

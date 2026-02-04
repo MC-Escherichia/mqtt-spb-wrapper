@@ -4,7 +4,7 @@ import abc
 from loguru import logger
 from icecream import ic
 import itertools as it
-from unsbiobank.adapters import biobankapi, mqtt_eventpublisher
+from unsbiobank.adapters import biobankapi, mqtt_eventpublisher, inventory
 from unsbiobank.domain import model
 
 
@@ -17,6 +17,7 @@ class AbstractUnitOfWork(abc.ABC):
     def __init__(self):
         self.biobank = biobankapi.LiconicBioBankAPI()
         self.biobank2 = biobankapi.LiconicBiobankAPI_2()
+        self.inventory = inventory.LiconicInventoryAdapter()
         self.transients = []
         #trying out queue here
         self.biobankqueue = model.BioBankQueue()
