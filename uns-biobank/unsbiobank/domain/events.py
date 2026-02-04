@@ -78,10 +78,14 @@ class ImportRequest(Event):
     def from_json(self, request):
         """
         Creates an event instance from JSON data.
+        Accepts both JSON strings and dicts.
         """
         logger.info(f"handling message in bus at: {threading.current_thread()}")
-        #request_load = ic(json.loads(request))
-        request_load = request
+        # Parse JSON string if needed
+        if isinstance(request, str):
+            request_load = json.loads(request)
+        else:
+            request_load = request
         #first case: if request is a WHOLE import request from mqtt (using for dev testing)
         if "STXRequest" in request_load:
             ic("request is a whole json command. processing now")
@@ -106,7 +110,9 @@ class ImportRequest(Event):
                     #ic(tube) 
                     tubepos = {"PX": tube["PX"], "PY":tube["PY"], "PYA":tube["PYA"], "PTV":tube["PTV"]}
                     #NOTE: what to do with prefix of TbBCR?
-                    tubes.append(Tube(tube['TbBCR'].split(':')[1], tubepos, tube['PTV']) ) #TODO: need to split the string so that Ax: prefix is removed from barcode
+                    # Handle both formats: "Ax:barcode" and plain "barcode"
+                    barcode = tube['TbBCR'].split(':')[1] if ':' in tube['TbBCR'] else tube['TbBCR']
+                    tubes.append(Tube(barcode, tubepos, tube['PTV']) ) #TODO: need to split the string so that Ax: prefix is removed from barcode
                     # if 'PTb' in plate['PltTPos']: #PTb is tube metadata including tube barcode, material, concentration, etc
                     #     tubes.append(Tube(plate['PltTPos']['TbBCR'], plate_fld['PltTPos'], plate_fld['PltTPos']['PTV']) )
                     #     ## tubes.append( Tube(plate[key]['PTb']['TbBCR'], plate_fld[key], plate_fld[key]['PTV']) ) #We are assuming PTb also has TbBCR..
@@ -184,8 +190,11 @@ class ExportRequest(Event):
     #hostname: str=None
     
     def from_json(self, request):
-        #request_load = ic(json.loads(request))
-        request_load = request
+        # Parse JSON string if needed
+        if isinstance(request, str):
+            request_load = json.loads(request)
+        else:
+            request_load = request
         #first case: if request is a WHOLE import request from mqtt (using for dev testing)
         #will test this option before moving to second case
         if "STXRequest" in request_load:
@@ -257,8 +266,11 @@ class PickRequest(Event):
 #TODO: Add MultiPickRequest dataclass below PickRequest. Accepts {"1.9": [...], "0.5": [...], "target": "...", "User": "..."}? Confirm data format with team before implementation. Include from_json() method and itterate throught the plates (iterate_plates()) to yield platetype and barcode.
     
     def from_json(self, request):
-        #request_load = ic(json.loads(request))
-        request_load = request
+        # Parse JSON string if needed
+        if isinstance(request, str):
+            request_load = json.loads(request)
+        else:
+            request_load = request
         #first case: if request is a WHOLE import request from mqtt (using for dev testing)
         #will test this option before moving to second case
         if "STXRequest" in request_load:
@@ -313,7 +325,79 @@ class PickRequest(Event):
     #     else: 
     #         logger.error("Incorrect plate size.  Please try a command request with a proper plate size.") 
         
-
+@dataclass
+class MultiPickRequest(Event):
+    """
+    Multi-plate pick request. Groups tubes by plate type and picks from multiple sources.
+    
+    Input JSON format:
+    {
+        "1.9": ["MX1000", "MX10001"],
+        "0.5": ["MX2000"],
+        "target": "Interface1",
+        "User": "username"
+    }
+    
+    tube_groups: dict of plate_type -> list of tube barcodes
+    target: str destination interface
+    userid: str user making the request
+    """
+    tube_groups: dict = None  # {"1.9": [...], "0.5": [...]}
+    target: str = None
+    userid: str = None
+    
+    def from_json(self, request):
+        """Parse JSON into MultiPickRequest. Accepts string or dict."""
+        ic('Parsing MultiPickRequest')
+        
+        # Handle string input
+        if isinstance(request, str):
+            request_load = json.loads(request)
+        else:
+            request_load = request
+        
+        # Handle nested STXRequest (if wrapped)
+        if "STXRequest" in request_load:
+            request_load = request_load["STXRequest"]
+        
+        # Extract target (required)
+        target = request_load.pop("target", None)
+        if target is None:
+            logger.error("MultiPickRequest missing 'target' field")
+            raise ValueError("Missing required field: target")
+        
+        # Extract user (optional)
+        userid = request_load.pop("User", "PMPDBiobank_user")
+        
+        # Remaining fields are plate types with tube barcode lists
+        tube_groups = {}
+        for plate_type, tubes in request_load.items():
+            if isinstance(tubes, list) and len(tubes) > 0:
+                tube_groups[plate_type] = tubes
+        
+        # Validate we have data
+        if not tube_groups:
+            logger.error("MultiPickRequest has no valid tube groups")
+            raise ValueError("No valid tube groups provided")
+        
+        ic(tube_groups, target, userid)
+        
+        # Set instance fields and return self (following existing pattern)
+        self.tube_groups = tube_groups
+        self.target = target
+        self.userid = userid
+        
+        return self
+    
+    def platetype_to_cmd(self, plate_type: str) -> int:
+        """Map plate type string to biobank command ID."""
+        if '1.9' in plate_type:
+            return 2
+        elif '.5' in plate_type:
+            return 1
+        else:
+            return 3
+        
 
 @dataclass
 class ImportResponse(Event):
