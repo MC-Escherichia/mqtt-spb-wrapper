@@ -378,7 +378,7 @@ class HiveMQSubscribe():
                 evt_msg = msgstr['STXRequest']
                 idcmd = evt_msg['Command']['ID']
                 logger.info(f"CMD ID: {idcmd}")
-                id_status = evt_msg['Answer']['Status']
+                id_status = evt_msg['Command']['Status']
                 logger.info(f"CMD Status: {id_status}")
                 if id_status == "DONE":
                     sys_device.data.set_value("Last_Completed_Job", idcmd)
@@ -390,7 +390,12 @@ class HiveMQSubscribe():
                     sys_device.data.set_value("Last_Completed_Job", "None")
                 else:
                     sys_device.data.set_value("Current_Job_Status", id_status)
-                    sys_device.data.set_value("Current_Job", idcmd)
+                    if "Plates" in evt_msg:
+                        curjob_msg = {RackBarcode: evt_msg["Plates"]["Plate"]["PlateBarcode"],
+                                      status: id_status}
+                    else: #TODO: if rckbcr does not exist in the evt listener msg:
+                        curjob_msg = {}
+                    sys_device.data.set_value("Current_Job", json.dumps({"RackBarcode": str(sys_device.data.get_value("Plate_In_Use")), "Status": id_status}))
                 #check for extra items like plates/tubes
             
             
@@ -553,33 +558,34 @@ class HiveMQSubscribe():
                     "Cmd": "StorePlate",
                     "User": "PMPDBiobank_user",
                     "Partition": f"{util.Partition.from_string('Storage 1')}", #"Storage1",
-                    "Transferstation": "1"
+                    "Transferstation": "1",
                 },
                 "Plates": [
                     {
-                    "RckBCR": "009010test",
+                    "RckBCR": "009015test",
                     "PltMat": "Serum",
                     "PltTPos": [{
                         "PX": "1",
                         "PY": "1",
                         "PYA": "A",
                         "PTV": "1",
-                        "TbBCR": "A1:009010test1"
+                        #"TbBCR": "A1:00900945test1"
                     },
-                                {
-                        "PX": "1",
-                        "PY": "2",
-                        "PYA": "A",
-                        "PTV": "1",
-                        "TbBCR": "A1:009010test2"
-                    },
-                                {
-                        "PX": "1",
-                        "PY": "3",
-                        "PYA": "A",
-                        "PTV": "1",
-                        "TbBCR": "A1:009010test2"
-                    }],
+                    #             {
+                    #     "PX": "1",
+                    #     "PY": "2",
+                    #     "PYA": "A",
+                    #     "PTV": "1",
+                    #     "TbBCR": "A1:009010test2"
+                    # },
+                    #             {
+                    #     "PX": "1",
+                    #     "PY": "3",
+                    #     "PYA": "A",
+                    #     "PTV": "1",
+                    #     "TbBCR": "A1:009010test2"
+                    # }
+                    ],
                     "PltType": "0.5ml"
                 }
                 ]
@@ -601,14 +607,14 @@ class HiveMQSubscribe():
                     "Cmd": "RetrievePlate",
                     "User": "PMPDBiobank_user",
                     "Transferstation": "1",
-                    "PltType": "1.9ml", #"1.9ml" for second floor sim, #"0.5ml for first floor sim", 
+                    "PltType": "0.5ml", #"1.9ml" for second floor sim, #"0.5ml for first floor sim", 
                     "Parameters": [{
                         "Parameter": "Target Partition",
-                        "Value": f"{util.Partition.from_string('Storage 21')}"
+                        "Value": f"{util.Partition.from_string('Storage 1')}"
                     }]
                 },
                 "Plates": {
-                    "RckBCR": "00900941"
+                    "RckBCR": "009010test"
                 }
             })
             }      

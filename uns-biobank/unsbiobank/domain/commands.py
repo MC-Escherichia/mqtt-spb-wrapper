@@ -24,7 +24,7 @@ class ImportCommand(Command):
     plate: Plate #plates will also have tube data within each one..
     biobankid: str=None #use it to figure out which hostname to send to by using tube size of the plate
 
-    #parameters: List[str] #for additional functional params
+    parameters: List[str]=None #for additional functional params
     #barcode: str
     
     #puts together formatted xml file using the class fields
@@ -53,7 +53,8 @@ class ImportCommand(Command):
             #make tube position json before setting up new plate json
         tube_json = []
         for tube in self.plate.tubes:
-            tube.position["PTb"] = {"TbBCR": tube.barcode}
+            if tube.barcode:
+                tube.position["PTb"] = {"TbBCR": tube.barcode}
             tube_json.append(tube.position)
         #tube_json = [tube.position for tube in self.plate.tubes]
         
@@ -70,7 +71,8 @@ class ImportCommand(Command):
                             "PltTPos": tube_json,
                             "PltType": "1" if self.biobankid == 1 else "2" #1 is .5ml 2 is 1.9ml need to reverse at some point
                         }
-        
+        if self.parameters != None:
+            json_data['STXRequest']['Command']['Parameters'] = self.parameters
         #picks out platetype from plates
         #throws error if plate is empty
         logger.info(json.dumps(json_data))
