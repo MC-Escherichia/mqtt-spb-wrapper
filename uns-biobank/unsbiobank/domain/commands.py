@@ -53,7 +53,8 @@ class ImportCommand(Command):
             #make tube position json before setting up new plate json
         tube_json = []
         for tube in self.plate.tubes:
-            tube.position["PTb"] = {"TbBCR": tube.barcode}
+            if tube.barcode:
+                tube.position["PTb"] = {"TbBCR": tube.barcode}
             tube_json.append(tube.position)
         #tube_json = [tube.position for tube in self.plate.tubes]
         

@@ -106,7 +106,7 @@ class ImportRequest(Event):
                     #ic(tube) 
                     tubepos = {"PX": tube["PX"], "PY":tube["PY"], "PYA":tube["PYA"], "PTV":tube["PTV"]}
                     #NOTE: what to do with prefix of TbBCR?
-                    tubes.append(Tube(tube['TbBCR'].split(':')[1], tubepos, tube['PTV']) ) #TODO: need to split the string so that Ax: prefix is removed from barcode
+                    tubes.append(Tube(tube['TbBCR'].split(':')[1] if 'TbBCR' in tube else None, tubepos, tube['PTV']) ) #TODO: need to split the string so that Ax: prefix is removed from barcode
                     # if 'PTb' in plate['PltTPos']: #PTb is tube metadata including tube barcode, material, concentration, etc
                     #     tubes.append(Tube(plate['PltTPos']['TbBCR'], plate_fld['PltTPos'], plate_fld['PltTPos']['PTV']) )
                     #     ## tubes.append( Tube(plate[key]['PTb']['TbBCR'], plate_fld[key], plate_fld[key]['PTV']) ) #We are assuming PTb also has TbBCR..
