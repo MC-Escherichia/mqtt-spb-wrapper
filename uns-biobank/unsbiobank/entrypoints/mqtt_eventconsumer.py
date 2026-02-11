@@ -176,7 +176,7 @@ class HiveMQSubscribe():
         #TODO: call handler for biobankjobstatus 
         # NOTE: tasks (convert xml to json, grab cmd id and answer's status/error msgs and pub to broker
         # TODO: figure out how to get hostname from the Event Listener POST API
-        if '<STXRequest>' in decodemsg:
+        if 'STXRequest' in decodemsg:
             logger.info("detected event listener message")
             res_evt_listener = events.BiobankJobStatus(hostname=1, eventlistenermsg = decodemsg)
             self.bus.tell(res_evt_listener)
@@ -391,11 +391,11 @@ class HiveMQSubscribe():
                 else:
                     sys_device.data.set_value("Current_Job_Status", id_status)
                     if "Plates" in evt_msg:
-                        curjob_msg = {RackBarcode: evt_msg["Plates"]["Plate"]["PlateBarcode"],
-                                      status: id_status}
+                        curjob_msg = {"RackBarcode": evt_msg["Plates"]["Plate"]["PlateBarcode"],
+                                      "status": id_status}
                     else: #TODO: if rckbcr does not exist in the evt listener msg:
                         curjob_msg = {}
-                    sys_device.data.set_value("Current_Job", json.dumps({"RackBarcode": str(sys_device.data.get_value("Plate_In_Use")), "Status": id_status}))
+                    sys_device.data.set_value("Current_Job", json.dumps(curjob_msg))
                 #check for extra items like plates/tubes
             
             
@@ -614,7 +614,7 @@ class HiveMQSubscribe():
                     }]
                 },
                 "Plates": {
-                    "RckBCR": "009010test"
+                    "RckBCR": "009012test"
                 }
             })
             }      
