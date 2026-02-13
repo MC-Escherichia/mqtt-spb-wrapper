@@ -380,15 +380,21 @@ class HiveMQSubscribe():
                 logger.info(f"CMD ID: {idcmd}")
                 id_status = evt_msg['Command']['Status']
                 logger.info(f"CMD Status: {id_status}")
-                if id_status == "DONE":
+                if id_status.lower() == "done" or id_status == "exported" or id_status == "completed":
+                    #"done" marks import being done, "exported" for exports, and "completed" for pick job
                     sys_device.data.set_value("Last_Completed_Job", idcmd)
                     sys_device.data.set_value("Current_Job_Status", "None")
                     sys_device.data.set_value("Current_Job", "None")
-                elif str(sys_device.data.get_value("Last_Completed_Job")) == idcmd:
+                elif (str(sys_device.data.get_value("Last_Completed_Job")) == idcmd) or (idcmd in str(sys_device.data.get_value("Last_Completed_Job"))):
                     # if the DONE job ends up being set back to Running state:
                     logger.warning("Reverting last completed job to current job!")
                     sys_device.data.set_value("Last_Completed_Job", "None")
+                elif id_status.lower() = "cancelled":
+                    logger.warning("received a status of cancelled from current job.")
+                    sys_device.data.set_value("Last_Failed_Job", json.dumps({"id": idcmd, "status": id_status}))
+                    sys_device.data.set_value("Current_Job", "None")
                 else:
+                    # if job is still not done yet and needs to update current status
                     sys_device.data.set_value("Current_Job_Status", id_status)
                     if "Plates" in evt_msg:
                         curjob_msg = {"RackBarcode": evt_msg["Plates"]["Plate"]["PlateBarcode"],
@@ -565,6 +571,7 @@ class HiveMQSubscribe():
                     "RckBCR": "009015test",
                     "PltMat": "Serum",
                     "PltTPos": [{
+                        #NOTE: for importing empty plates, keep the first json struct, just remove TbBCR
                         "PX": "1",
                         "PY": "1",
                         "PYA": "A",
