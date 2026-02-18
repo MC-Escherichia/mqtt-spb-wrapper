@@ -4,6 +4,7 @@ from unsbiobank.service_layer import unit_of_work
 from unsbiobank.domain import commands, events, model, util
 import sys
 from icecream import ic
+import json
 
 
 #---------------------------------------#
@@ -18,7 +19,7 @@ def handle_import_request(evt: events.ImportRequest, uow: unit_of_work.AbstractU
         # and each plate has its own plate type
         
         for plate in evt.plates:
-            cmd = commands.ImportCommand(f"{util.nearest_second()}_Import_{evt.userid}", evt.userid, evt.purpose_to_partition(plate), evt.transferstation, plate, biobankid = evt.platetype_to_cmd(plate))
+            cmd = commands.ImportCommand(f"{util.nearest_second()}_Import_{evt.userid}", evt.userid, evt.purpose_to_partition(plate), evt.transferstation, plate, biobankid = evt.platetype_to_cmd(plate), parameters=evt.parameters)
             uow.biobankqueue.add_job(cmd)
             #response = uow.enqueue(commands.ImportCommand(f"{util.nearest_second()}_Import_jason.cariaga", 'jason.cariaga', evt.purpose_to_partition(), evt.transferstation, plate)) 
         
@@ -84,25 +85,27 @@ def handle_status_change(evt: events.BiobankStatusChange, uow: unit_of_work.Abst
 def handle_job_status(evt: events.BiobankJobStatus, uow: unit_of_work.AbstractUnitOfWork):
     with uow:
         # logger.info("handling Biobank Web Resource. Parsing jobs now.")
-        if evt.hostname == 1:
-            if evt.eventlistenermsg:
-                logger.info("recognizing event listener msg from hostname 1. Processing msg now")
-                jobstatuses = evt.eventlistenermsg
-            else:
-                jobstatuses = uow.biobank.get_jobstatuses()
-        elif evt.hostname == 2:
-            if evt.eventlistenermsg:
-                logger.info("recognizing event listener msg from hostname 2. Processing msg now")
-                jobstatuses = evt.eventlistenermsg
-            else:
-                jobstatuses = uow.biobank2.get_jobstatuses()
+        if evt.eventlistenermsg:
+                logger.info(f"recognizing event listener msg from hostname {evt.hostname}. Processing msg now")
+                # jsonmsg = evt.eventlistenermsg
+                loadedjson = json.loads(evt.eventlistenermsg)
+                if 'stringValue' in loadedjson['metrics'][0]:
+                    schedulerxml = loadedjson['metrics'][0]['stringValue']
+                # uow.spblistener.publish_job_status(hostname = evt.hostname, jsonmsg = jsonmsg, eventlistener = True if evt.eventlistenermsg else False)
+                # return
+        elif evt.hostname == 1:
+            schedulerxml = uow.biobank.get_jobstatuses()
+            # jsonmsg = evt.from_xml(schedulerxml)
+        elif evt.hostname == 2: #similar code to first if conditionals but for host 2
+            schedulerxml = uow.biobank2.get_jobstatuses()
+            # jsonmsg = evt.from_xml(schedulerxml)
         else:
             logger.warning("Incorrectly set hostname. This should not happen")
             return
-        if "Error reached:" in jobstatuses:
+        if schedulerxml is not None and "Error reached:" in schedulerxml:
             logger.warning(f"Connection was reset by the peer on hostname {evt.hostname}.  Will not send any new data until reconnection is made.")
             return
-        jsonmsg = evt.from_xml(jobstatuses)
+        jsonmsg = evt.from_xml(schedulerxml)
         # logger.info(jsonmsg)
         
         uow.spblistener.publish_job_status(hostname = evt.hostname, jsonmsg = jsonmsg, eventlistener = True if evt.eventlistenermsg else False)

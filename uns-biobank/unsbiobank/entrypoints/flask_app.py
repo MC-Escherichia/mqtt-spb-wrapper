@@ -55,10 +55,11 @@ def create_app(bus=None):#bootstrap=bootstrap, bus = None):
         return "Testing pick now"
     
     
-    #Grab event listener POST data from Liconic and send
-    #Whole message to UNS (for dev/prod deployment use)
-    #TODO: need to send to mqtt and have local dev servers be able to grab
+    # Grab event listener POST data from Liconic and send
+    # Whole message to UNS (from eks dev to local/prod deployment use)
+    # and have local dev servers be able to grab
     # the same msgs as readbacks for processing 
+    #NOTE: Event Listener for TTLS...153
     @app.route('/eventlistener', methods=['POST'])
     def eventlistener():
         # Accept JSON or form data
@@ -70,7 +71,24 @@ def create_app(bus=None):#bootstrap=bootstrap, bus = None):
             logger.info(f"Received raw event: {data}")
         with app.bus.ask('uow') as uow:
             #uow.mqttpub.publish_test_import()
-            uow.spblistener.publish_event_listener_msg(str(data))
+            uow.spblistener.publish_event_listener_msg(str(data), device="sim1")
+        # TODO: Process or forward the event to the message bus or MQTT as needed
+
+        return jsonify({"status": "received", "data": data}), 200
+    
+    #NOTE: Event Listener for TTLS...071
+    @app.route('/eventlistener071', methods=['POST'])
+    def eventlistener071():
+        # Accept JSON or form data
+        if request.is_json:
+            data = json.dumps(request.get_json())
+            logger.info(f"Received JSON event: {data}")
+        else:
+            data = request.data.decode('utf-8').replace("\n", "").replace("\r", "")
+            logger.info(f"Received raw event: {data}")
+        with app.bus.ask('uow') as uow:
+            #uow.mqttpub.publish_test_import()
+            uow.spblistener.publish_event_listener_msg(str(data), device="sim2")
         # TODO: Process or forward the event to the message bus or MQTT as needed
 
         return jsonify({"status": "received", "data": data}), 200
