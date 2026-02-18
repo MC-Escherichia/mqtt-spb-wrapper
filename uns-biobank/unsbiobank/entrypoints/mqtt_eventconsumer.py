@@ -71,6 +71,7 @@ class HiveMQSubscribe():
                         device, debug = False))
                 tmpdev = getattr(self, device)
                 tmpdev.data.set_value("POST_Msg", "None")
+                tmpdev.data.set_value("POST_Msg_sim071", "None")
             else: #devices for Liconic devices
                 setattr(self, device.lower(), MqttSpbEntityDevice(self.conf["mqtt_redis"]["group_name"], \
                     self.conf["mqtt_redis"]["edge_node"], \
@@ -166,6 +167,7 @@ class HiveMQSubscribe():
 
     #TODO: use evt_listener_on_message for anything regarding local env for picking up
     # evt for processing
+    #TODO: how to tell between sim1 and sim2 for hostname?
     def evt_listener_on_message(self, topic, msg):
         
         if self.DECODE_PAYLOAD:
@@ -178,6 +180,7 @@ class HiveMQSubscribe():
         # TODO: figure out how to get hostname from the Event Listener POST API
         if 'STXRequest' in decodemsg:
             logger.info("detected event listener message")
+            logger.info(topic)
             res_evt_listener = events.BiobankJobStatus(hostname=1, eventlistenermsg = decodemsg)
             self.bus.tell(res_evt_listener)
         
@@ -276,8 +279,14 @@ class HiveMQSubscribe():
         logger.info(msg)
         #TODO: find a better fail case for msg
         if not msg == None:
-            self.EventListener.data.set_value("POST_Msg", msg)
-            self.EventListener.publish_data(send_all = True)
+            if device == "sim1":
+                self.EventListener.data.set_value("POST_Msg", msg)
+                self.EventListener.publish_data(send_all = True)
+            elif device == "sim2":
+                self.EventListener.data.set_value("POST_Msg_sim071", msg)
+                self.EventListener.publish_data(send_all = True)
+            else:
+                logger.error("Improper device chosen.  Either add a new endpoint for receiving or check on the msg being sent!")
         else:
             logger.error("Event Listener publish was not executed. This should not happen.")
         return 
@@ -389,7 +398,7 @@ class HiveMQSubscribe():
                     # if the DONE job ends up being set back to Running state:
                     logger.warning("Reverting last completed job to current job!")
                     sys_device.data.set_value("Last_Completed_Job", "None")
-                elif id_status.lower() = "cancelled":
+                elif id_status.lower() == "cancelled":
                     logger.warning("received a status of cancelled from current job.")
                     sys_device.data.set_value("Last_Failed_Job", json.dumps({"id": idcmd, "status": id_status}))
                     sys_device.data.set_value("Current_Job", "None")
