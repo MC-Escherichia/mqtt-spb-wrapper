@@ -16,8 +16,13 @@ import funcy
 import time
 import os
 
-#TODO: create self.config.py to gather username/password and spb edge node information
-
+def is_json_string(s):
+    try:
+        json.loads(s)
+        return True
+    except (ValueError, TypeError):
+        return False
+    
 #Subscribing for messages to MQTT HiveMQ using the REDIS style connector 
 class HiveMQSubscribe():
 
@@ -169,20 +174,25 @@ class HiveMQSubscribe():
     # evt for processing
     #TODO: how to tell between sim1 and sim2 for hostname?
     def evt_listener_on_message(self, topic, msg):
-        
+        decodemsg = None
+        hostdevice = None
         if self.DECODE_PAYLOAD:
             _data = msg if isinstance(msg, str) else json.dumps(msg) #covers dictionary cmds
             logger.info("RECEIVED PAYLOAD: \n" + datetime.datetime.utcnow().isoformat() + " " + str(topic) + "\n\t\t" + _data)
-        
-        decodemsg = str(_data)
-        #TODO: call handler for biobankjobstatus 
-        # NOTE: tasks (convert xml to json, grab cmd id and answer's status/error msgs and pub to broker
-        # TODO: figure out how to get hostname from the Event Listener POST API
-        if 'STXRequest' in decodemsg:
-            logger.info("detected event listener message")
-            logger.info(topic)
-            res_evt_listener = events.BiobankJobStatus(hostname=1, eventlistenermsg = decodemsg)
-            self.bus.tell(res_evt_listener)
+        if is_json_string(_data):
+            data = json.loads(str(_data))
+            decodemsg = str(data["data"]) #grabbing the actual msg sent from eksdev in the payload's data field
+            hostdevice = str(data["device"])
+            #TODO: call handler for biobankjobstatus 
+            # NOTE: tasks (convert xml to json, grab cmd id and answer's status/error msgs and pub to broker
+            # TODO: figure out how to get hostname from the Event Listener POST API
+            if 'STXRequest' in decodemsg:
+                logger.info("detected event listener message")
+                logger.info(topic)
+                #TODO: create distinguisher test for hostname by device 
+                
+                res_evt_listener = events.BiobankJobStatus(hostname=1 if hostdevice == "sim153" else 2, eventlistenermsg = decodemsg)
+                self.bus.tell(res_evt_listener)
         
     #TODO: use this to process as ndata/ddata messages
     def on_message(self, topic, msg):   
@@ -279,10 +289,10 @@ class HiveMQSubscribe():
         logger.info(msg)
         #TODO: find a better fail case for msg
         if not msg == None:
-            if device == "sim1":
+            if device == "sim153":
                 self.EventListener.data.set_value("POST_Msg", msg)
                 self.EventListener.publish_data(send_all = True)
-            elif device == "sim2":
+            elif device == "sim071":
                 self.EventListener.data.set_value("POST_Msg_sim071", msg)
                 self.EventListener.publish_data(send_all = True)
             else:
