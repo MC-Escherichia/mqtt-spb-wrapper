@@ -85,29 +85,22 @@ def handle_status_change(evt: events.BiobankStatusChange, uow: unit_of_work.Abst
 def handle_job_status(evt: events.BiobankJobStatus, uow: unit_of_work.AbstractUnitOfWork):
     with uow:
         # logger.info("handling Biobank Web Resource. Parsing jobs now.")
-        if evt.hostname == 1:
-            if evt.eventlistenermsg:
-                logger.info("recognizing event listener msg from hostname 1. Processing msg now")
+        if evt.eventlistenermsg:
+                logger.info(f"recognizing event listener msg from hostname {evt.hostname}. Processing msg now")
                 # jsonmsg = evt.eventlistenermsg
-                jsonload = json.loads(evt.eventlistenermsg)
-                if 'stringValue' in jsonload['metrics'][0]:
-                    schedulerxml = jsonload['metrics'][0]['stringValue']
-            else:
-                schedulerxml = uow.biobank.get_jobstatuses()
-                # jsonmsg = evt.from_xml(schedulerxml)
-        elif evt.hostname == 2:
-            if evt.eventlistenermsg:
-                logger.info("recognizing event listener msg from hostname 2. Processing msg now")
-                # jsonmsg = evt.eventlistenermsg
-                jsonload = json.loads(evt.eventlistenermsg)
-                if 'stringValue' in jsonload['metrics'][0]:
-                    schedulerxml = jsonload['metrics'][0]['stringValue']
-                else:
-                    logger.error('The POST request did not receive the proper string value metric needed!  This should not happen.')
-                    return
-            else:
-                schedulerxml = uow.biobank2.get_jobstatuses()
-                # jsonmsg = evt.from_xml(schedulerxml)
+                logger.info(evt.eventlistenermsg)
+                schedulerxml = evt.eventlistenermsg
+                # loadedjson = json.loads(evt.eventlistenermsg)
+                # if 'stringValue' in loadedjson['metrics'][0]:
+                #     schedulerxml = loadedjson['metrics'][0]['stringValue']
+                # uow.spblistener.publish_job_status(hostname = evt.hostname, jsonmsg = jsonmsg, eventlistener = True if evt.eventlistenermsg else False)
+                # return
+        elif evt.hostname == 1:
+            schedulerxml = uow.biobank.get_jobstatuses()
+            # jsonmsg = evt.from_xml(schedulerxml)
+        elif evt.hostname == 2: #similar code to first if conditionals but for host 2
+            schedulerxml = uow.biobank2.get_jobstatuses()
+            # jsonmsg = evt.from_xml(schedulerxml)
         else:
             logger.warning("Incorrectly set hostname. This should not happen")
             return

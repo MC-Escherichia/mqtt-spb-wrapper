@@ -16,8 +16,13 @@ import funcy
 import time
 import os
 
-#TODO: create self.config.py to gather username/password and spb edge node information
-
+def is_json_string(s):
+    try:
+        json.loads(s)
+        return True
+    except (ValueError, TypeError):
+        return False
+    
 #Subscribing for messages to MQTT HiveMQ using the REDIS style connector 
 class HiveMQSubscribe():
 
@@ -71,6 +76,7 @@ class HiveMQSubscribe():
                         device, debug = False))
                 tmpdev = getattr(self, device)
                 tmpdev.data.set_value("POST_Msg", "None")
+                tmpdev.data.set_value("POST_Msg_sim071", "None")
             else: #devices for Liconic devices
                 setattr(self, device.lower(), MqttSpbEntityDevice(self.conf["mqtt_redis"]["group_name"], \
                     self.conf["mqtt_redis"]["edge_node"], \
@@ -166,20 +172,26 @@ class HiveMQSubscribe():
 
     #TODO: use evt_listener_on_message for anything regarding local env for picking up
     # evt for processing
+    #TODO: how to tell between sim1 and sim2 for hostname?
     def evt_listener_on_message(self, topic, msg):
-        
+        decodemsg = None
+        hostdevice = None
         if self.DECODE_PAYLOAD:
             _data = msg if isinstance(msg, str) else json.dumps(msg) #covers dictionary cmds
             logger.info("RECEIVED PAYLOAD: \n" + datetime.datetime.utcnow().isoformat() + " " + str(topic) + "\n\t\t" + _data)
-        
-        decodemsg = str(_data)
-        #TODO: call handler for biobankjobstatus 
-        # NOTE: tasks (convert xml to json, grab cmd id and answer's status/error msgs and pub to broker
-        # TODO: figure out how to get hostname from the Event Listener POST API
-        if '<STXRequest>' in decodemsg:
-            logger.info("detected event listener message")
-            res_evt_listener = events.BiobankJobStatus(hostname=1, eventlistenermsg = decodemsg)
-            self.bus.tell(res_evt_listener)
+        if is_json_string(_data):
+            #NOTE: tells which tag from metric to use based on most recent timestamp value
+            metrics = json.loads(str(_data))['metrics']
+            data = max(metrics, key=lambda x: x['timestamp'])['stringValue']
+            #grabbing the actual msg sent from eksdev in the payload's data field
+            decodemsg = str(json.loads(data)["data"]) 
+            hostdevice = str(json.loads(data)["device"])
+            # NOTE: tasks (convert xml to json, grab cmd id and answer's status/error msgs and pub to broker
+            if 'STXRequest' in decodemsg:
+                logger.info("detected event listener message")
+                #logger.info(topic)                
+                res_evt_listener = events.BiobankJobStatus(hostname=1 if hostdevice == "sim153" else 2, eventlistenermsg = decodemsg)
+                self.bus.tell(res_evt_listener)
         
     #TODO: use this to process as ndata/ddata messages
     def on_message(self, topic, msg):   
@@ -276,8 +288,14 @@ class HiveMQSubscribe():
         logger.info(msg)
         #TODO: find a better fail case for msg
         if not msg == None:
-            self.EventListener.data.set_value("POST_Msg", msg)
-            self.EventListener.publish_data(send_all = True)
+            if device == "sim153":
+                self.EventListener.data.set_value("POST_Msg", msg)
+                self.EventListener.publish_data(send_all = True)
+            elif device == "sim071":
+                self.EventListener.data.set_value("POST_Msg_sim071", msg)
+                self.EventListener.publish_data(send_all = True)
+            else:
+                logger.error("Improper device chosen.  Either add a new endpoint for receiving or check on the msg being sent!")
         else:
             logger.error("Event Listener publish was not executed. This should not happen.")
         return 
@@ -380,22 +398,28 @@ class HiveMQSubscribe():
                 logger.info(f"CMD ID: {idcmd}")
                 id_status = evt_msg['Command']['Status']
                 logger.info(f"CMD Status: {id_status}")
-                if id_status == "DONE":
+                if id_status.lower() == "done" or id_status == "exported" or id_status == "completed":
+                    #"done" marks import being done, "exported" for exports, and "completed" for pick job
                     sys_device.data.set_value("Last_Completed_Job", idcmd)
                     sys_device.data.set_value("Current_Job_Status", "None")
                     sys_device.data.set_value("Current_Job", "None")
-                elif str(sys_device.data.get_value("Last_Completed_Job")) == idcmd:
+                elif (str(sys_device.data.get_value("Last_Completed_Job")) == idcmd) or (idcmd in str(sys_device.data.get_value("Last_Completed_Job"))):
                     # if the DONE job ends up being set back to Running state:
                     logger.warning("Reverting last completed job to current job!")
                     sys_device.data.set_value("Last_Completed_Job", "None")
+                elif id_status.lower() == "cancelled":
+                    logger.warning("received a status of cancelled from current job.")
+                    sys_device.data.set_value("Last_Failed_Job", json.dumps({"id": idcmd, "status": id_status}))
+                    sys_device.data.set_value("Current_Job", "None")
                 else:
+                    # if job is still not done yet and needs to update current status
                     sys_device.data.set_value("Current_Job_Status", id_status)
                     if "Plates" in evt_msg:
-                        curjob_msg = {RackBarcode: evt_msg["Plates"]["Plate"]["PlateBarcode"],
-                                      status: id_status}
+                        curjob_msg = {"RackBarcode": evt_msg["Plates"]["Plate"]["PlateBarcode"],
+                                      "status": id_status}
                     else: #TODO: if rckbcr does not exist in the evt listener msg:
                         curjob_msg = {}
-                    sys_device.data.set_value("Current_Job", json.dumps({"RackBarcode": str(sys_device.data.get_value("Plate_In_Use")), "Status": id_status}))
+                    sys_device.data.set_value("Current_Job", json.dumps(curjob_msg))
                 #check for extra items like plates/tubes
             
             
@@ -557,7 +581,7 @@ class HiveMQSubscribe():
                 "Command": {
                     "Cmd": "StorePlate",
                     "User": "PMPDBiobank_user",
-                    "Partition": f"{util.Partition.from_string('Storage 1')}", #"Storage1",
+                    "Partition": f"{util.Partition.from_string('Storage 21')}", #"Storage1",
                     "Transferstation": "1",
                 },
                 "Plates": [
@@ -565,10 +589,11 @@ class HiveMQSubscribe():
                     "RckBCR": "009015test",
                     "PltMat": "Serum",
                     "PltTPos": [{
+                        #NOTE: for importing empty plates, keep the first json struct, just remove TbBCR
                         "PX": "1",
                         "PY": "1",
                         "PYA": "A",
-                        "PTV": "1",
+                        "PTV": "2",
                         #"TbBCR": "A1:00900945test1"
                     },
                     #             {
@@ -586,7 +611,7 @@ class HiveMQSubscribe():
                     #     "TbBCR": "A1:009010test2"
                     # }
                     ],
-                    "PltType": "0.5ml"
+                    "PltType": "1.9ml"
                 }
                 ]
             })
@@ -614,7 +639,7 @@ class HiveMQSubscribe():
                     }]
                 },
                 "Plates": {
-                    "RckBCR": "009010test"
+                    "RckBCR": "009012test"
                 }
             })
             }      
