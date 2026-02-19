@@ -62,35 +62,35 @@ def create_app(bus=None):#bootstrap=bootstrap, bus = None):
     #NOTE: Event Listener for TTLS...153
     @app.route('/eventlistener', methods=['POST'])
     def eventlistener():
+        #change this if we need to change the device indicator for detecting hostnames
+        device = "sim153"
         # Accept JSON or form data
         if request.is_json:
-            data = json.dumps(request.get_json())
+            data = request.get_json()
             logger.info(f"Received JSON event: {data}")
         else:
             data = request.data.decode('utf-8').replace("\n", "").replace("\r", "")
             logger.info(f"Received raw event: {data}")
+        payload = json.dumps({"data": str(data), "device": device})
         with app.bus.ask('uow') as uow:
-            #uow.mqttpub.publish_test_import()
-            uow.spblistener.publish_event_listener_msg(str(data), device="sim1")
-        # TODO: Process or forward the event to the message bus or MQTT as needed
-
+            uow.spblistener.publish_event_listener_msg(payload, device=device)
+        logger.info(payload)
         return jsonify({"status": "received", "data": data}), 200
     
     #NOTE: Event Listener for TTLS...071
     @app.route('/eventlistener071', methods=['POST'])
     def eventlistener071():
+        device = "sim071"
         # Accept JSON or form data
         if request.is_json:
-            data = json.dumps(request.get_json())
+            data = request.get_json()
             logger.info(f"Received JSON event: {data}")
         else:
             data = request.data.decode('utf-8').replace("\n", "").replace("\r", "")
             logger.info(f"Received raw event: {data}")
+        payload = json.dumps({"data": str(data), "device": device})
         with app.bus.ask('uow') as uow:
-            #uow.mqttpub.publish_test_import()
-            uow.spblistener.publish_event_listener_msg(str(data), device="sim2")
-        # TODO: Process or forward the event to the message bus or MQTT as needed
-
+            uow.spblistener.publish_event_listener_msg(payload, device=device)
         return jsonify({"status": "received", "data": data}), 200
     
     #Posts and receives data to/from Liconic and moves to handlers for processing
