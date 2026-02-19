@@ -88,9 +88,11 @@ def handle_job_status(evt: events.BiobankJobStatus, uow: unit_of_work.AbstractUn
         if evt.eventlistenermsg:
                 logger.info(f"recognizing event listener msg from hostname {evt.hostname}. Processing msg now")
                 # jsonmsg = evt.eventlistenermsg
-                loadedjson = json.loads(evt.eventlistenermsg)
-                if 'stringValue' in loadedjson['metrics'][0]:
-                    schedulerxml = loadedjson['metrics'][0]['stringValue']
+                logger.info(evt.eventlistenermsg)
+                schedulerxml = evt.eventlistenermsg
+                # loadedjson = json.loads(evt.eventlistenermsg)
+                # if 'stringValue' in loadedjson['metrics'][0]:
+                #     schedulerxml = loadedjson['metrics'][0]['stringValue']
                 # uow.spblistener.publish_job_status(hostname = evt.hostname, jsonmsg = jsonmsg, eventlistener = True if evt.eventlistenermsg else False)
                 # return
         elif evt.hostname == 1:

@@ -180,17 +180,16 @@ class HiveMQSubscribe():
             _data = msg if isinstance(msg, str) else json.dumps(msg) #covers dictionary cmds
             logger.info("RECEIVED PAYLOAD: \n" + datetime.datetime.utcnow().isoformat() + " " + str(topic) + "\n\t\t" + _data)
         if is_json_string(_data):
-            data = json.loads(str(_data))
-            decodemsg = str(data["data"]) #grabbing the actual msg sent from eksdev in the payload's data field
-            hostdevice = str(data["device"])
-            #TODO: call handler for biobankjobstatus 
+            #NOTE: tells which tag from metric to use based on most recent timestamp value
+            metrics = json.loads(str(_data))['metrics']
+            data = max(metrics, key=lambda x: x['timestamp'])['stringValue']
+            #grabbing the actual msg sent from eksdev in the payload's data field
+            decodemsg = str(json.loads(data)["data"]) 
+            hostdevice = str(json.loads(data)["device"])
             # NOTE: tasks (convert xml to json, grab cmd id and answer's status/error msgs and pub to broker
-            # TODO: figure out how to get hostname from the Event Listener POST API
             if 'STXRequest' in decodemsg:
                 logger.info("detected event listener message")
-                logger.info(topic)
-                #TODO: create distinguisher test for hostname by device 
-                
+                #logger.info(topic)                
                 res_evt_listener = events.BiobankJobStatus(hostname=1 if hostdevice == "sim153" else 2, eventlistenermsg = decodemsg)
                 self.bus.tell(res_evt_listener)
         
@@ -582,7 +581,7 @@ class HiveMQSubscribe():
                 "Command": {
                     "Cmd": "StorePlate",
                     "User": "PMPDBiobank_user",
-                    "Partition": f"{util.Partition.from_string('Storage 1')}", #"Storage1",
+                    "Partition": f"{util.Partition.from_string('Storage 21')}", #"Storage1",
                     "Transferstation": "1",
                 },
                 "Plates": [
@@ -594,7 +593,7 @@ class HiveMQSubscribe():
                         "PX": "1",
                         "PY": "1",
                         "PYA": "A",
-                        "PTV": "1",
+                        "PTV": "2",
                         #"TbBCR": "A1:00900945test1"
                     },
                     #             {
@@ -612,7 +611,7 @@ class HiveMQSubscribe():
                     #     "TbBCR": "A1:009010test2"
                     # }
                     ],
-                    "PltType": "0.5ml"
+                    "PltType": "1.9ml"
                 }
                 ]
             })
