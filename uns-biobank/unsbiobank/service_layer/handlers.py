@@ -8,6 +8,99 @@ from unsbiobank.adapters.inventory import LiconicInventoryAdapter
 
 
 #---------------------------------------#
+#-----------Helper Functions------------#
+#---------------------------------------#
+
+def create_and_queue_pick_command(
+    userid: str,
+    tubes: list,
+    parameters: list,
+    plate_type: str,
+    uow: unit_of_work.AbstractUnitOfWork,
+    partition: str = None,
+    correlation_id: str = None,
+    source_partition: str = None,
+    target_interface: str = None
+) -> commands.PickCommand:
+    """
+    Helper function to create and enqueue a PickCommand.
+    
+    Args:
+        userid: User ID requesting the pick
+        tubes: List of tube barcodes (strings) or tube dicts to pick
+        parameters: Additional parameters for the pick
+        plate_type: Plate type ("1.9", "0.5", "1.9ml", or "0.5ml")
+        uow: Unit of work for database operations
+        partition: Optional partition identifier
+        correlation_id: Optional correlation ID for tracking
+        source_partition: Optional user-specified source partition (uses default if None)
+        target_interface: Target interface for empty plate lookup (e.g., Interface11, Interface21)
+    
+    Returns:
+        The created PickCommand
+    """
+    if correlation_id:
+        cmdid = f"{util.nearest_second()}_Pick_{userid}_{correlation_id}"
+    else:
+        cmdid = f"{util.nearest_second()}_Pick_{userid}"
+    
+    # Handle both "1.9" and "1.9ml" formats
+    plate_type_normalized = plate_type if "ml" in plate_type else f"{plate_type}ml"
+    biobankid = {"1.9ml": 2, "0.5ml": 1}.get(plate_type_normalized)
+    if biobankid is None:
+        logger.error(f"Unknown plate type '{plate_type}' specified for pick command. Defaulting to biobank ID 1.")
+        biobankid = 1
+    
+    if parameters is None:
+        parameters = []
+    
+    # Check if user already provided a Source Partition in parameters
+    has_source = any(param.get("Parameter") == "Source Partition" for param in parameters)
+    
+    if not has_source:
+        # Use user-specified source_partition if provided, otherwise use defaults
+        if source_partition:
+            logger.info(f"Using user-specified Source Partition: {source_partition}")
+        else:
+            # Default source partitions based on biobank host
+            if biobankid == 1:  # 0.5ml plates on TTLSWNPR149153
+                source_partition = "Storage1"
+            elif biobankid == 2:  # 1.9ml plates on TTLSWNPR149071
+                source_partition = "Test_21"  # or "Test_22" - confirm with team
+            else:
+                source_partition = "Storage1"  # Default fallback
+            logger.info(f"No Source Partition specified. Using default: {source_partition}")
+        
+        parameters.append({"Parameter": "Source Partition", "Value": source_partition})
+
+    # Set target interface based on server if not provided
+    # Default: Interface11 for server 1, Interface21 for server 2
+    if target_interface is None:
+        target_interface = "Interface21" if biobankid == 2 else "Interface11"
+
+    cmd = commands.PickCommand(
+        userid=userid,
+        cmdid=cmdid,
+        partition=partition,
+        parameters=parameters,
+        tubes=tubes,
+        biobankid=biobankid,
+        plate_type=plate_type_normalized,
+        tube_type=plate_type_normalized,
+        target_interface=target_interface
+    )
+    
+    # Optional: Wire up inventory callback for explicit plate barcodes.
+    # If not set or returns None, position allocator uses Liconic plate separators 
+    # like [Plate1], [Plate2] and Liconic auto-selects empty plates.
+    cmd.set_inventory_callbacks(uow.inventory.get_empty_plate, None)
+    
+    uow.biobankqueue.add_job(cmd)
+    logger.info(f"Queued pick job {cmd.cmdid} with {len(tubes)} tubes")
+    return cmd
+
+
+#---------------------------------------#
 #-----------Event Handlers--------------#
 #---------------------------------------#
 
@@ -19,7 +112,8 @@ def handle_import_request(evt: events.ImportRequest, uow: unit_of_work.AbstractU
         # and each plate has its own plate type
         
         for plate in evt.plates:
-            cmd = commands.ImportCommand(f"{util.nearest_second()}_Import_{evt.userid}", evt.userid, evt.purpose_to_partition(plate), evt.transferstation, plate, biobankid = evt.platetype_to_cmd(plate))
+            # Include plate barcode in cmdid to ensure uniqueness when importing multiple plates
+            cmd = commands.ImportCommand(f"{util.nearest_second()}_Import_{plate.barcode}_{evt.userid}", evt.userid, evt.purpose_to_partition(plate), evt.transferstation, plate, biobankid = evt.platetype_to_cmd(plate))
             uow.biobankqueue.add_job(cmd)
             #response = uow.enqueue(commands.ImportCommand(f"{util.nearest_second()}_Import_jason.cariaga", 'jason.cariaga', evt.purpose_to_partition(), evt.transferstation, plate)) 
         
@@ -43,13 +137,18 @@ def handle_pick_request(evt: events.PickRequest, uow: unit_of_work.AbstractUnitO
             logger.error("Tubes not found in command. Aborting.")
             return
         
+        # Extract source_partition from evt if user provided it
+        source_partition = getattr(evt, 'source_partition', None)
+        
         # Use helper to create and queue the command
         create_and_queue_pick_command(
             userid=evt.userid,
             tubes=evt.tubes,
             parameters=evt.parameters,
             plate_type=evt.plttype,
-            uow=uow
+            partition=evt.purpose,
+            uow=uow,
+            source_partition=source_partition  # Pass user-specified source if available
         )
     
     return
@@ -67,71 +166,68 @@ def handle_pick_request(evt: events.PickRequest, uow: unit_of_work.AbstractUnitO
 
 #TODO: Add handle_multi_pick_request(evt: events.MultiPickRequest, uow) - iterate over plates by type (1.9 and 0.5), create PickCommand for each, add to biobankqueue. See handle_pick_request for pattern.
 
-def platetype_to_cmd(platetype: str) -> int:
-    """Map plate type to biobank command ID. Matches events.py convention."""
-    if "1.9" in platetype:
-        return 2  # 1.9ml uses biobank2
-    elif "0.5" in platetype:
-        return 1  # 0.5ml uses biobank1
-    else:
-        logger.error("Invalid plate type specified!")
-        return 3  # Default/unknown type
-
-def create_and_queue_pick_command(
-    userid: str,
-    tubes: list,
-    parameters: list,
-    plate_type: str,
-    uow: unit_of_work.AbstractUnitOfWork,
-    correlation_id: str = None
-) -> commands.PickCommand:
-    """
-    Helper function to create and enqueue a PickCommand.
+#change to dictionary
+#add helpers to domain
+# def create_and_queue_pick_command(
+#     userid: str,
+#     tubes: list,
+#     parameters: list,
+#     plate_type: str,
+#     uow: unit_of_work.AbstractUnitOfWork,
+#     partition: str | None = None,
+#     correlation_id: str | None = None
+# ) -> commands.PickCommand:
+#     """
+#     Helper function to create and enqueue a PickCommand.
     
-    Args:
-        userid: User ID requesting the pick
-        tubes: List of tube barcodes to pick
-        parameters: Additional parameters for the pick
-        plate_type: Plate type ("1.9" or "0.5")
-        uow: Unit of work for database operations
-        correlation_id: Optional correlation ID for tracking
-    """
-    if correlation_id:
-        cmdid = f"{util.nearest_second()}_Pick_{userid}_{correlation_id}"
-    else:
-        cmdid = f"{util.nearest_second()}_Pick_{userid}"
+#     Args:
+#         userid: User ID requesting the pick
+#         tubes: List of tube barcodes to pick
+#         parameters: Additional parameters for the pick
+#         plate_type: Plate type ("1.9" or "0.5")
+#         uow: Unit of work for database operations
+#         correlation_id: Optional correlation ID for tracking
+#     """
+#     if correlation_id:
+#         cmdid = f"{util.nearest_second()}_Pick_{userid}_{correlation_id}"
+#     else:
+#         cmdid = f"{util.nearest_second()}_Pick_{userid}"
     
-    cmd = commands.PickCommand(userid=userid,
-                               cmdid=cmdid,
-                               partition=None,
-                               parameters=parameters,
-                               tubes=tubes,
-                               biobankid=platetype_to_cmd(plate_type))
-    uow.biobankqueue.add_job(cmd)
-    logger.info(f"Queued pick job {cmd.cmdid} with {len(tubes)} tubes")
-    return cmd
+#     platetype_to_cmd = {"1.9": "2", "0.5": "1"}
+#     cmd = commands.PickCommand(userid=userid,
+#                                cmdid=cmdid,
+#                                partition=partition,
+#                                parameters=parameters,
+#                                tubes=tubes,
+#                                biobankid=platetype_to_cmd[plate_type])
+#     uow.biobankqueue.add_job(cmd)
+#     logger.info(f"Queued pick job {cmd.cmdid} with {len(tubes)} tubes")
+#     return cmd
 
-def get_plate_capacity(plate_type: str) -> int:
-    """Return the vial capacity for a given plate type."""
-    if "1.9" in plate_type:
-        return 48  # 1.9ml plates hold 48 vials
-    elif "0.5" in plate_type:
-        return 96  # 0.5ml plates hold 96 vials
-    else:
-        logger.warning(f"Unknown plate type '{plate_type}', defaulting to 48 capacity")
-        return 48
+# def get_plate_capacity(plate_type: str) -> int:
+#     """Return the vial capacity for a given plate type."""
+#     if "1.9" in plate_type:
+#         return 48  # 1.9ml plates hold 48 vials
+#     elif "0.5" in plate_type:
+#         return 96  # 0.5ml plates hold 96 vials
+#     else:
+#         logger.warning(f"Unknown plate type '{plate_type}', defaulting to 48 capacity")
+#         return 48
 
 
-def chunk_list(items: list, chunk_size: int) -> list:
-    """Split a list into chunks of specified size."""
-    return [items[i:i + chunk_size] for i in range(0, len(items), chunk_size)]
+# def chunk_list(items: list, chunk_size: int) -> list:
+#     """Split a list into chunks of specified size."""
+#     return [items[i:i + chunk_size] for i in range(0, len(items), chunk_size)]
 
 
 def handle_multi_pick_request(evt: events.MultiPickRequest, uow: unit_of_work.AbstractUnitOfWork):
     """
     Handle multi-plate pick request.
-    Groups tubes by plate type, looks up positions, creates and queues PickCommand(s).
-    If tubes exceed plate capacity (48 for 1.9ml, 96 for 0.5ml), multiple plates are used.
+    Groups tubes by plate type, creates and queues PickCommand(s).
+    If tubes exceed plate capacity (48 for 1.9ml, 96 for 0.5ml), multiple commands are created.
+    
+    NOTE: Liconic already knows tube locations from import - no inventory lookup needed.
+    We just pass tube barcodes and let Liconic/PickCommand handle positioning.
     """
     ic(evt)
     
@@ -148,43 +244,55 @@ def handle_multi_pick_request(evt: events.MultiPickRequest, uow: unit_of_work.Ab
         for plate_type, tube_barcodes in evt.tube_groups.items():
             ic(f"Processing plate type: {plate_type}", tube_barcodes)
             
-            # Look up tube positions for all barcodes in this group
-            tubes = uow.inventory.get_vials_batch(tube_barcodes)
-            if not tubes:
-                logger.error(f"No valid tubes found for plate type {plate_type}. Skipping group.")
+            if not tube_barcodes:
+                logger.warning(f"No tubes for plate type {plate_type}. Skipping.")
                 continue
             
             # Determine plate capacity and chunk tubes accordingly
-            capacity = get_plate_capacity(plate_type)
-            tube_chunks = chunk_list(tubes, capacity)
+            capacity = {"1.9": 48, "0.5": 96}.get(plate_type)
+            if capacity is None:
+                logger.warning(f"Unknown plate type '{plate_type}' specified. Defaulting to capacity of 48.")
+                capacity = 48
             
-            logger.info(f"Plate type {plate_type}: {len(tubes)} tubes split into {len(tube_chunks)} plate(s) (capacity: {capacity})")
+            # Split tube barcodes into chunks based on plate capacity
+            tube_chunks = [tube_barcodes[i:i + capacity] for i in range(0, len(tube_barcodes), capacity)]
             
-            # Process each chunk - each needs its own destination plate
+            logger.info(f"Plate type {plate_type}: {len(tube_barcodes)} tubes split into {len(tube_chunks)} pick command(s) (capacity: {capacity})")
+            
+            # Process each chunk - each becomes a separate pick command
             for chunk_index, tube_chunk in enumerate(tube_chunks):
-                # Find empty destination plate for this chunk
-                dest_plate = uow.inventory.get_empty_plate(plate_type, evt.target)
-                if dest_plate is None:
-                    logger.error(f"No empty {plate_type} plate available at {evt.target} for chunk {chunk_index + 1}. Skipping remaining tubes.")
-                    break
+                # Translate target partition for the correct server
+                # User specifies "Interface1" or "Interface2", we translate to:
+                # - Server 1 (0.5ml): Interface11, Interface12
+                # - Server 2 (1.9ml): Interface21, Interface22
+                server_prefix = "2" if plate_type == "1.9" else "1"
+                if evt.target.startswith("Interface") and len(evt.target) <= len("Interface2"):
+                    # e.g., "Interface1" -> "Interface11" or "Interface21"
+                    interface_num = evt.target[-1]  # Get the "1" from "Interface1"
+                    target_partition = f"Interface{server_prefix}{interface_num}"
+                else:
+                    # Already fully qualified (e.g., "Interface21") or different format
+                    target_partition = evt.target
                 
-                # Build parameters with target and destination plate
+                # Build parameters with target interface
                 parameters = [
-                    {"Parameter": "Target", "Value": evt.target},
-                    {"Parameter": "DestPlate", "Value": dest_plate}
+                    {"Parameter": "Target Partition", "Value": target_partition}
                 ]
                 
                 # Use helper to create and queue the command
+                # Liconic knows tube locations from import - just pass barcodes
                 create_and_queue_pick_command(
                     userid=evt.userid,
-                    tubes=tube_chunk,
+                    tubes=tube_chunk,  # Pass tube barcodes directly (strings)
                     parameters=parameters,
                     plate_type=plate_type,
                     uow=uow,
-                    correlation_id=f"{correlation_id}_plate{chunk_index + 1}"  # Link all picks with plate index
+                    correlation_id=f"{correlation_id}_{plate_type}_chunk{chunk_index + 1}",
+                    source_partition=getattr(evt, 'source_partition', None),
+                    target_interface=target_partition  # Use translated target for empty plate lookup
                 )
                 
-                logger.info(f"Queued plate {chunk_index + 1}/{len(tube_chunks)} for {plate_type} with {len(tube_chunk)} tubes -> {dest_plate}")
+                logger.info(f"Queued pick command {chunk_index + 1}/{len(tube_chunks)} for {plate_type} with {len(tube_chunk)} tubes")
         
         logger.info(f"Completed multi-pick request {correlation_id}")
     
@@ -197,7 +305,7 @@ def handle_ready(evt: events.BiobankStatusChange, uow: unit_of_work.AbstractUnit
     there is a job in the queue that can be sent for that device
     """
     with uow:
-        logger.info("handling biobank status change")
+        # logger.info("handling biobank status change")
         if evt.ready:
             cmd = uow.biobankqueue.check_job()
             
@@ -216,7 +324,7 @@ def handle_status_change(evt: events.BiobankStatusChange, uow: unit_of_work.Abst
     publishes status change to MQTT server
     """
     with uow:
-        logger.info(f"creating spb msg of queue/web socket here: {evt}" )
+        # logger.info(f"creating spb msg of queue/web socket here: {evt}" )
         uow.spblistener.publish_device_status(evt, device = evt.hostname)
         #uow.spblistener.publish_response(evt.tojson(), device = evt.hostname) #TODO: get device to change based on hostname with web socket
 
@@ -257,7 +365,8 @@ def handle_import_cmd(cmd: commands.ImportCommand, uow: unit_of_work.AbstractUni
             logger.error("Invalid plate type specified! Should not happen.")
         queuelen = uow.biobankqueue.get_queue_len()
         ic(queuelen)
-        uow.spblistener.publish_queue_data(queuelen, device = cmd.biobankid, jobid = cmd.cmdid, nextjob = uow.biobankqueue.check_job(), platebcr = cmd.plate.barcode)
+        nextjob = uow.biobankqueue.check_job()
+        uow.spblistener.publish_queue_data(queuelen, device = cmd.biobankid, jobid = cmd.cmdid, nextjob = nextjob.cmdid if nextjob is not None else "None", platebcr = cmd.plate.barcode)
         
         #logger.info(response.content.decode("utf-8")) #this is what will go to the actual import response, NOT content
         #sending response content into response event
@@ -278,7 +387,7 @@ def handle_export_cmd(cmd: commands.ExportCommand, uow: unit_of_work.AbstractUni
         queuelen = uow.biobankqueue.get_queue_len()
         nextjob = uow.biobankqueue.check_job()
         logger.info("queue length is: " + str(queuelen))
-        uow.spblistener.publish_queue_data(queuelen, device = cmd.biobankid, jobid = cmd.cmdid, nextjob = nextjob.cmdid if not nextjob == None else "None", platebcr = cmd.barcode)
+        uow.spblistener.publish_queue_data(queuelen, device = cmd.biobankid, jobid = cmd.cmdid, nextjob = nextjob.cmdid if nextjob is not None else "None", platebcr = cmd.barcode)
         
         uow.enqueue(events.ExportResponse(hostname=cmd.biobankid, userid = cmd.userid).fromxml(response, cmd.transferstation))
     return response
@@ -295,7 +404,8 @@ def handle_pick_cmd(cmd: commands.PickCommand, uow: unit_of_work.AbstractUnitOfW
         logger.info(response)
         queuelen = uow.biobankqueue.get_queue_len()
         ic(queuelen)
-        uow.spblistener.publish_queue_data(queuelen, device = cmd.biobankid, jobid = cmd.cmdid, nextjob = uow.biobankqueue.check_job(), platebcr = cmd.getallbarcodes())
+        nextjob = uow.biobankqueue.check_job()
+        uow.spblistener.publish_queue_data(queuelen, device = cmd.biobankid, jobid = cmd.cmdid, nextjob = nextjob.cmdid if nextjob is not None else "None", platebcr = cmd.getallbarcodes())
         
         uow.enqueue(events.PickResponse(hostname=cmd.biobankid, userid = cmd.userid).fromxml(response))
     return response
@@ -311,7 +421,7 @@ def handle_import_response(evt: events.ImportResponse, uow: unit_of_work.Abstrac
             #create error event and have handlers publish the error 
             failedjob = events.ErrJobResponse(jobid = evt.jobid, errormsg = evt.errormsg, hostname = evt.hostname, cmdtype = "Import Job")
             uow.enqueue(failedjob)
-            
+
         uow.spblistener.publish_response(evt.tojson(), device = evt.hostname)
         #if response event has a error, use errormsg to trigger web socket to stay open
         

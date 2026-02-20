@@ -296,6 +296,7 @@ class BiobankWebSocket_1(pykka.ThreadingActor):
                                 continue
                             else:
                                 logger.warning(f"RECEIVED an unrecognized websocket message: {message}")
+                                continue  # Skip processing - no Device key present
                                                             
                         #hostname must remain as 1 for distinction btw other biobank                 
                         status = events.BiobankStatusChange(device = id, init = message["Device"]["init"] if 'init' in message["Device"] else None \

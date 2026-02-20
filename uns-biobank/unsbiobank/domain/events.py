@@ -260,7 +260,8 @@ class PickRequest(Event):
     parameters: List[str]=None #representative of the Liconic interface entries/inputs in simulation
     purpose: str=None #alternative naming for partitions (TBD)
     plttype: str=None
-    userid: str=None 
+    userid: str=None
+    source_partition: str=None  # Optional user-specified source partition (uses default if None)
     #hostname: str=None
 
 #TODO: Add MultiPickRequest dataclass below PickRequest. Accepts {"1.9": [...], "0.5": [...], "target": "...", "User": "..."}? Confirm data format with team before implementation. Include from_json() method and itterate throught the plates (iterate_plates()) to yield platetype and barcode.
@@ -288,6 +289,15 @@ class PickRequest(Event):
                 #params.append( Parameter(cmd[key]['Parameter'], cmd[key]['Value'] if 'Value' in cmd[key] else None) )
                 params = cmd[key]
         self.parameters = params if params != [] else None
+        
+        # Extract source_partition from parameters if provided by user
+        # This allows users to override the default source partition
+        if self.parameters:
+            for param in self.parameters:
+                if param.get("Parameter") == "Source Partition":
+                    self.source_partition = param.get("Value")
+                    logger.info(f"User specified Source Partition: {self.source_partition}")
+                    break
         
         try: 
             self.tubes = ic(request_load['Tubes']) #we will just keep anything inside tubes as is as rest of items are provided here:
@@ -335,16 +345,19 @@ class MultiPickRequest(Event):
         "1.9": ["MX1000", "MX10001"],
         "0.5": ["MX2000"],
         "target": "Interface1",
-        "User": "username"
+        "User": "username", # defaults to PMPDBiobank_user if not provided
+        "source_partition": "Storage1"  # Optional - uses default based on plate type if not provided
     }
     
     tube_groups: dict of plate_type -> list of tube barcodes
     target: str destination interface
     userid: str user making the request
+    source_partition: str optional user-specified source partition (uses default if None)
     """
     tube_groups: dict = None  # {"1.9": [...], "0.5": [...]}
-    target: str = None
+    target: str = None 
     userid: str = None
+    source_partition: str = None  # Optional user-specified source partition
     
     def from_json(self, request):
         """Parse JSON into MultiPickRequest. Accepts string or dict."""
@@ -360,14 +373,22 @@ class MultiPickRequest(Event):
         if "STXRequest" in request_load:
             request_load = request_load["STXRequest"]
         
-        # Extract target (required)
+        # Pop "Cmd" field if present (used only for routing in on_command, not needed here)
+        request_load.pop("Cmd", None)
+        
+        # Extract target
         target = request_load.pop("target", None)
         if target is None:
             logger.error("MultiPickRequest missing 'target' field")
             raise ValueError("Missing required field: target")
-        
+         
         # Extract user (optional)
         userid = request_load.pop("User", "PMPDBiobank_user")
+        
+        # Extract source_partition if provided (optional - uses default if not specified)
+        source_partition = request_load.pop("source_partition", None)
+        if source_partition:
+            logger.info(f"User specified Source Partition: {source_partition}")
         
         # Remaining fields are plate types with tube barcode lists
         tube_groups = {}
@@ -380,12 +401,13 @@ class MultiPickRequest(Event):
             logger.error("MultiPickRequest has no valid tube groups")
             raise ValueError("No valid tube groups provided")
         
-        ic(tube_groups, target, userid)
+        ic(tube_groups, target, userid, source_partition)
         
         # Set instance fields and return self (following existing pattern)
         self.tube_groups = tube_groups
         self.target = target
         self.userid = userid
+        self.source_partition = source_partition
         
         return self
     

@@ -55,6 +55,12 @@ def create_app(bus=None):#bootstrap=bootstrap, bus = None):
         return "Testing pick now"
     
     #TODO: Add @app.route('/pick/multi', methods=['POST']) endpoint. parse JSON {"1.9": [...], "0.5": [...], "target": "...", "User": "..."}, create MultiPickRequest event, call bus.handle(). See /exportbcr for POST pattern. Add tests/unit/test_multi_pick.py for unit tests.
+    @app.route('/pick/multi')
+    def multi_pick():
+        with app.bus.ask('uow') as uow:
+            uow.spblistener.publish_spb_multi_pick()
+        
+        return "Testing multi pick now"
     
     #Grab event listener POST data from Liconic and send
     #Whole message to UNS (for dev/prod deployment use)

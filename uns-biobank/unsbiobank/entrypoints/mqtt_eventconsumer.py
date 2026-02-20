@@ -237,6 +237,8 @@ class HiveMQSubscribe():
                     self.bus.tell(events.ExportRequest(None, None).from_json(json.loads(msg)))
                 elif 'picktube' in msgcompact:
                     self.bus.tell(events.PickRequest().from_json(json.loads(msg)))
+                elif 'multipick' in msgcompact:
+                    self.bus.tell(events.MultiPickRequest().from_json(json.loads(msg)))
                 else:
                     logger.info("no command found, skipping handling msg - ")
                 return
@@ -502,54 +504,91 @@ class HiveMQSubscribe():
     def publish_spb_import(self):
         """
         Publishes a sample "StorePlate" command to the SCADA node, simulating an import operation.
-        - how command is constructed: make a dictionary for the metrics of the payload
-        - first item would be the name of the command itself followed by its value as a string
-        - STXRequest can be changed via UNS views        
+        
+        Test case: Import tubes for multipick testing
         """
         #NOTE: on TbBCR, assume that the tube barcodes use a Ax: prefix to indicate the well field of the tube
+        
+        # json_struct = {
+        #     "STXRequest": json.dumps({
+        #         "Command": {
+        #             "Cmd": "StorePlate",
+        #             "User": "PMPDBiobank_user",
+        #             "Partition": f"{util.Partition.from_string('Storage 1')}",
+        #             "Transferstation": "1"
+        #         },
+        #         "Plates": [
+        #             {
+        #                 "RckBCR": "MPTEST05_0219",
+        #                 "PltMat": "Serum",
+        #                 "PltTPos": [
+        #                     {"PX": "1", "PY": "1", "PYA": "A", "PTV": "1", "TbBCR": "A1:MPTEST05A"},
+        #                     {"PX": "2", "PY": "1", "PYA": "A", "PTV": "1", "TbBCR": "A2:MPTEST05B"}
+        #                 ],
+        #                 "PltType": "0.5ml"
+        #             }
+        #         ]
+        #     })
+        # }
+
+        # === MULTIPICK TEST: 1.9ml tubes (MPTEST19A, MPTEST19B) to Storage 21 ===
         json_struct = {
             "STXRequest": json.dumps({
                 "Command": {
                     "Cmd": "StorePlate",
                     "User": "PMPDBiobank_user",
-                    "Partition": f"{util.Partition.from_string('Storage 1')}", #"Storage1",
+                    "Partition": f"{util.Partition.from_string('Storage 21')}",
                     "Transferstation": "1"
                 },
                 "Plates": [
                     {
-                    "RckBCR": "009010test",
-                    "PltMat": "Serum",
-                    "PltTPos": [{
-                        "PX": "1",
-                        "PY": "1",
-                        "PYA": "A",
-                        "PTV": "1",
-                        "TbBCR": "A1:009010test1"
-                    },
-                                {
-                        "PX": "1",
-                        "PY": "2",
-                        "PYA": "A",
-                        "PTV": "1",
-                        "TbBCR": "A1:009010test2"
-                    },
-                                {
-                        "PX": "1",
-                        "PY": "3",
-                        "PYA": "A",
-                        "PTV": "1",
-                        "TbBCR": "A1:009010test2"
-                    }],
-                    "PltType": "0.5ml"
-                }
+                        "RckBCR": "MPTEST19_0219",
+                        "PltMat": "Serum",
+                        "PltTPos": [
+                            {"PX": "1", "PY": "1", "PYA": "A", "PTV": "2", "TbBCR": "A1:MPTEST19A"},
+                            {"PX": "2", "PY": "1", "PYA": "A", "PTV": "2", "TbBCR": "A2:MPTEST19B"}
+                        ],
+                        "PltType": "1.9ml"
+                    }
                 ]
             })
         }
-        #sample type: protein lot, upstream/downstream sample name as replacement for partition
-        #want to store sample types in layout of the biobank
-        #need mapping of sample type to partition
-        #need to publish a command value message:
-        self.devscada.send_commands(eon_name = self.conf["mqtt_redis"]["edge_node"], commands = json_struct)  
+
+        # === ORIGINAL: 1.9ml test plate ===
+        # json_struct = {
+        #     "STXRequest": json.dumps({
+        #         "Command": {
+        #             "Cmd": "StorePlate",
+        #             "User": "PMPDBiobank_user",
+        #             "Partition": f"{util.Partition.from_string('Storage 21')}",
+        #             "Transferstation": "1"
+        #         },
+        #         "Plates": [
+        #             {
+        #                 "RckBCR": "001032test",
+        #                 "PltMat": "Serum",
+        #                 "PltTPos": [
+        #                     {"PX": "1", "PY": "1", "PYA": "A", "PTV": "2", "TbBCR": "A1:001032test1"},
+        #                     {"PX": "2", "PY": "1", "PYA": "A", "PTV": "2", "TbBCR": "A2:001032test2"},
+        #                     {"PX": "3", "PY": "1", "PYA": "A", "PTV": "2", "TbBCR": "A3:001032test3"},
+        #                     {"PX": "4", "PY": "1", "PYA": "A", "PTV": "2", "TbBCR": "A4:001032test4"}
+        #                 ],
+        #                 "PltType": "1.9ml"
+        #             }
+        #         ]
+        #     })
+        # }
+
+        logger.info(f"Importing plate via publish_spb_import: {json_struct}")
+        self.devscada.send_commands(eon_name = self.conf["mqtt_redis"]["edge_node"], commands = json_struct)
+
+    def publish_spb_import_05ml(self):
+        """Stub: calls publish_spb_import() - use the main import function instead"""
+        return self.publish_spb_import()
+
+    def publish_spb_import_19ml(self):
+        """Stub: calls publish_spb_import() - use the main import function instead"""
+        return self.publish_spb_import()
     
     def publish_spb_export(self):
         """
@@ -613,4 +652,38 @@ class HiveMQSubscribe():
         }
         
         self.devscada.send_commands(eon_name = self.conf["mqtt_redis"]["edge_node"], commands = json_struct)
+    
+    def publish_spb_multi_pick(self):
+        """
+        Publishes a MultiPick command to pick tubes from multiple plate types.
+        
+        Input format (inner JSON structure):
+        {
+            "Cmd": "MultiPick",  # Required for routing
+            "1.9": ["tube_barcode1", "tube_barcode2"],  # 1.9ml tubes
+            "0.5": ["tube_barcode3", "tube_barcode4"],  # 0.5ml tubes  
+            "target": "Interface1",  # Required destination
+            "User": "username",  # Optional, defaults to PMPDBiobank_user
+            "source_partition": "Storage1"  # Optional, uses default based on plate type if not provided
+        }
+        
+        The handler will create separate pick requests for each plate type (1.9ml and 0.5ml)
+        and queue them appropriately to the respective biobank hosts.
+        """
+        # Wrap the multi-pick data in STXRequest format for MQTT routing
+        # The "Cmd": "MultiPick" field is required for on_command() to route correctly
+        # Uses tubes imported via publish_spb_import_05ml() and publish_spb_import_19ml()
+        json_struct = {
+            "STXRequest": json.dumps({
+                "Cmd": "MultiPick",
+                "1.9": ["MPTEST19A", "MPTEST19B"], 
+                "0.5": ["MPTEST05A", "MPTEST05B"],
+                "target": "Interface1",
+                "User": "PMPDBiobank_user"
+            })
+        }
+        
+        logger.info("Publishing multi-pick command: 4 tubes (2x 1.9ml, 2x 0.5ml) to Interface1")
+        self.devscada.send_commands(eon_name=self.conf["mqtt_redis"]["edge_node"], commands=json_struct)
+
 #clientsub = HiveMQSubscribe("tarpmpduns04d", 1883)

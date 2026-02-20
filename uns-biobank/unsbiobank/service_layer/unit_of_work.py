@@ -17,7 +17,16 @@ class AbstractUnitOfWork(abc.ABC):
     def __init__(self):
         self.biobank = biobankapi.LiconicBioBankAPI()
         self.biobank2 = biobankapi.LiconicBiobankAPI_2()
-        self.inventory = inventory.LiconicInventoryAdapter()
+        # inventory adapters for each Liconic server (0.5ml and 1.9ml)
+        self.inventory = inventory.LiconicInventoryAdapter()  # liconicapi1 - TTLSWNPR149153 (0.5ml)
+        self.inventory2 = inventory.LiconicInventoryAdapter(env="local")  # Will use liconicapi2 config
+        # Override inventory2 to use liconicapi2 (1.9ml server)
+        conf2 = inventory.config.configfile.get("local", {}).get("liconicapi2", {})
+        if conf2:
+            self.inventory2 = inventory.LiconicInventoryAdapter(
+                liconic_hostname=conf2.get("hostname"),
+                liconic_port=conf2.get("port")
+            )
         self.transients = []
         #trying out queue here
         self.biobankqueue = model.BioBankQueue()

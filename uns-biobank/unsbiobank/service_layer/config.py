@@ -54,7 +54,7 @@ configfile = {
             "username": None,
             "password": None,
             "port": 1883,
-            "group_name": "biobanktest", #
+            "group_name": "biobanktestpick", #
             "edge_node": "unsbiobank",
             "device": "LiconicAPI",
             "timeout": 60

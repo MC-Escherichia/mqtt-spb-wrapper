@@ -163,6 +163,81 @@ class HiveMQPublish():
         #may need to refactor tubes can have plate, and pltTPos with it
         self.publish_entry('test', json_struct)
         
+
+    def publish_spb_multi_pick(self):
+        """
+        Publishes a sample "PickTubes" command with multiple tubes from MULTIPLE source plates.
+        
+        Tests multipicker overflow by picking:
+        - All 96 tubes from FULLPLT_TEST1 (via publish_spb_import)
+        - 4 tubes from existing plate 009011test: 009011test1, 009011test2, 009011test3, 009012test3
+        
+        Total: 100 tubes from 2 source plates -> requires overflow to multiple target plates
+        
+        This tests multi-plate picking overflow workflow.
+        """
+        plate_bcr = "FULLPLT_TEST1"
+        
+        logger.info(f"Multi-pick from imported plate: {plate_bcr} + existing plate 009011test")
+        
+        # Generate tube entries for all 96 tubes from FULLPLT_TEST1
+        rows = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H']
+        tubes_list = []
+        for col in range(1, 13):  # Columns 1-12
+            for row in rows:  # Rows A-H
+                tubes_list.append({
+                    "Tube": f"FPT_{row}{col}",
+                    "RckBCR": plate_bcr,
+                    "PltType": "0.5ml"
+                })
+        
+        # Add tubes from existing plate 009011test
+        tubes_list.extend([
+            {
+                "Tube": "009011test1",
+                "RckBCR": "009011test",
+                "PltType": "0.5ml"
+            },
+            {
+                "Tube": "009011test2",
+                "RckBCR": "009011test",
+                "PltType": "0.5ml"
+            },
+            {
+                "Tube": "009011test3",
+                "RckBCR": "009011test",
+                "PltType": "0.5ml"
+            },
+            {
+                "Tube": "009012test3",
+                "RckBCR": "009011test",
+                "PltType": "0.5ml"
+            }
+        ])
+        
+        json_struct = {
+            "STXRequest": json.dumps({
+                "Command": {
+                    "Cmd": "PickTubes",
+                    "User": "PMPDBiobank_user",
+                    "PltType": "0.5ml",
+                    "Parameters": [
+                        {
+                            "Parameter": "Target Partition",
+                            "Value": f"{util.Partition.from_string('Interface 1')}"
+                        },
+                        {
+                            "Parameter": "Source Partition",
+                            "Value": f"{util.Partition.from_string('Storage 1')}"
+                        }
+                    ]
+                },
+                "Tubes": tubes_list
+            })
+        }
+        
+        logger.info(f"Publishing multi-pick command for {len(tubes_list)} tubes (96 from {plate_bcr} + 4 from 009011test) to Interface11")
+        self.devscada.send_commands(eon_name=self.conf["mqtt_redis"]["edge_node"], commands=json_struct)
         
         
 #using without a class based architecture

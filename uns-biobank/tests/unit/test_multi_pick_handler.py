@@ -8,6 +8,7 @@ from loguru import logger
 from icecream import ic
 
 from unsbiobank.domain import events, commands
+from unsbiobank.domain import multipick_helpers as mh
 from unsbiobank.service_layer import handlers
 
 
@@ -20,20 +21,20 @@ class TestGetPlateCapacity:
     
     def test_1_9ml_capacity(self):
         """1.9ml plates hold 48 vials."""
-        assert handlers.get_plate_capacity("1.9") == 48
-        assert handlers.get_plate_capacity("1.9ml") == 48
-        assert handlers.get_plate_capacity("Matrix 1.9") == 48
+        assert mh.get_plate_capacity("1.9") == 48
+        assert mh.get_plate_capacity("1.9ml") == 48
+        assert mh.get_plate_capacity("Matrix 1.9") == 48
     
     def test_0_5ml_capacity(self):
         """0.5ml plates hold 96 vials."""
-        assert handlers.get_plate_capacity("0.5") == 96
-        assert handlers.get_plate_capacity("0.5ml") == 96
-        assert handlers.get_plate_capacity("Matrix 0.5") == 96
+        assert mh.get_plate_capacity("0.5") == 96
+        assert mh.get_plate_capacity("0.5ml") == 96
+        assert mh.get_plate_capacity("Matrix 0.5") == 96
     
     def test_unknown_defaults_to_48(self):
         """Unknown plate types default to 48."""
-        assert handlers.get_plate_capacity("unknown") == 48
-        assert handlers.get_plate_capacity("") == 48
+        assert mh.get_plate_capacity("unknown") == 48
+        assert mh.get_plate_capacity("") == 48
 
 
 class TestChunkList:
@@ -42,30 +43,30 @@ class TestChunkList:
     def test_exact_chunks(self):
         """List divides evenly into chunks."""
         items = list(range(10))
-        result = handlers.chunk_list(items, 5)
+        result = mh.chunk_list(items, 5)
         assert result == [[0, 1, 2, 3, 4], [5, 6, 7, 8, 9]]
     
     def test_partial_last_chunk(self):
         """Last chunk can be smaller."""
         items = list(range(7))
-        result = handlers.chunk_list(items, 3)
+        result = mh.chunk_list(items, 3)
         assert result == [[0, 1, 2], [3, 4, 5], [6]]
     
     def test_single_chunk(self):
         """Items fewer than chunk size → single chunk."""
         items = [1, 2, 3]
-        result = handlers.chunk_list(items, 10)
+        result = mh.chunk_list(items, 10)
         assert result == [[1, 2, 3]]
     
     def test_empty_list(self):
         """Empty list returns empty list."""
-        result = handlers.chunk_list([], 5)
+        result = mh.chunk_list([], 5)
         assert result == []
     
     def test_chunk_size_of_one(self):
         """Chunk size of 1 returns list of single-item lists."""
         items = [1, 2, 3]
-        result = handlers.chunk_list(items, 1)
+        result = mh.chunk_list(items, 1)
         assert result == [[1], [2], [3]]
 
 
