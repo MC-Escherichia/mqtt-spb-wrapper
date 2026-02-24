@@ -400,6 +400,9 @@ class HiveMQSubscribe():
                 logger.info(f"CMD Status: {id_status}")
                 if id_status.lower() == "done" or id_status.lower() == "exported" or id_status.lower() == "completed":
                     #"done" marks import being done, "exported" for exports, and "completed" for pick job
+                    if curjob == "None":
+                        curjob = json.dumps({"RackBarcode": evt_msg["Plates"]["Plate"]["PlateBarcode"], "JobID": evt_msg["Command"]["ID"],
+                                      "status": id_status})
                     sys_device.data.set_value("Last_Completed_Job", curjob)
                     sys_device.data.set_value("Current_Job_Status", "None")
                     sys_device.data.set_value("Current_Job", "None")
