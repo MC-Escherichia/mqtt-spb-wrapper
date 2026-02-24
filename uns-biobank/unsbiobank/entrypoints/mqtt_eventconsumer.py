@@ -398,9 +398,9 @@ class HiveMQSubscribe():
                 logger.info(f"CMD ID: {idcmd}")
                 id_status = evt_msg['Command']['Status']
                 logger.info(f"CMD Status: {id_status}")
-                if id_status.lower() == "done" or id_status == "exported" or id_status == "completed":
+                if id_status.lower() == "done" or id_status.lower() == "exported" or id_status.lower() == "completed":
                     #"done" marks import being done, "exported" for exports, and "completed" for pick job
-                    sys_device.data.set_value("Last_Completed_Job", idcmd)
+                    sys_device.data.set_value("Last_Completed_Job", curjob)
                     sys_device.data.set_value("Current_Job_Status", "None")
                     sys_device.data.set_value("Current_Job", "None")
                 elif (str(sys_device.data.get_value("Last_Completed_Job")) == idcmd) or (idcmd in str(sys_device.data.get_value("Last_Completed_Job"))):
@@ -409,17 +409,21 @@ class HiveMQSubscribe():
                     sys_device.data.set_value("Last_Completed_Job", "None")
                 elif id_status.lower() == "cancelled":
                     logger.warning("received a status of cancelled from current job.")
-                    sys_device.data.set_value("Last_Failed_Job", json.dumps({"id": idcmd, "status": id_status}))
+                    sys_device.data.set_value(
+                        "Last_Failed_Job",
+                        json.dumps({**json.loads(curjob), "status": id_status}),
+                    )
                     sys_device.data.set_value("Current_Job", "None")
                 else:
                     # if job is still not done yet and needs to update current status
+                    logger.warning("Event Listener message showing current job is not done yet.  Please check logs to verify!!")
                     sys_device.data.set_value("Current_Job_Status", id_status)
                     if "Plates" in evt_msg:
-                        curjob_msg = {"RackBarcode": evt_msg["Plates"]["Plate"]["PlateBarcode"],
-                                      "status": id_status}
+                        curjob_msg = json.dumps({"RackBarcode": evt_msg["Plates"]["Plate"]["PlateBarcode"], "JobID": evt_msg["Command"]["ID"],
+                                      "status": id_status})
                     else: #TODO: if rckbcr does not exist in the evt listener msg:
-                        curjob_msg = {}
-                    sys_device.data.set_value("Current_Job", json.dumps(curjob_msg))
+                        curjob_msg = curjob
+                    sys_device.data.set_value("Current_Job", curjob_msg)
                 #check for extra items like plates/tubes
             
             
@@ -540,15 +544,16 @@ class HiveMQSubscribe():
         to a device       
         """
         logger.info("checking if queue data is being posted here")
+        curr_job = { "RackBarcode": platebcr, "JobID": jobid}
         if device == 1: #for .5ml plttype commands
             self.TTLSWNPR149153.data.set_value("Queue_Length", str(queuelen))
-            self.TTLSWNPR149153.data.set_value("Current_Job", jobid)
+            self.TTLSWNPR149153.data.set_value("Current_Job", json.dumps(curr_job))
             self.TTLSWNPR149153.data.set_value("Next_Job", nextjob)
             self.TTLSWNPR149153.data.set_value("Plate_In_Use", f"Plate: {platebcr}; {jobid}")
             self.TTLSWNPR149153.publish_data(send_all = True)
         elif device == 2: #for 1.9ml plttype commands
             self.TTLSWNPR149071.data.set_value("Queue_Length", str(queuelen))
-            self.TTLSWNPR149071.data.set_value("Current_Job", jobid)
+            self.TTLSWNPR149071.data.set_value("Current_Job", json.dumps(curr_job))
             self.TTLSWNPR149071.data.set_value("Next_Job", nextjob)
             self.TTLSWNPR149071.data.set_value("Plate_In_Use", f"Plate: {platebcr}; {jobid}")
             #self.liconicapi2.data.set_value("Current_Job", util.nearest_second()) #TODO: do we want the jobid for last job OR the time it was sent?
@@ -632,14 +637,14 @@ class HiveMQSubscribe():
                     "Cmd": "RetrievePlate",
                     "User": "PMPDBiobank_user",
                     "Transferstation": "1",
-                    "PltType": "0.5ml", #"1.9ml" for second floor sim, #"0.5ml for first floor sim", 
+                    "PltType": "1.9ml", #"1.9ml" for second floor sim, #"0.5ml for first floor sim", 
                     "Parameters": [{
                         "Parameter": "Target Partition",
-                        "Value": f"{util.Partition.from_string('Storage 1')}"
+                        "Value": f"{util.Partition.from_string('Storage 21')}"
                     }]
                 },
                 "Plates": {
-                    "RckBCR": "009012test"
+                    "RckBCR": "00900941"
                 }
             })
             }      
