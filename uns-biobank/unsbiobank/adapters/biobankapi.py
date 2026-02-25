@@ -26,6 +26,20 @@ import re
 class Abstract_Biobank():
     url:str
     def send_liconic_cmd(self, xmlcommand, cmdname: str):
+        """
+        Send an XML command to the Liconic API endpoint via HTTP POST.
+        
+        Constructs the full endpoint URL by appending the command name to the base URL,
+        sends the XML payload with appropriate headers, and returns the raw response content.
+        Logs warnings if connection fails and provides user-friendly error messages.
+        
+        Args:
+            xmlcommand: XML string representing the command to send
+            cmdname: Name of the endpoint (e.g., 'import', 'export', 'pick')
+        
+        Returns:
+            Response content (bytes) from the API, or error message string if connection fails
+        """
         try:
             response = requests.post(self.url + cmdname, data=xmlcommand, \
             headers={'Content-type': 'application/xml; charset=UTF-8'})
@@ -35,7 +49,19 @@ class Abstract_Biobank():
         return response.content
             
         
-    def importing(self, cmd: commands.ImportCommand):
+    def importing(self, cmd: commands.ImportCommand):        
+        """
+        Convert an import command to XML and send it to the Liconic import endpoint.
+        
+        Takes an ImportCommand object, converts it to XML format, logs the formatted
+        XML for debugging, and sends it to the Liconic API's import endpoint.
+        
+        Args:
+            cmd: ImportCommand object containing plate and import parameters
+        
+        Returns:
+            Response content from the Liconic API
+        """
         #use util definition to convert python command to xml
        
         logger.info("sending import command")
@@ -47,6 +73,18 @@ class Abstract_Biobank():
         return response
           
     def exporting(self, cmd: commands.ExportCommand):
+        """
+        Convert an export (retrieve plate) command to XML and send it to the Liconic export endpoint.
+        
+        Takes an ExportCommand object, converts it to XML format, logs the formatted
+        XML for debugging, and sends it to the Liconic API's export endpoint.
+        
+        Args:
+            cmd: ExportCommand object containing plate barcode and export parameters
+        
+        Returns:
+            Response content from the Liconic API
+        """
         #self.url = 'http://TTLSWNPR149153:8080/Scheduler/webresources/xml/export' 
         logger.info("sending export command")
         xmlcommand = cmd.toxml()
@@ -57,6 +95,18 @@ class Abstract_Biobank():
         return response
     
     def picking(self, cmd: commands.PickCommand):
+        """
+        Convert a pick (tube picking) command to XML and send it to the Liconic pick endpoint.
+        
+        Takes a PickCommand object, converts it to XML format, logs the formatted
+        XML for debugging, and sends it to the Liconic API's pick endpoint.
+        
+        Args:
+            cmd: PickCommand object containing tube and destination partition information
+        
+        Returns:
+            Response content from the Liconic API
+        """
         #self.url = 'http://TTLSWNPR149153:8080/Scheduler/webresources/xml/pick' 
         logger.info("sending pick command")
         xmlcommand = cmd.toxml()
@@ -83,13 +133,20 @@ class LiconicBioBankAPI():
         pass
     
     def get_jobstatuses(self):
+        """
+        Fetch the current job status list from the Liconic scheduler.
+        
+        Performs a GET request to the Liconic scheduler endpoint to retrieve all current
+        job statuses. Decodes the response from bytes to UTF-8 string for processing.
+        
+        Returns:
+            Job status XML/JSON string from the API, or error message if request fails
+        """
         try:
             response = requests.get(f'http://{self.conf["hostname"]}:{self.conf["port"]}/Scheduler/webresources/scheduler/jobs')
         except Exception as e:
             logger.error(e)
             return f"Error reached: {e}"
-        # response = requests.get('http://TTLSWNPR149153:8080/RegeneronReport/webresources/Report')
-        #logger.info(response.content.decode('utf-8'))
         return response.content.decode('utf-8')
         
     def send_liconic_cmd(self, xmlcommand, cmdname: str):
@@ -108,7 +165,16 @@ class LiconicBioBankAPI():
         
     def importing(self, cmd: commands.ImportCommand):
         """
-        Converts an import command to XML, logs it, sends it to the Liconic API, and returns the response.
+        Convert an import command to XML and send it to the Liconic import endpoint.
+        
+        Takes an ImportCommand object, converts it to XML format, logs the formatted
+        XML for debugging, and sends it to the Liconic API's import endpoint for processing.
+        
+        Args:
+            cmd: ImportCommand object containing plate and import parameters
+        
+        Returns:
+            Response content from the Liconic API
         """
         #use util definition to convert python command to xml
         #self.url = 'http://TTLSWNPR149153:8080/Scheduler/webresources/xml/import' 
@@ -123,8 +189,16 @@ class LiconicBioBankAPI():
           
     def exporting(self, cmd: commands.ExportCommand):
         """
-        exporting(cmd): Converts an export command to XML, logs it, 
-        sends it to the Liconic API, and returns the response.
+        Convert an export (retrieve plate) command to XML and send it to the Liconic export endpoint.
+        
+        Takes an ExportCommand object, converts it to XML format, logs the formatted
+        XML for debugging, and sends it to the Liconic API's export endpoint for processing.
+        
+        Args:
+            cmd: ExportCommand object containing plate barcode and export parameters
+        
+        Returns:
+            Response content from the Liconic API
         """
         #self.url = 'http://TTLSWNPR149153:8080/Scheduler/webresources/xml/export' 
         logger.info("sending export command")
@@ -136,6 +210,18 @@ class LiconicBioBankAPI():
         return response
     
     def picking(self, cmd: commands.PickCommand):
+        """
+        Convert a pick (tube picking) command to XML and send it to the first Liconic pick endpoint.
+        
+        Takes a PickCommand object, converts it to XML format, logs the formatted
+        XML for debugging, and sends it to the Liconic API's pick endpoint.
+        
+        Args:
+            cmd: PickCommand object containing tube and destination partition information
+        
+        Returns:
+            Response content from the Liconic API
+        """
         #self.url = 'http://TTLSWNPR149153:8080/Scheduler/webresources/xml/pick' 
         logger.info("sending pick command")
         xmlcommand = cmd.toxml()
@@ -148,16 +234,35 @@ class LiconicBioBankAPI():
 #covers second tube size of 1.9ml
 class LiconicBiobankAPI_2():
     """
-    should be VERY similar setup as the API class above
+    API client for the second Liconic biobank instance handling 1.9ml tubes.
+    
+    Provides the same functionality as LiconicBioBankAPI but for the second biobank
+    system dedicated to larger tube sizes (1.9ml). Communicates with a separate
+    Liconic server instance for import, export, and pick operations.
     """
     url: str
     def __init__(self):
+        """
+        Initializes the API client for the second Liconic biobank, setting up the base URL from configuration.
+        
+        Loads configuration for the second biobank instance from the config file and constructs
+        the base URL for all API endpoints.
+        """
         self.conf = config.configfile["dev"]["liconicapi2"] #TODO: change depending on where application is placed
         self.url = f'http://{self.conf["hostname"]}:{self.conf["port"]}/Scheduler/webresources/xml/'
         logger.info(f"url set as {self.url}")
         pass
     
     def get_jobstatuses(self):
+        """
+        Fetch the current job status list from the second Liconic scheduler.
+        
+        Performs a GET request to the second Liconic scheduler endpoint to retrieve all current
+        job statuses. Decodes the response from bytes to UTF-8 string for processing.
+        
+        Returns:
+            Job status XML/JSON string from the API, or error message if request fails
+        """
         try:
             response = requests.get(f'http://{self.conf["hostname"]}:{self.conf["port"]}/Scheduler/webresources/scheduler/jobs')
         except Exception as e:
@@ -168,6 +273,20 @@ class LiconicBiobankAPI_2():
         return response.content.decode('utf-8')
         
     def send_liconic_cmd(self, xmlcommand, cmdname: str):
+        """
+        Send an XML command to the second Liconic API endpoint via HTTP POST.
+        
+        Constructs the full endpoint URL by appending the command name to the base URL,
+        sends the XML payload with appropriate headers, and returns the raw response content.
+        Logs warnings if connection fails and provides user-friendly error messages.
+        
+        Args:
+            xmlcommand: XML string representing the command to send
+            cmdname: Name of the endpoint (e.g., 'import', 'export', 'pick')
+        
+        Returns:
+            Response content (bytes) from the API, or error message string if connection fails
+        """
         try:
             response = requests.post(self.url + cmdname, data=xmlcommand, \
             headers={'Content-type': 'application/xml; charset=UTF-8'})
@@ -178,6 +297,18 @@ class LiconicBiobankAPI_2():
             
         
     def importing(self, cmd: commands.ImportCommand):
+        """
+        Convert an import command to XML and send it to the second Liconic import endpoint.
+        
+        Takes an ImportCommand object, converts it to XML format, logs the formatted
+        XML for debugging, and sends it to the second Liconic API's import endpoint for processing.
+        
+        Args:
+            cmd: ImportCommand object containing plate and import parameters
+        
+        Returns:
+            Response content from the Liconic API
+        """
         #use util definition to convert python command to xml
        
         logger.info("sending import command")
@@ -189,6 +320,18 @@ class LiconicBiobankAPI_2():
         return response
           
     def exporting(self, cmd: commands.ExportCommand):
+        """
+        Convert an export (retrieve plate) command to XML and send it to the second Liconic export endpoint.
+        
+        Takes an ExportCommand object, converts it to XML format, logs the formatted
+        XML for debugging, and sends it to the second Liconic API's export endpoint for processing.
+        
+        Args:
+            cmd: ExportCommand object containing plate barcode and export parameters
+        
+        Returns:
+            Response content from the Liconic API
+        """
         #self.url = 'http://TTLSWNPR149153:8080/Scheduler/webresources/xml/export' 
         logger.info("sending export command")
         xmlcommand = cmd.toxml()
@@ -198,7 +341,19 @@ class LiconicBiobankAPI_2():
         response = self.send_liconic_cmd(xmlcommand, 'export')
         return response
     
-    def picking(self, cmd: commands.PickCommand):
+    def picking(self, cmd: commands.PickCommand):        
+        """
+        Convert a pick (tube picking) command to XML and send it to the second Liconic pick endpoint.
+        
+        Takes a PickCommand object, converts it to XML format, logs the formatted
+        XML for debugging, and sends it to the second Liconic API's pick endpoint for processing.
+        
+        Args:
+            cmd: PickCommand object containing tube and destination partition information
+        
+        Returns:
+            Response content from the Liconic API
+        """        
         #self.url = 'http://TTLSWNPR149153:8080/Scheduler/webresources/xml/pick' 
         logger.info("sending pick command")
         xmlcommand = cmd.toxml()
@@ -345,8 +500,26 @@ class BiobankWebSocket_1(pykka.ThreadingActor):
                 
 #TODO: reserve web socket for second Liconic server
 class BiobankWebSocket_2(pykka.ThreadingActor):
+    """
+    WebSocket client for the second Liconic biobank instance handling 1.9ml tubes.
+    
+    Extends PyKKA ThreadingActor to asynchronously listen to device status updates
+    from the second Liconic biobank system via WebSocket. Maintains device status
+    snapshots and coordinates with the message bus for event-driven processing.
+    """
     url: str
     def __init__(self, uow, bus): #need uow to take biobankqueue and process new bus enqueues: 
+        """
+        Initialize the WebSocket client for the second Liconic biobank.
+        
+        Sets up the WebSocket connection URL, initializes device status snapshots for
+        import/export/pick operations, and establishes references to the unit of work
+        and message bus for event publishing.
+        
+        Args:
+            uow: Unit of work providing access to biobank queue and MQTT publisher
+            bus: Message bus actor reference for publishing status events
+        """
         super().__init__()
         websocket.enableTrace(True)
         conf = config.configfile["dev"]["liconicapi2"]

@@ -422,9 +422,10 @@ class HiveMQSubscribe():
                     logger.warning("Event Listener message showing current job is not done yet.  Please check logs to verify!!")
                     sys_device.data.set_value("Current_Job_Status", id_status)
                     if "Plates" in evt_msg:
+                        #NOTE: we do this part manually in the case that the second task provides a different plate for the same job cmd
                         curjob_msg = json.dumps({"RackBarcode": evt_msg["Plates"]["Plate"]["PlateBarcode"], "JobID": evt_msg["Command"]["ID"],
                                       "status": id_status})
-                    else: #TODO: if rckbcr does not exist in the evt listener msg:
+                    else: #NOTE: if rckbcr does not exist in the evt listener msg:
                         curjob_msg = curjob
                     sys_device.data.set_value("Current_Job", curjob_msg)
                 #check for extra items like plates/tubes
@@ -546,7 +547,7 @@ class HiveMQSubscribe():
         Publishes queue-related data (queue length, current job, next job) 
         to a device       
         """
-        logger.info("checking if queue data is being posted here")
+        logger.info(f"updating queue data on device: {device}")
         curr_job = { "RackBarcode": platebcr, "JobID": jobid}
         if device == 1: #for .5ml plttype commands
             self.TTLSWNPR149153.data.set_value("Queue_Length", str(queuelen))
