@@ -1,6 +1,7 @@
 # pylint: disable=redefined-outer-name
-import time
+import sys
 from pathlib import Path
+import time
 from dataclasses import dataclass, field
 from typing import Any
 from loguru import logger

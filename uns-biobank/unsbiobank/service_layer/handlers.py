@@ -346,7 +346,7 @@ def handle_export_response(evt: events.ExportResponse, uow: unit_of_work.Abstrac
         logger.info(f"handling export response here: {evt}" )
         if not evt.errormsg == "None":
             #create error event and have handlers publish the error 
-            failedjob = events.ErrJobResponse(jobid = evt.jobid, errormsg = evt.errormsg, hostname = evt.hostname, cmdtype = "Import Job")
+            failedjob = events.ErrJobResponse(jobid = evt.jobid, errormsg = evt.errormsg, hostname = evt.hostname, cmdtype = "Export Job")
             uow.enqueue(failedjob)
         uow.spblistener.publish_response(evt.tojson(), device = evt.hostname)
         ic(evt.errormsg)
@@ -371,7 +371,7 @@ def handle_pick_response(evt: events.PickResponse, uow: unit_of_work.AbstractUni
         logger.info(f"handling export response here: {evt}" )
         if not evt.errormsg == "None":
             #create error event and have handlers publish the error 
-            failedjob = events.ErrJobResponse(jobid = evt.jobid, errormsg = evt.errormsg, hostname = evt.hostname, cmdtype = "Import Job")
+            failedjob = events.ErrJobResponse(jobid = evt.jobid, errormsg = evt.errormsg, hostname = evt.hostname, cmdtype = "Pick Job")
             uow.enqueue(failedjob)
         uow.spblistener.publish_response(evt.tojson(), device = evt.hostname)
         ic(evt.errormsg)

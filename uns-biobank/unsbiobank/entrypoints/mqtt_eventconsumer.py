@@ -590,19 +590,19 @@ class HiveMQSubscribe():
                 "Command": {
                     "Cmd": "StorePlate",
                     "User": "PMPDBiobank_user",
-                    "Partition": f"{util.Partition.from_string('Storage 21')}", #"Storage1",
+                    "Partition": f"{util.Partition.from_string('Storage 1')}", #"Storage1",
                     "Transferstation": "1",
                 },
                 "Plates": [
                     {
-                    "RckBCR": "009015test",
+                    "RckBCR": "009040empty",
                     "PltMat": "Serum",
                     "PltTPos": [{
                         #NOTE: for importing empty plates, keep the first json struct, just remove TbBCR
                         "PX": "1",
                         "PY": "1",
                         "PYA": "A",
-                        "PTV": "2",
+                        "PTV": "1",
                         #"TbBCR": "A1:00900945test1"
                     },
                     #             {
@@ -620,7 +620,7 @@ class HiveMQSubscribe():
                     #     "TbBCR": "A1:009010test2"
                     # }
                     ],
-                    "PltType": "1.9ml"
+                    "PltType": "0.5ml"
                 }
                 ]
             })
