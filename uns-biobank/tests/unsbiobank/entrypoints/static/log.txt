@@ -1,0 +1,62 @@
+2026-02-27 16:21:41.820 UTC | INFO     | Line   27 (messagebus.py): initializing bus at: <_MainThread(MainThread, started 139771494070080)>
+2026-02-27 16:21:41.821 UTC | INFO     | Line   70 (bootstrap.py): starting bus
+2026-02-27 16:21:41.826 UTC | INFO     | Line  138 (config.py): Config file loaded in test mode.
+2026-02-27 16:21:41.828 UTC | INFO     | Line  108 (mqtt_eventconsumer.py): initializing MQTT subscriber
+2026-02-27 16:21:41.829 UTC | INFO     | Line  151 (mqtt_eventconsumer.py): initializing subscriber at: <_MainThread(MainThread, started 139771494070080)>
+2026-02-27 16:21:41.862 UTC | INFO     | Line  162 (mqtt_eventconsumer.py): You are subscribed to the MQTT broker
+2026-02-27 16:21:41.863 UTC | INFO     | Line  163 (mqtt_eventconsumer.py): Connected with result code 0
+2026-02-27 16:21:41.902 UTC | INFO     | Line  203 (mqtt_eventconsumer.py): ONLINE
+2026-02-27 16:21:41.903 UTC | INFO     | Line  226 (mqtt_eventconsumer.py): RECEIVED PAYLOAD: 
+2026-02-27T16:21:41.903493 spBv1.0/biobank/STATE/devscada
+		ONLINE
+2026-02-27 16:21:42.068 UTC | INFO     | Line  134 (mqtt_eventconsumer.py): Connecting to eksdev evt listener: 
+2026-02-27 16:21:42.124 UTC | INFO     | Line  181 (mqtt_eventconsumer.py): RECEIVED PAYLOAD: 
+2026-02-27T16:21:42.124413 spBv1.0/biobank/STATE/devscada
+		ONLINE
+2026-02-27 16:21:42.178 UTC | INFO     | Line  139 (mqtt_eventconsumer.py): You are now subscribed to: spBv1.0/biobank/DDATA/unsbiobank/EventListener
+2026-02-27 16:21:43.715 UTC | INFO     | Line  203 (mqtt_eventconsumer.py): ONLINE
+2026-02-27 16:21:43.721 UTC | INFO     | Line  203 (mqtt_eventconsumer.py): ONLINE
+2026-02-27 16:21:43.715 UTC | INFO     | Line  181 (mqtt_eventconsumer.py): RECEIVED PAYLOAD: 
+2026-02-27T16:21:43.715516 spBv1.0/biobank/STATE/devscada
+		ONLINE
+2026-02-27 16:21:43.724 UTC | INFO     | Line  181 (mqtt_eventconsumer.py): RECEIVED PAYLOAD: 
+2026-02-27T16:21:43.724606 spBv1.0/biobank/STATE/devscada
+		ONLINE
+2026-02-27 16:21:43.725 UTC | INFO     | Line  203 (mqtt_eventconsumer.py): ONLINE
+2026-02-27 16:21:43.727 UTC | INFO     | Line  181 (mqtt_eventconsumer.py): RECEIVED PAYLOAD: 
+2026-02-27T16:21:43.727241 spBv1.0/biobank/STATE/devscada
+		ONLINE
+2026-02-27 16:21:43.727 UTC | INFO     | Line  203 (mqtt_eventconsumer.py): ONLINE
+2026-02-27 16:21:43.729 UTC | INFO     | Line  181 (mqtt_eventconsumer.py): RECEIVED PAYLOAD: 
+2026-02-27T16:21:43.729648 spBv1.0/biobank/STATE/devscada
+		ONLINE
+2026-02-27 16:21:43.741 UTC | INFO     | Line  226 (mqtt_eventconsumer.py): RECEIVED PAYLOAD: 
+2026-02-27T16:21:43.741449 spBv1.0/biobank/STATE/devscada
+		ONLINE
+2026-02-27 16:21:43.741 UTC | INFO     | Line  226 (mqtt_eventconsumer.py): RECEIVED PAYLOAD: 
+2026-02-27T16:21:43.741926 spBv1.0/biobank/STATE/devscada
+		ONLINE
+2026-02-27 16:21:43.762 UTC | INFO     | Line  226 (mqtt_eventconsumer.py): RECEIVED PAYLOAD: 
+2026-02-27T16:21:43.762323 spBv1.0/biobank/STATE/devscada
+		ONLINE
+2026-02-27 16:21:43.769 UTC | INFO     | Line  226 (mqtt_eventconsumer.py): RECEIVED PAYLOAD: 
+2026-02-27T16:21:43.769379 spBv1.0/biobank/STATE/devscada
+		ONLINE
+2026-02-27 16:21:44.269 UTC | INFO     | Line  203 (mqtt_eventconsumer.py): {'timestamp': '1772209304219', 'metrics': [{'name': 'Node Control/Rebirth', 'timestamp': '1772209304219', 'datatype': 11, 'isNull': False, 'booleanValue': True, 'value': True}], 'timestamp_rx': 1772209304269}
+2026-02-27 16:21:44.270 UTC | INFO     | Line  203 (mqtt_eventconsumer.py): {'timestamp': '1772209304219', 'metrics': [{'name': 'Node Control/Rebirth', 'timestamp': '1772209304219', 'datatype': 11, 'isNull': False, 'booleanValue': True, 'value': True}], 'timestamp_rx': 1772209304270}
+2026-02-27 16:21:44.271 UTC | INFO     | Line  203 (mqtt_eventconsumer.py): {'timestamp': '1772209304219', 'metrics': [{'name': 'Node Control/Rebirth', 'timestamp': '1772209304219', 'datatype': 11, 'isNull': False, 'booleanValue': True, 'value': True}], 'timestamp_rx': 1772209304271}
+2026-02-27 16:21:44.273 UTC | INFO     | Line  203 (mqtt_eventconsumer.py): {'timestamp': '1772209304219', 'metrics': [{'name': 'Node Control/Rebirth', 'timestamp': '1772209304219', 'datatype': 11, 'isNull': False, 'booleanValue': True, 'value': True}], 'timestamp_rx': 1772209304273}
+2026-02-27 16:21:44.285 UTC | INFO     | Line  212 (mqtt_eventconsumer.py): Republishing node birth now: 
+2026-02-27 16:21:44.286 UTC | INFO     | Line  212 (mqtt_eventconsumer.py): Republishing node birth now: 
+2026-02-27 16:21:44.288 UTC | INFO     | Line  212 (mqtt_eventconsumer.py): Republishing node birth now: 
+2026-02-27 16:21:44.291 UTC | INFO     | Line  212 (mqtt_eventconsumer.py): Republishing node birth now: 
+2026-02-27 16:21:45.408 UTC | INFO     | Line  240 (mqtt_eventconsumer.py): Received CMD: {'timestamp': '1772209304219', 'metrics': [{'name': 'Node Control/Rebirth', 'timestamp': '1772209304219', 'datatype': 11, 'isNull': False, 'booleanValue': True, 'value': True}], 'timestamp_rx': 1772209304273}
+2026-02-27 16:21:45.408 UTC | INFO     | Line  240 (mqtt_eventconsumer.py): Received CMD: {'timestamp': '1772209304219', 'metrics': [{'name': 'Node Control/Rebirth', 'timestamp': '1772209304219', 'datatype': 11, 'isNull': False, 'booleanValue': True, 'value': True}], 'timestamp_rx': 1772209304271}
+2026-02-27 16:21:45.408 UTC | INFO     | Line  240 (mqtt_eventconsumer.py): Received CMD: {'timestamp': '1772209304219', 'metrics': [{'name': 'Node Control/Rebirth', 'timestamp': '1772209304219', 'datatype': 11, 'isNull': False, 'booleanValue': True, 'value': True}], 'timestamp_rx': 1772209304269}
+2026-02-27 16:21:45.413 UTC | INFO     | Line  240 (mqtt_eventconsumer.py): Received CMD: {'timestamp': '1772209304219', 'metrics': [{'name': 'Node Control/Rebirth', 'timestamp': '1772209304219', 'datatype': 11, 'isNull': False, 'booleanValue': True, 'value': True}], 'timestamp_rx': 1772209304270}
+2026-02-27 16:21:46.192 UTC | INFO     | Line  132 (biobankapi.py): url set as http://TTLSWNPR149153.regeneron.regn.com:8080/Scheduler/webresources/xml/
+2026-02-27 16:21:46.193 UTC | INFO     | Line  253 (biobankapi.py): url set as http://TTLSWNPR149071.regeneron.regn.com:8080/Scheduler/webresources/xml/
+2026-02-27 16:21:46.194 UTC | INFO     | Line   85 (conftest.py): mock mqtt publisher connected:
+2026-02-27 16:21:46.198 UTC | INFO     | Line  132 (biobankapi.py): url set as http://TTLSWNPR149153.regeneron.regn.com:8080/Scheduler/webresources/xml/
+2026-02-27 16:21:46.199 UTC | INFO     | Line  253 (biobankapi.py): url set as http://TTLSWNPR149071.regeneron.regn.com:8080/Scheduler/webresources/xml/
+2026-02-27 16:21:46.200 UTC | INFO     | Line   85 (conftest.py): mock mqtt publisher connected:
