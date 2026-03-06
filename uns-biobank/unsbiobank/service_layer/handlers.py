@@ -162,7 +162,21 @@ def create_and_queue_pick_command(
 #---------------------------------------#
 
 def handle_import_request(evt: events.ImportRequest, uow: unit_of_work.AbstractUnitOfWork):
+    """
+    Handle an import request event by converting it into import commands.
     
+    Takes an ImportRequest event containing one or more plates and creates separate
+    ImportCommand objects for each plate, adding them to the biobank queue. Each command
+    is timestamped, attributed to the requesting user, routed to the appropriate partition,
+    and mapped to the correct biobank device based on plate type.
+    
+    Args:
+        evt: ImportRequest event containing plates, user ID, purpose, transfer station, and parameters
+        uow: Unit of work providing access to the biobank queue
+    
+    Returns:
+        None
+    """
     with uow:
         # for list of plates, do separate import commands 
         # loop separates request of multi-plates into own command
@@ -176,6 +190,20 @@ def handle_import_request(evt: events.ImportRequest, uow: unit_of_work.AbstractU
     return 
 
 def handle_export_request(evt: events.ImportRequest, uow: unit_of_work.AbstractUnitOfWork):
+    """
+    Handle an export (retrieve plate) request event by creating and queuing an export command.
+    
+    Converts an ExportRequest event into an ExportCommand object and adds it to the biobank queue.
+    The command is timestamped, attributed to the requesting user, routed to the appropriate
+    transfer station, and mapped to the correct biobank device based on plate type.
+    
+    Args:
+        evt: ExportRequest event containing barcode/plate UID, user ID, transfer station, and parameters
+        uow: Unit of work providing access to the biobank queue
+    
+    Returns:
+        None
+    """
     ic(evt)
     with uow:
         cmd = commands.ExportCommand(f"{util.nearest_second()}_Export_{evt.userid}", evt.userid,  evt.transferstation, evt.parameters, evt.barcode if evt.barcode is not None else evt.pltuid, evt.platetype_to_cmd())
@@ -184,18 +212,22 @@ def handle_export_request(evt: events.ImportRequest, uow: unit_of_work.AbstractU
 
     return 
 
-def handle_pick_request(evt: events.PickRequest, uow: unit_of_work.AbstractUnitOfWork):
+def handle_pick_request(evt: events.ImportRequest, uow: unit_of_work.AbstractUnitOfWork):
     """
-    Handle single-plate pick request from UNS.
+    Handle a tube pick request event by creating and queuing a pick command.
     
-    Creates PickCommand with position allocation, queues for execution,
-    and registers an inventory callback for empty plate lookup.
+    Converts a PickRequest event into a PickCommand object and adds it to the biobank queue.
+    Validates that tubes are present in the request before proceeding. The command is timestamped,
+    attributed to the requesting user, routed to the appropriate partition, and mapped to the
+    correct biobank device based on plate type.
     
     Args:
-        evt: PickRequest event with tube list and plate type
-        uow: Unit of work providing biobank queue and inventory adapters
+        evt: PickRequest event containing tubes, user ID, purpose, parameters, and plate type info
+        uow: Unit of work providing access to the biobank queue
+    
+    Returns:
+        None
     """
-    ic(evt)
     with uow:
         # Validate input
         if evt.tubes is None or len(evt.tubes) == 0:
@@ -373,8 +405,19 @@ def handle_multi_pick_request(evt: events.MultiPickRequest, uow: unit_of_work.Ab
 #TODO:make case statement to determine if it needs to be handled
 def handle_ready(evt: events.BiobankStatusChange, uow: unit_of_work.AbstractUnitOfWork):
     """
-    determine if the device is ready to receive a new command, and if so, check if 
-    there is a job in the queue that can be sent for that device
+    Handle device ready status by dequeuing and sending the next job if available.
+    
+    Monitors device ready status changes. When a device (Interface, Storage, or TubePicker)
+    becomes ready, checks the job queue for pending commands. If a queued command exists
+    and the queue length is acceptable (≤5 jobs), dequeues and forwards the command for
+    execution. If the queue is too long, holds the job to prevent system overload.
+    
+    Args:
+        evt: BiobankStatusChange event containing device name, hostname, and ready status
+        uow: Unit of work providing access to the biobank queue and command dispatch
+    
+    Returns:
+        None
     """
     with uow:
         # logger.info("handling biobank status change")
@@ -390,23 +433,49 @@ def handle_ready(evt: events.BiobankStatusChange, uow: unit_of_work.AbstractUnit
                         logger.info("queue is too high at the moment. Must pause on sending jobs until time has passed!!")
                     uow.enqueue(uow.biobankqueue.send_job())
             else:
-                logger.info("queue is empty.")
+                logger.info("queue is now empty.")
         else:
-            logger.info("device not ready yet.")
+            logger.info("device is busy.")
             return
 
 #make case statement to determine if it needs to be handled
 def handle_status_change(evt: events.BiobankStatusChange, uow: unit_of_work.AbstractUnitOfWork):
     """
-    publishes status change to MQTT server
+    Publish device status changes to MQTT via Sparkplug B protocol.
+    
+    Converts BiobankStatusChange events (device state updates) into Sparkplug B DDATA
+    messages and publishes them to the configured MQTT broker. Allows remote monitoring
+    and state synchronization across the unified namespace.
+    
+    Args:
+        evt: BiobankStatusChange event containing device name, hostname, and status fields
+        uow: Unit of work providing access to the SPB listener for MQTT publishing
+    
+    Returns:
+        None
     """
     with uow:
-        # logger.info(f"creating spb msg of queue/web socket here: {evt}" )
+        #logger.info(f"creating spb msg of queue/web socket here: {evt}" )
         uow.spblistener.publish_device_status(evt, device = evt.hostname)
         #uow.spblistener.publish_response(evt.tojson(), device = evt.hostname) #TODO: get device to change based on hostname with web socket
 
 
 def handle_job_status(evt: events.BiobankJobStatus, uow: unit_of_work.AbstractUnitOfWork):
+    """
+    Handle job status updates from biobank systems and publish to MQTT.
+    
+    Retrieves current job status from the biobank API (or uses event listener messages if
+    available) and converts the XML response to JSON format. Publishes the job status data
+    to MQTT via Sparkplug B protocol for real-time monitoring. Handles both direct API calls
+    and event listener messages from external systems.
+    
+    Args:
+        evt: BiobankJobStatus event containing hostname and optional event listener message
+        uow: Unit of work providing access to biobank APIs and SPB listener
+    
+    Returns:
+        None
+    """
     with uow:
         # logger.info("handling Biobank Web Resource. Parsing jobs now.")
         if evt.eventlistenermsg:
@@ -442,7 +511,20 @@ def handle_job_status(evt: events.BiobankJobStatus, uow: unit_of_work.AbstractUn
 
 #TODO: optimize code
 def handle_import_cmd(cmd: commands.ImportCommand, uow: unit_of_work.AbstractUnitOfWork):
-
+    """
+    Execute an import command against the biobank and publish results.
+    
+    Sends a store plate command to the appropriate biobank instance based on plate type,
+    publishes queue status updates to MQTT, and enqueues an ImportResponse event with the
+    API response. Handles routing between multiple biobank instances (device 1 or 2).
+    
+    Args:
+        cmd: ImportCommand containing plate info, user ID, transfer station, and biobank ID
+        uow: Unit of work providing access to biobank APIs, queue, and MQTT publisher
+    
+    Returns:
+        The response object from the biobank API
+    """
     with uow:
         #uow.mqttpub.publish_entry("test", "")
         logger.info(cmd)
@@ -464,17 +546,19 @@ def handle_import_cmd(cmd: commands.ImportCommand, uow: unit_of_work.AbstractUni
 
 def handle_export_cmd(cmd: commands.ExportCommand, uow: unit_of_work.AbstractUnitOfWork):
     """
-    Execute an export command by sending export request to appropriate Liconic biobank.
+    Execute an export command against the biobank and publish results.
     
-    Routes to correct server based on biobank ID. Generates XML, sends via HTTP POST,
-    and queues response event. Updates MQTT queue status and publishes response.
+    Sends a retrieve plate command to the appropriate biobank instance based on plate type,
+    publishes queue status updates and next job information to MQTT, and enqueues an
+    ExportResponse event with the API response. Handles routing between multiple biobank
+    instances (device 1 or 2).
     
     Args:
-        cmd: ExportCommand with plate barcode and destination information
-        uow: Unit of work providing biobank API, queue, and MQTT adapters
+        cmd: ExportCommand containing plate barcode, user ID, transfer station, and biobank ID
+        uow: Unit of work providing access to biobank APIs, queue, and MQTT publisher
     
     Returns:
-        Response content from Liconic API
+        The response object from the biobank API
     """
     logger.info(cmd)
     with uow:
@@ -496,18 +580,19 @@ def handle_export_cmd(cmd: commands.ExportCommand, uow: unit_of_work.AbstractUni
 
 def handle_pick_cmd(cmd: commands.PickCommand, uow: unit_of_work.AbstractUnitOfWork):
     """
-    Execute a pick command by sending it to the appropriate Liconic biobank server.
+    Execute a tube pick command against the biobank and publish results.
     
-    Routes to correct biobank host based on plate type (biobankid 1 or 2).
-    Generates XML from command, sends via HTTP POST, and queues response event.
-    Publishes queue status to MQTT before returning.
+    Sends a pick tubes command to the appropriate biobank instance based on plate type,
+    publishes queue status updates and next job information to MQTT, and enqueues a
+    PickResponse event with the API response. Handles routing between multiple biobank
+    instances (device 1 or 2).
     
     Args:
-        cmd: PickCommand with tubes, plate type, and position information
-        uow: Unit of work providing biobank API and MQTT adapters
+        cmd: PickCommand containing tube info, user ID, destination partitions, and biobank ID
+        uow: Unit of work providing access to biobank APIs, queue, and MQTT publisher
     
     Returns:
-        Response content from Liconic API
+        The response object from the biobank API
     """
     with uow:
         if cmd.biobankid == 1:
@@ -531,14 +616,18 @@ def handle_pick_cmd(cmd: commands.PickCommand, uow: unit_of_work.AbstractUnitOfW
 
 def handle_import_response(evt: events.ImportResponse, uow: unit_of_work.AbstractUnitOfWork):
     """
-    Process import command response from Liconic biobank.
+    Handle the response from an import operation and publish status to MQTT.
     
-    Extracts status from XML response. If error occurred, creates and enqueues
-    error event for logging. Publishes response to MQTT/UNS.
+    Processes the response from a biobank import (store plate) command. If an error
+    occurred, enqueues an ErrJobResponse event for error handling and publishing.
+    Publishes the response data to MQTT for remote monitoring.
     
     Args:
-        evt: ImportResponse event with status and error information
-        uow: Unit of work providing queue and MQTT publisher
+        evt: ImportResponse event containing job ID, error message, hostname, and response data
+        uow: Unit of work providing access to message bus and MQTT publisher
+    
+    Returns:
+        None
     """
     with uow:
         logger.info(f"handling import response here: {evt}" )
@@ -555,14 +644,18 @@ def handle_import_response(evt: events.ImportResponse, uow: unit_of_work.Abstrac
 
 def handle_export_response(evt: events.ExportResponse, uow: unit_of_work.AbstractUnitOfWork):
     """
-    Process export command response from Liconic biobank.
+    Handle the response from an export operation and publish status to MQTT.
     
-    Extracts status from XML response. If error occurred, creates and enqueues
-    error event for logging. Publishes response to MQTT/UNS.
+    Processes the response from a biobank export (retrieve plate) command. If an error
+    occurred, enqueues an ErrJobResponse event for error handling and publishing.
+    Publishes the response data to MQTT for remote monitoring.
     
     Args:
-        evt: ExportResponse event with status and error information
-        uow: Unit of work providing queue and MQTT publisher
+        evt: ExportResponse event containing job ID, error message, hostname, and response data
+        uow: Unit of work providing access to message bus and MQTT publisher
+    
+    Returns:
+        None
     """
     with uow:
         logger.info(f"handling export response here: {evt}" )
@@ -576,15 +669,18 @@ def handle_export_response(evt: events.ExportResponse, uow: unit_of_work.Abstrac
 
 def handle_pick_response(evt: events.PickResponse, uow: unit_of_work.AbstractUnitOfWork):
     """
-    Process pick command response from Liconic biobank.
+    Handle the response from a pick operation and publish status to MQTT.
     
-    Parses XML response, extracts status and error information. If error occurred,
-    creates error event for logging. Publishes response to MQTT/UNS and alerts
-    queue for next job processing.
+    Processes the response from a biobank pick tubes command. If an error occurred,
+    enqueues an ErrJobResponse event for error handling and publishing. Publishes the
+    response data to MQTT for remote monitoring.
     
     Args:
-        evt: PickResponse event parsed from Liconic XML
-        uow: Unit of work providing queue and MQTT publisher
+        evt: PickResponse event containing job ID, error message, hostname, and response data
+        uow: Unit of work providing access to message bus and MQTT publisher
+    
+    Returns:
+        None
     """
     with uow:
         logger.info(f"handling export response here: {evt}" )
@@ -597,6 +693,20 @@ def handle_pick_response(evt: events.PickResponse, uow: unit_of_work.AbstractUni
     return
 
 def handle_error_job(evt: events.ErrJobResponse, uow: unit_of_work.AbstractUnitOfWork):
+    """
+    Publish error job responses to MQTT for remote error monitoring.
+    
+    Takes error job events that have occurred during command execution and publishes
+    them to the appropriate device via Sparkplug B MQTT messages for real-time alerting
+    and error tracking.
+    
+    Args:
+        evt: ErrJobResponse event containing job ID, error message, hostname, and command type
+        uow: Unit of work providing access to the SPB listener for MQTT publishing
+    
+    Returns:
+        None
+    """
     with uow: 
         logger.info(f"Handling error response for job {evt.jobid} here: ")
         uow.spblistener.publish_latest_error(evt.tojson(), hostname = evt.hostname)
