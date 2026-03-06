@@ -110,9 +110,7 @@ class ImportRequest(Event):
                     #ic(tube) 
                     tubepos = {"PX": tube["PX"], "PY":tube["PY"], "PYA":tube["PYA"], "PTV":tube["PTV"]}
                     #NOTE: what to do with prefix of TbBCR?
-                    # Handle both formats: "Ax:barcode" and plain "barcode"
-                    barcode = tube['TbBCR'].split(':')[1] if ':' in tube['TbBCR'] else tube['TbBCR']
-                    tubes.append(Tube(barcode, tubepos, tube['PTV']) ) #TODO: need to split the string so that Ax: prefix is removed from barcode
+                    tubes.append(Tube(tube['TbBCR'].split(':')[1] if 'TbBCR' in tube else None, tubepos, tube['PTV']) ) #TODO: need to split the string so that Ax: prefix is removed from barcode
                     # if 'PTb' in plate['PltTPos']: #PTb is tube metadata including tube barcode, material, concentration, etc
                     #     tubes.append(Tube(plate['PltTPos']['TbBCR'], plate_fld['PltTPos'], plate_fld['PltTPos']['PTV']) )
                     #     ## tubes.append( Tube(plate[key]['PTb']['TbBCR'], plate_fld[key], plate_fld[key]['PTV']) ) #We are assuming PTb also has TbBCR..
@@ -256,6 +254,20 @@ class ExportRequest(Event):
 
 @dataclass
 class PickRequest(Event):
+    """
+    Single-plate pick request event from MQTT.
+    
+    Represents a request to pick specified tubes from a source partition and place them
+    on a destination plate. Parses JSON from UNS via `from_json()` method.
+    
+    Attributes:
+        tubes: List of tube barcodes to pick
+        parameters: Optional list of additional parameters (e.g., source partition)
+        purpose: Purpose/partition identifier for tube retrieval
+        plttype: Plate type ("0.5" or "1.9") indicating 0.5ml or 1.9ml tubes
+        userid: User ID requesting the pick
+        source_partition: Optional user-specified source partition (uses default if None)
+    """
     tubes: List[str]=None
     parameters: List[str]=None #representative of the Liconic interface entries/inputs in simulation
     purpose: str=None #alternative naming for partitions (TBD)
@@ -307,7 +319,7 @@ class PickRequest(Event):
         if "Partition" in cmd:
             self.purpose = cmd["Partition"]
         
-        self.plttype = cmd['PltType']
+        self.plttype = "1" if cmd['PltType'] == "0.5" else "2"
         if 'User' in cmd:
             self.userid = cmd['User']
         else:
@@ -316,7 +328,7 @@ class PickRequest(Event):
         
         # logger.info(self)
         return self
-    
+
     # def platetype_to_cmd(self):
     #     if '1.9' in self.plttype: 
     #         return 2
@@ -423,6 +435,22 @@ class MultiPickRequest(Event):
 
 @dataclass
 class ImportResponse(Event):
+    """
+    Response event from Liconic biobank after import plate command.
+    
+    Parsed from XML response returned by Liconic REST API. Contains status information
+    and error details if present. Converts response to JSON for MQTT publication.
+    
+    Attributes:
+        cmdid: Command identifier (defaults to "Single Import")
+        transferstation: Transfer station where import occurred
+        purpose: Purpose/partition type (optional)
+        errormsg: Error message if import failed, "None" if successful
+        barcode: Plate barcode that was imported
+        hostname: Liconic server ID (biobank host identifier)
+        userid: User who requested the import
+        jobid: Job ID assigned by Liconic for tracking
+    """
     cmdid: str="Single Import"
     transferstation: str=None
     purpose: str=None #partition type: do we need in response?
@@ -467,6 +495,22 @@ class ImportResponse(Event):
     
 @dataclass
 class ExportResponse(Event):
+    """
+    Response event from Liconic biobank after export plate command.
+    
+    Parsed from XML response returned by Liconic REST API. Contains status and error
+    information for the retrieve/export operation. Converts response to JSON for MQTT.
+    
+    Attributes:
+        cmdid: Command identifier (defaults to "Single Export")
+        transferstation: Transfer station where export occurred  
+        purpose: Purpose/partition type (optional)
+        errormsg: Error message if export failed, "None" if successful
+        barcode: Plate barcode that was exported
+        hostname: Liconic server ID (biobank host identifier)
+        userid: User who requested the export
+        jobid: Job ID assigned by Liconic for tracking
+    """
     cmdid: str="Single Export"
     transferstation: str=None
     purpose: str=None #partition type: do we need in response?
@@ -507,6 +551,21 @@ class ExportResponse(Event):
     
 @dataclass
 class PickResponse(Event):
+    """
+    Response event from Liconic biobank after pick tube command.
+    
+    Parsed from XML response returned by Liconic REST API 'PickTubes' command.
+    Contains status information and error details if the pick operation failed.
+    Converts response to JSON for MQTT publication back to UNS.
+    
+    Attributes:
+        cmdid: Command identifier (defaults to "Pick Job")
+        purpose: Purpose/partition type (optional)
+        errormsg: Error message if pick failed, "None" if successful
+        hostname: Liconic server ID (biobank host identifier)
+        userid: User who requested the pick
+        jobid: Job ID assigned by Liconic for tracking
+    """
     cmdid: str="Pick Job"
     purpose: str=None #partition type: do we need in response?
     errormsg: str=None
@@ -593,7 +652,7 @@ class BiobankJobStatus(Event):
     jobid: str = None
     jobstatus: str = None #["Running", "Done", "Failed/Stopped", "Created"]
     jobtype: str = None #["Export", "Import", "PickTube"]
-    
+    eventlistenermsg: str = None     
 
     def from_xml(self, msg):
         newjson = util.xml_to_json(msg)

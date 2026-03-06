@@ -26,4 +26,4 @@ output/*
 .oldenv
 .direnv
 /node_modules/
-unsbiobank/entrypoints/static/*uns-biobank/unsbiobank/entrypoints/static/log.txt
+uns-biobank/unsbiobank/entrypoints/static/*

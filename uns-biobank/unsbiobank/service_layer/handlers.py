@@ -5,11 +5,61 @@ from unsbiobank.domain import commands, events, model, util
 import sys
 from icecream import ic
 from unsbiobank.adapters.inventory import LiconicInventoryAdapter
-
+import json
+import hashlib
 
 #---------------------------------------#
 #-----------Helper Functions------------#
 #---------------------------------------#
+
+def _enforce_max_jobid_length(jobid: str, max_len: int = 50) -> str:
+    """
+    Enforce maximum job ID length while preserving uniqueness.
+    
+    Job IDs have a maximum character limit (typically 50 chars for biobank API).
+    If the jobid exceeds max_len, use a hash-based approach to create a unique
+    short identifier that preserves the timestamp and userid while encoding the
+    uniqueness information in a compact hash.
+    
+    For multipick requests, this ensures that chunk1, chunk2, plate1.9, plate0.5,
+    etc. all remain uniquely identifiable even after truncation.
+    
+    Args:
+        jobid: The job ID string to check/truncate
+        max_len: Maximum allowed length (default: 50)
+    
+    Returns:
+        The jobid if short enough, or a hash-based truncated version preserving uniqueness
+    """
+    if len(jobid) > max_len:
+        # Structure: {timestamp}_Pick_{userid}_{correlation_id}
+        # Extract the base (timestamp + Pick + userid) to keep
+        parts = jobid.split('_Pick_')
+        if len(parts) == 2:
+            timestamp = parts[0]  # e.g., "02262026_192626"
+            rest = parts[1]       # e.g., "PMPDBiobank_user_02262026_192626_MultiPick_PMPDBiobank_user_1.9_chunk1"
+            
+            # Try to extract userid (typically before any timestamp in correlation_id)
+            userid_parts = rest.split('_')
+            userid = userid_parts[0] if userid_parts else rest
+            
+            # Create a hash of the full jobid to ensure uniqueness
+            # Using first 10 chars of hex hash = 40 bits of entropy (very low collision probability)
+            full_hash = hashlib.md5(jobid.encode()).hexdigest()[:10]
+            
+            # Reconstruct: TIMESTAMP_Pick_USERID_HASH
+            # This preserves temporal ordering and user identification while using hash for uniqueness
+            reconstructed = f"{timestamp}_Pick_{userid}_{full_hash}"
+            
+            if len(reconstructed) <= max_len:
+                logger.warning(f"Job ID truncated with hash to preserve uniqueness. Original: '{jobid}' ({len(jobid)} chars) -> '{reconstructed}' ({len(reconstructed)} chars)")
+                return reconstructed
+        
+        # Fallback: simple truncation (shouldn't reach here with above logic)
+        truncated = jobid[:max_len]
+        logger.warning(f"Job ID exceeded {max_len} chars and was truncated (fallback). Original: '{jobid}' ({len(jobid)} chars) -> Truncated: '{truncated}'")
+        return truncated
+    return jobid
 
 def create_and_queue_pick_command(
     userid: str,
@@ -20,7 +70,8 @@ def create_and_queue_pick_command(
     partition: str = None,
     correlation_id: str = None,
     source_partition: str = None,
-    target_interface: str = None
+    target_interface: str = None,
+    sequence_num: int = None
 ) -> commands.PickCommand:
     """
     Helper function to create and enqueue a PickCommand.
@@ -35,14 +86,19 @@ def create_and_queue_pick_command(
         correlation_id: Optional correlation ID for tracking
         source_partition: Optional user-specified source partition (uses default if None)
         target_interface: Target interface for empty plate lookup (e.g., Interface11, Interface21)
+        sequence_num: Optional sequence number for multipick requests to ensure uniqueness
     
     Returns:
         The created PickCommand
     """
-    if correlation_id:
-        cmdid = f"{util.nearest_second()}_Pick_{userid}_{correlation_id}"
+    if sequence_num is not None:
+        # For multipick: use sequence number instead of relying on timestamp
+        # This ensures uniqueness when multiple commands are created in rapid succession
+        cmdid = _enforce_max_jobid_length(f"{util.nearest_second()}_Pick_{userid}_seq{sequence_num}")
+    elif correlation_id:
+        cmdid = _enforce_max_jobid_length(f"{util.nearest_second()}_Pick_{userid}_{correlation_id}")
     else:
-        cmdid = f"{util.nearest_second()}_Pick_{userid}"
+        cmdid = _enforce_max_jobid_length(f"{util.nearest_second()}_Pick_{userid}")
     
     # Handle both "1.9" and "1.9ml" formats
     plate_type_normalized = plate_type if "ml" in plate_type else f"{plate_type}ml"
@@ -100,6 +156,7 @@ def create_and_queue_pick_command(
     return cmd
 
 
+
 #---------------------------------------#
 #-----------Event Handlers--------------#
 #---------------------------------------#
@@ -112,8 +169,7 @@ def handle_import_request(evt: events.ImportRequest, uow: unit_of_work.AbstractU
         # and each plate has its own plate type
         
         for plate in evt.plates:
-            # Include plate barcode in cmdid to ensure uniqueness when importing multiple plates
-            cmd = commands.ImportCommand(f"{util.nearest_second()}_Import_{plate.barcode}_{evt.userid}", evt.userid, evt.purpose_to_partition(plate), evt.transferstation, plate, biobankid = evt.platetype_to_cmd(plate))
+            cmd = commands.ImportCommand(f"{util.nearest_second()}_Import_{evt.userid}", evt.userid, evt.purpose_to_partition(plate), evt.transferstation, plate, biobankid = evt.platetype_to_cmd(plate))
             uow.biobankqueue.add_job(cmd)
             #response = uow.enqueue(commands.ImportCommand(f"{util.nearest_second()}_Import_jason.cariaga", 'jason.cariaga', evt.purpose_to_partition(), evt.transferstation, plate)) 
         
@@ -129,7 +185,16 @@ def handle_export_request(evt: events.ImportRequest, uow: unit_of_work.AbstractU
     return 
 
 def handle_pick_request(evt: events.PickRequest, uow: unit_of_work.AbstractUnitOfWork):
-    """Handle single plate pick request."""
+    """
+    Handle single-plate pick request from UNS.
+    
+    Creates PickCommand with position allocation, queues for execution,
+    and registers an inventory callback for empty plate lookup.
+    
+    Args:
+        evt: PickRequest event with tube list and plate type
+        uow: Unit of work providing biobank queue and inventory adapters
+    """
     ic(evt)
     with uow:
         # Validate input
@@ -228,6 +293,9 @@ def handle_multi_pick_request(evt: events.MultiPickRequest, uow: unit_of_work.Ab
     
     NOTE: Liconic already knows tube locations from import - no inventory lookup needed.
     We just pass tube barcodes and let Liconic/PickCommand handle positioning.
+    
+    For uniqueness: Each pick command gets a sequence number to ensure unique IDs
+    even when multiple commands are created in rapid succession.
     """
     ic(evt)
     
@@ -237,8 +305,9 @@ def handle_multi_pick_request(evt: events.MultiPickRequest, uow: unit_of_work.Ab
         return
     
     with uow:
-        # Generate a correlation ID for this multi-pick request
-        correlation_id = f"{util.nearest_second()}_MultiPick_{evt.userid}"
+        # Global sequence counter for this multipick request
+        # This ensures each pick command gets a unique ID even if created within the same second
+        sequence_counter = 0
         
         # Process each plate type group
         for plate_type, tube_barcodes in evt.tube_groups.items():
@@ -281,20 +350,23 @@ def handle_multi_pick_request(evt: events.MultiPickRequest, uow: unit_of_work.Ab
                 
                 # Use helper to create and queue the command
                 # Liconic knows tube locations from import - just pass barcodes
+                # Pass sequence_counter for unique ID generation
                 create_and_queue_pick_command(
                     userid=evt.userid,
                     tubes=tube_chunk,  # Pass tube barcodes directly (strings)
                     parameters=parameters,
                     plate_type=plate_type,
                     uow=uow,
-                    correlation_id=f"{correlation_id}_{plate_type}_chunk{chunk_index + 1}",
+                    correlation_id=None,
                     source_partition=getattr(evt, 'source_partition', None),
-                    target_interface=target_partition  # Use translated target for empty plate lookup
+                    target_interface=target_partition,  # Use translated target for empty plate lookup
+                    sequence_num=sequence_counter  # Use sequence counter for unique ID
                 )
                 
-                logger.info(f"Queued pick command {chunk_index + 1}/{len(tube_chunks)} for {plate_type} with {len(tube_chunk)} tubes")
+                sequence_counter += 1
+                logger.info(f"Queued pick command {chunk_index + 1}/{len(tube_chunks)} for {plate_type} with {len(tube_chunk)} tubes (seq: {sequence_counter - 1})")
         
-        logger.info(f"Completed multi-pick request {correlation_id}")
+        logger.info(f"Completed multi-pick request for user {evt.userid} with {sequence_counter} total commands")
     
     return
 
@@ -314,8 +386,13 @@ def handle_ready(evt: events.BiobankStatusChange, uow: unit_of_work.AbstractUnit
                     or isinstance(cmd, commands.ExportCommand) \
                         or  isinstance(cmd, commands.PickCommand) ):
                     logger.info("Sending in a new job")
+                    if uow.biobankqueue.get_queue_len() > 5:
+                        logger.info("queue is too high at the moment. Must pause on sending jobs until time has passed!!")
                     uow.enqueue(uow.biobankqueue.send_job())
+            else:
+                logger.info("queue is empty.")
         else:
+            logger.info("device not ready yet.")
             return
 
 #make case statement to determine if it needs to be handled
@@ -332,20 +409,32 @@ def handle_status_change(evt: events.BiobankStatusChange, uow: unit_of_work.Abst
 def handle_job_status(evt: events.BiobankJobStatus, uow: unit_of_work.AbstractUnitOfWork):
     with uow:
         # logger.info("handling Biobank Web Resource. Parsing jobs now.")
-        if evt.hostname == 1:
-            jobstatuses = uow.biobank.get_jobstatuses()
-        elif evt.hostname == 2:
-            jobstatuses = uow.biobank2.get_jobstatuses()
+        if evt.eventlistenermsg:
+                logger.info(f"recognizing event listener msg from hostname {evt.hostname}. Processing msg now")
+                # jsonmsg = evt.eventlistenermsg
+                logger.info(evt.eventlistenermsg)
+                schedulerxml = evt.eventlistenermsg
+                # loadedjson = json.loads(evt.eventlistenermsg)
+                # if 'stringValue' in loadedjson['metrics'][0]:
+                #     schedulerxml = loadedjson['metrics'][0]['stringValue']
+                # uow.spblistener.publish_job_status(hostname = evt.hostname, jsonmsg = jsonmsg, eventlistener = True if evt.eventlistenermsg else False)
+                # return
+        elif evt.hostname == 1:
+            schedulerxml = uow.biobank.get_jobstatuses()
+            # jsonmsg = evt.from_xml(schedulerxml)
+        elif evt.hostname == 2: #similar code to first if conditionals but for host 2
+            schedulerxml = uow.biobank2.get_jobstatuses()
+            # jsonmsg = evt.from_xml(schedulerxml)
         else:
             logger.warning("Incorrectly set hostname. This should not happen")
             return
-        if "Error reached:" in jobstatuses:
+        if schedulerxml is not None and "Error reached:" in schedulerxml:
             logger.warning(f"Connection was reset by the peer on hostname {evt.hostname}.  Will not send any new data until reconnection is made.")
             return
-        jsonmsg = evt.from_xml(jobstatuses)
+        jsonmsg = evt.from_xml(schedulerxml)
         # logger.info(jsonmsg)
         
-        uow.spblistener.publish_job_status(hostname = evt.hostname, jsonmsg = jsonmsg)
+        uow.spblistener.publish_job_status(hostname = evt.hostname, jsonmsg = jsonmsg, eventlistener = True if evt.eventlistenermsg else False)
 
 #---------------------------------------#
 #-----------Command Handlers--------------#
@@ -374,6 +463,19 @@ def handle_import_cmd(cmd: commands.ImportCommand, uow: unit_of_work.AbstractUni
     return response 
 
 def handle_export_cmd(cmd: commands.ExportCommand, uow: unit_of_work.AbstractUnitOfWork):
+    """
+    Execute an export command by sending export request to appropriate Liconic biobank.
+    
+    Routes to correct server based on biobank ID. Generates XML, sends via HTTP POST,
+    and queues response event. Updates MQTT queue status and publishes response.
+    
+    Args:
+        cmd: ExportCommand with plate barcode and destination information
+        uow: Unit of work providing biobank API, queue, and MQTT adapters
+    
+    Returns:
+        Response content from Liconic API
+    """
     logger.info(cmd)
     with uow:
         if cmd.biobankid == 1:
@@ -393,6 +495,20 @@ def handle_export_cmd(cmd: commands.ExportCommand, uow: unit_of_work.AbstractUni
     return response
 
 def handle_pick_cmd(cmd: commands.PickCommand, uow: unit_of_work.AbstractUnitOfWork):
+    """
+    Execute a pick command by sending it to the appropriate Liconic biobank server.
+    
+    Routes to correct biobank host based on plate type (biobankid 1 or 2).
+    Generates XML from command, sends via HTTP POST, and queues response event.
+    Publishes queue status to MQTT before returning.
+    
+    Args:
+        cmd: PickCommand with tubes, plate type, and position information
+        uow: Unit of work providing biobank API and MQTT adapters
+    
+    Returns:
+        Response content from Liconic API
+    """
     with uow:
         if cmd.biobankid == 1:
             response=uow.biobank.picking(cmd)
@@ -414,6 +530,16 @@ def handle_pick_cmd(cmd: commands.PickCommand, uow: unit_of_work.AbstractUnitOfW
 #-----------Response Handlers--------------#
 
 def handle_import_response(evt: events.ImportResponse, uow: unit_of_work.AbstractUnitOfWork):
+    """
+    Process import command response from Liconic biobank.
+    
+    Extracts status from XML response. If error occurred, creates and enqueues
+    error event for logging. Publishes response to MQTT/UNS.
+    
+    Args:
+        evt: ImportResponse event with status and error information
+        uow: Unit of work providing queue and MQTT publisher
+    """
     with uow:
         logger.info(f"handling import response here: {evt}" )
                 
@@ -428,22 +554,43 @@ def handle_import_response(evt: events.ImportResponse, uow: unit_of_work.Abstrac
     return
 
 def handle_export_response(evt: events.ExportResponse, uow: unit_of_work.AbstractUnitOfWork):
+    """
+    Process export command response from Liconic biobank.
+    
+    Extracts status from XML response. If error occurred, creates and enqueues
+    error event for logging. Publishes response to MQTT/UNS.
+    
+    Args:
+        evt: ExportResponse event with status and error information
+        uow: Unit of work providing queue and MQTT publisher
+    """
     with uow:
         logger.info(f"handling export response here: {evt}" )
         if not evt.errormsg == "None":
             #create error event and have handlers publish the error 
-            failedjob = events.ErrJobResponse(jobid = evt.jobid, errormsg = evt.errormsg, hostname = evt.hostname, cmdtype = "Import Job")
+            failedjob = events.ErrJobResponse(jobid = evt.jobid, errormsg = evt.errormsg, hostname = evt.hostname, cmdtype = "Export Job")
             uow.enqueue(failedjob)
         uow.spblistener.publish_response(evt.tojson(), device = evt.hostname)
         ic(evt.errormsg)
     return
 
 def handle_pick_response(evt: events.PickResponse, uow: unit_of_work.AbstractUnitOfWork):
+    """
+    Process pick command response from Liconic biobank.
+    
+    Parses XML response, extracts status and error information. If error occurred,
+    creates error event for logging. Publishes response to MQTT/UNS and alerts
+    queue for next job processing.
+    
+    Args:
+        evt: PickResponse event parsed from Liconic XML
+        uow: Unit of work providing queue and MQTT publisher
+    """
     with uow:
         logger.info(f"handling export response here: {evt}" )
         if not evt.errormsg == "None":
             #create error event and have handlers publish the error 
-            failedjob = events.ErrJobResponse(jobid = evt.jobid, errormsg = evt.errormsg, hostname = evt.hostname, cmdtype = "Import Job")
+            failedjob = events.ErrJobResponse(jobid = evt.jobid, errormsg = evt.errormsg, hostname = evt.hostname, cmdtype = "Pick Job")
             uow.enqueue(failedjob)
         uow.spblistener.publish_response(evt.tojson(), device = evt.hostname)
         ic(evt.errormsg)

@@ -16,8 +16,13 @@ import funcy
 import time
 import os
 
-#TODO: create self.config.py to gather username/password and spb edge node information
-
+def is_json_string(s):
+    try:
+        json.loads(s)
+        return True
+    except (ValueError, TypeError):
+        return False
+    
 #Subscribing for messages to MQTT HiveMQ using the REDIS style connector 
 class HiveMQSubscribe():
 
@@ -71,6 +76,7 @@ class HiveMQSubscribe():
                         device, debug = False))
                 tmpdev = getattr(self, device)
                 tmpdev.data.set_value("POST_Msg", "None")
+                tmpdev.data.set_value("POST_Msg_sim071", "None")
             else: #devices for Liconic devices
                 setattr(self, device.lower(), MqttSpbEntityDevice(self.conf["mqtt_redis"]["group_name"], \
                     self.conf["mqtt_redis"]["edge_node"], \
@@ -166,14 +172,26 @@ class HiveMQSubscribe():
 
     #TODO: use evt_listener_on_message for anything regarding local env for picking up
     # evt for processing
+    #TODO: how to tell between sim1 and sim2 for hostname?
     def evt_listener_on_message(self, topic, msg):
-        
+        decodemsg = None
+        hostdevice = None
         if self.DECODE_PAYLOAD:
             _data = msg if isinstance(msg, str) else json.dumps(msg) #covers dictionary cmds
             logger.info("RECEIVED PAYLOAD: \n" + datetime.datetime.utcnow().isoformat() + " " + str(topic) + "\n\t\t" + _data)
-        
-        decodemsg = str(_data)
-        
+        if is_json_string(_data):
+            #NOTE: tells which tag from metric to use based on most recent timestamp value
+            metrics = json.loads(str(_data))['metrics']
+            data = max(metrics, key=lambda x: x['timestamp'])['stringValue']
+            #grabbing the actual msg sent from eksdev in the payload's data field
+            decodemsg = str(json.loads(data)["data"]) 
+            hostdevice = str(json.loads(data)["device"])
+            # NOTE: tasks (convert xml to json, grab cmd id and answer's status/error msgs and pub to broker
+            if 'STXRequest' in decodemsg:
+                logger.info("detected event listener message")
+                #logger.info(topic)                
+                res_evt_listener = events.BiobankJobStatus(hostname=1 if hostdevice == "sim153" else 2, eventlistenermsg = decodemsg)
+                self.bus.tell(res_evt_listener)
         
     #TODO: use this to process as ndata/ddata messages
     def on_message(self, topic, msg):   
@@ -230,6 +248,9 @@ class HiveMQSubscribe():
                 msgcompact = ''.join(str(msg).split()).lower()
                     
                 #need to figure out how to determine MQTT request to event request type:
+                while self.needrebirth:
+                    time.sleep(.3)
+                logger.info("creating new request event for handling")
                 if  'storeplate' in msgcompact: #import one plate
                     self.bus.tell(events.ImportRequest(None, None, []).from_json(json.loads(msg)))
                     #self.bus.handle(events.ImportRequest(None, None, []).from_json(msg))
@@ -269,8 +290,14 @@ class HiveMQSubscribe():
         logger.info(msg)
         #TODO: find a better fail case for msg
         if not msg == None:
-            self.EventListener.data.set_value("POST_Msg", msg)
-            self.EventListener.publish_data(send_all = True)
+            if device == "sim153":
+                self.EventListener.data.set_value("POST_Msg", msg)
+                self.EventListener.publish_data(send_all = True)
+            elif device == "sim071":
+                self.EventListener.data.set_value("POST_Msg_sim071", msg)
+                self.EventListener.publish_data(send_all = True)
+            else:
+                logger.error("Improper device chosen.  Either add a new endpoint for receiving or check on the msg being sent!")
         else:
             logger.error("Event Listener publish was not executed. This should not happen.")
         return 
@@ -331,7 +358,7 @@ class HiveMQSubscribe():
                     time.sleep(.2)
                 equip.publish_data(send_all = True)
                 
-    def publish_job_status(self, hostname, jsonmsg):
+    def publish_job_status(self, hostname, jsonmsg, eventlistener = False):
         # logger.info("Publishing Job statuses here: ")
         """
         Publishes the current job status for a device, 
@@ -363,47 +390,89 @@ class HiveMQSubscribe():
             #for some reason this below code does NOT work when both simulators are not on, use above
             #code in case the prod just keeps crashing out
             msgstr = json.loads(jsonmsg)
+            
+            # TODO: create event listener parser for job statuses (override job scheduler GET with this?)
+            if eventlistener:
+                logger.info(msgstr)
+                #check for minimum requirements: job status
+                evt_msg = msgstr['STXRequest']
+                idcmd = evt_msg['Command']['ID']
+                logger.info(f"CMD ID: {idcmd}")
+                id_status = evt_msg['Command']['Status']
+                logger.info(f"CMD Status: {id_status}")
+                if id_status.lower() == "done" or id_status == "exported" or id_status == "completed":
+                    #"done" marks import being done, "exported" for exports, and "completed" for pick job
+                    sys_device.data.set_value("Last_Completed_Job", idcmd)
+                    sys_device.data.set_value("Current_Job_Status", "None")
+                    sys_device.data.set_value("Current_Job", "None")
+                elif (str(sys_device.data.get_value("Last_Completed_Job")) == idcmd) or (idcmd in str(sys_device.data.get_value("Last_Completed_Job"))):
+                    # if the DONE job ends up being set back to Running state:
+                    logger.warning("Reverting last completed job to current job!")
+                    sys_device.data.set_value("Last_Completed_Job", "None")
+                elif id_status.lower() == "cancelled":
+                    logger.warning("received a status of cancelled from current job.")
+                    sys_device.data.set_value("Last_Failed_Job", json.dumps({"id": idcmd, "status": id_status}))
+                    sys_device.data.set_value("Current_Job", "None")
+                else:
+                    # if job is still not done yet and needs to update current status
+                    sys_device.data.set_value("Current_Job_Status", id_status)
+                    if "Plates" in evt_msg:
+                        curjob_msg = {"RackBarcode": evt_msg["Plates"]["Plate"]["PlateBarcode"],
+                                      "status": id_status}
+                    else: #TODO: if rckbcr does not exist in the evt listener msg:
+                        curjob_msg = {}
+                    sys_device.data.set_value("Current_Job", json.dumps(curjob_msg))
+                #check for extra items like plates/tubes
+            
+            
             #logger.info(msgstr)
             #NOTE: initial attempt at changing our GET requests' logic for job metadata
-            if msgstr['sys']['jobs']:
-                # logger.info(jsonmsg)
-                
-                #NOTE: grabs the list of job id's if msg's joblist is a list, else grab the single job's uid
-                #grab list of job dictionaries
-                if not isinstance (msgstr['sys']['jobs']['job'], dict):
-                    jobids = [job["@uid"] for job in msgstr['sys']['jobs']['job'] ]
-                    joblist = [job for job in msgstr['sys']['jobs']['job']]
-                else:
-                    jobids = [ msgstr['sys']['jobs']['job']['@uid'] ]
-                    joblist = [msgstr['sys']['jobs']['job']]
-                #logger.info(joblist)
-                #logger.info(curjob)
-                #joblist = [job for job in msgstr['sys']['jobs']['job']]
-                found = False #used for checking is search for curjob succeeded
-                for job in joblist:
-                    #logger.info(job)
-                    if curjob in job['@uid']:
-                        found = True
-                        tasks = job["tasks"]
-                        #logger.info(tasks)
-                        if isinstance(tasks, list):
-                            logger.info(f"found the tasks is a list.{tasks}")
-                            sys_device.data.set_value("Current_Job_Status", str(tasks[-1]['@cstat']))
-                        else:
-                            logger.info(f"The status is: {str(tasks['@cstat'])}")
-                            sys_device.data.set_value("Current_Job_Status", str(tasks['@cstat']))
-                    else: #when current job running is not seen in the scheduler anymore, consider complete
-                        continue
-                        #BUG: after checking job after a found job, makes current job none
-                if not found:
-                    sys_device.data.set_value("Current_Job_Status", "Completed / Waiting for Next Job")
-                    #if not curjob == "None":
-                    #   sys_device.data.set_value("Last_Completed_Job", curjob)
-                    # logger.info(jobids)
-                    sys_device.data.set_value("Last_Completed_Job", curjob)
-                    time.sleep(.5)
-                    sys_device.data.set_value("Current_Job", "None")
+            else:
+                #TODO: REMOVE return after finishing tests on event listener over functionality of GET APIs
+                return
+                # if msgstr['sys']['jobs']:
+                #     # logger.info(jsonmsg)        
+                #     #NOTE: grabs the list of job id's if msg's joblist is a list, else grab the single job's uid
+                #     #grab list of job dictionaries
+                #     if not isinstance (msgstr['sys']['jobs']['job'], dict):
+                #         jobids = [job["@uid"] for job in msgstr['sys']['jobs']['job'] ]
+                #         joblist = [job for job in msgstr['sys']['jobs']['job']]
+                #     else:
+                #         jobids = [ msgstr['sys']['jobs']['job']['@uid'] ]
+                #         joblist = [msgstr['sys']['jobs']['job']]
+                #     #logger.info(joblist)
+                #     #logger.info(curjob)
+                #     #joblist = [job for job in msgstr['sys']['jobs']['job']]
+                #     found = False #used for checking is search for curjob succeeded
+                #     for job in joblist:
+                #         #logger.info(job)
+                #         if curjob in job['@uid']:
+                #             found = True
+                #             tasks = job["tasks"]
+                #             #logger.info(tasks)
+                #             if isinstance(tasks, list):
+                #                 logger.info(f"found the tasks is a list.{tasks}")
+                #                 sys_device.data.set_value("Current_Job_Status", str(tasks[-1]['@cstat']))
+                #             else:
+                #                 logger.info(f"The status is: {str(tasks['@cstat'])}")
+                #                 sys_device.data.set_value("Current_Job_Status", str(tasks['@cstat']))
+                #         else: #when current job running is not seen in the scheduler anymore, consider complete
+                #             continue
+                #             #BUG: after checking job after a found job, makes current job none
+                #     if not found:
+                #         # if hostname == 2:
+                #         #     logger.info("job should be finished")
+                #         sys_device.data.set_value("Current_Job_Status", "Completed / Waiting for Next Job")
+                #         #if not curjob == "None":
+                #         #   sys_device.data.set_value("Last_Completed_Job", curjob)
+                #         # logger.info(jobids)
+                #         sys_device.data.set_value("Last_Completed_Job", curjob)
+                #         time.sleep(.5)
+                #         sys_device.data.set_value("Current_Job", "None")
+                        
+            sys_device.publish_data(send_all=True)
             
+            #NOTE: this was replaced by the code above for scheduler GET APIs
             # if msgstr['sys']['jobs']:
             #     # logger.info(jsonmsg)
             #     if not isinstance (msgstr['sys']['jobs']['job'], dict):
@@ -424,7 +493,7 @@ class HiveMQSubscribe():
             #             sys_device.data.set_value("Last_Completed_Job", curjob)
             #         sys_device.data.set_value("Current_Job", "None")
                     
-                sys_device.publish_data(send_all=True)
+                # sys_device.publish_data(send_all=True)
                 
         
     def publish_latest_error(self, jsonmsg, hostname):        
@@ -519,11 +588,12 @@ class HiveMQSubscribe():
         #         },
         #         "Plates": [
         #             {
-        #                 "RckBCR": "MPTEST05_0219",
+        #                 "RckBCR": "MPFULL05_A",
         #                 "PltMat": "Serum",
         #                 "PltTPos": [
-        #                     {"PX": "1", "PY": "1", "PYA": "A", "PTV": "1", "TbBCR": "A1:MPTEST05A"},
-        #                     {"PX": "2", "PY": "1", "PYA": "A", "PTV": "1", "TbBCR": "A2:MPTEST05B"}
+        #                     {"PX": "1", "PY": "1", "PYA": "A", "PTV": "1", "TbBCR": "A1:MPFULL05_1"},
+        #                     {"PX": "2", "PY": "1", "PYA": "A", "PTV": "1", "TbBCR": "A2:MPFULL05_2"},
+        #                     {"PX": "3", "PY": "1", "PYA": "A", "PTV": "1", "TbBCR": "A3:MPFULL05_3"}
         #                 ],
         #                 "PltType": "0.5ml"
         #             }
@@ -542,11 +612,12 @@ class HiveMQSubscribe():
                 },
                 "Plates": [
                     {
-                        "RckBCR": "MPTEST19_0219",
+                        "RckBCR": "MPFULL19_A",
                         "PltMat": "Serum",
                         "PltTPos": [
-                            {"PX": "1", "PY": "1", "PYA": "A", "PTV": "2", "TbBCR": "A1:MPTEST19A"},
-                            {"PX": "2", "PY": "1", "PYA": "A", "PTV": "2", "TbBCR": "A2:MPTEST19B"}
+                            {"PX": "1", "PY": "1", "PYA": "A", "PTV": "2", "TbBCR": "A1:MPFULL19_1"},
+                            {"PX": "2", "PY": "1", "PYA": "A", "PTV": "2", "TbBCR": "A2:MPFULL19_2"},
+                            {"PX": "3", "PY": "1", "PYA": "A", "PTV": "2", "TbBCR": "A3:MPFULL19_3"}
                         ],
                         "PltType": "1.9ml"
                     }
@@ -554,41 +625,8 @@ class HiveMQSubscribe():
             })
         }
 
-        # === ORIGINAL: 1.9ml test plate ===
-        # json_struct = {
-        #     "STXRequest": json.dumps({
-        #         "Command": {
-        #             "Cmd": "StorePlate",
-        #             "User": "PMPDBiobank_user",
-        #             "Partition": f"{util.Partition.from_string('Storage 21')}",
-        #             "Transferstation": "1"
-        #         },
-        #         "Plates": [
-        #             {
-        #                 "RckBCR": "001032test",
-        #                 "PltMat": "Serum",
-        #                 "PltTPos": [
-        #                     {"PX": "1", "PY": "1", "PYA": "A", "PTV": "2", "TbBCR": "A1:001032test1"},
-        #                     {"PX": "2", "PY": "1", "PYA": "A", "PTV": "2", "TbBCR": "A2:001032test2"},
-        #                     {"PX": "3", "PY": "1", "PYA": "A", "PTV": "2", "TbBCR": "A3:001032test3"},
-        #                     {"PX": "4", "PY": "1", "PYA": "A", "PTV": "2", "TbBCR": "A4:001032test4"}
-        #                 ],
-        #                 "PltType": "1.9ml"
-        #             }
-        #         ]
-        #     })
-        # }
-
         logger.info(f"Importing plate via publish_spb_import: {json_struct}")
         self.devscada.send_commands(eon_name = self.conf["mqtt_redis"]["edge_node"], commands = json_struct)
-
-    def publish_spb_import_05ml(self):
-        """Stub: calls publish_spb_import() - use the main import function instead"""
-        return self.publish_spb_import()
-
-    def publish_spb_import_19ml(self):
-        """Stub: calls publish_spb_import() - use the main import function instead"""
-        return self.publish_spb_import()
     
     def publish_spb_export(self):
         """
@@ -600,14 +638,14 @@ class HiveMQSubscribe():
                     "Cmd": "RetrievePlate",
                     "User": "PMPDBiobank_user",
                     "Transferstation": "1",
-                    "PltType": "0.5ml", #"1.9ml", #"0.5ml", 
+                    "PltType": "0.5ml", #"1.9ml" for second floor sim, #"0.5ml for first floor sim", 
                     "Parameters": [{
                         "Parameter": "Target Partition",
                         "Value": f"{util.Partition.from_string('Storage 1')}"
                     }]
                 },
                 "Plates": {
-                    "RckBCR": "009010test"
+                    "RckBCR": "009012test"
                 }
             })
             }      
@@ -672,18 +710,19 @@ class HiveMQSubscribe():
         """
         # Wrap the multi-pick data in STXRequest format for MQTT routing
         # The "Cmd": "MultiPick" field is required for on_command() to route correctly
-        # Uses tubes imported via publish_spb_import_05ml() and publish_spb_import_19ml()
+        # 0.5ml tubes (T05_1-3 from PLT05_TEST) already exist in 153 simulator
+        # 1.9ml tubes (MPTEST19A, MPTEST19B) need to be imported first via publish_spb_import()
         json_struct = {
             "STXRequest": json.dumps({
                 "Cmd": "MultiPick",
-                "1.9": ["MPTEST19A", "MPTEST19B"], 
-                "0.5": ["MPTEST05A", "MPTEST05B"],
+                "1.9": ["MPFULL19_1", "MPFULL19_2"], 
+                "0.5": ["MPFULL05_1", "MPFULL05_2"], 
                 "target": "Interface1",
                 "User": "PMPDBiobank_user"
             })
         }
         
-        logger.info("Publishing multi-pick command: 4 tubes (2x 1.9ml, 2x 0.5ml) to Interface1")
+        logger.info("Publishing multi-pick command: 5 tubes (3x 1.9ml, 2x 0.5ml) to Interface1")
         self.devscada.send_commands(eon_name=self.conf["mqtt_redis"]["edge_node"], commands=json_struct)
 
 #clientsub = HiveMQSubscribe("tarpmpduns04d", 1883)

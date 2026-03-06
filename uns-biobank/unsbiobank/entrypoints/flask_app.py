@@ -54,7 +54,6 @@ def create_app(bus=None):#bootstrap=bootstrap, bus = None):
         
         return "Testing pick now"
     
-    #TODO: Add @app.route('/pick/multi', methods=['POST']) endpoint. parse JSON {"1.9": [...], "0.5": [...], "target": "...", "User": "..."}, create MultiPickRequest event, call bus.handle(). See /exportbcr for POST pattern. Add tests/unit/test_multi_pick.py for unit tests.
     @app.route('/pick/multi')
     def multi_pick():
         with app.bus.ask('uow') as uow:
@@ -62,24 +61,42 @@ def create_app(bus=None):#bootstrap=bootstrap, bus = None):
         
         return "Testing multi pick now"
     
-    #Grab event listener POST data from Liconic and send
-    #Whole message to UNS (for dev/prod deployment use)
-    #TODO: need to send to mqtt and have local dev servers be able to grab
+    # Grab event listener POST data from Liconic and send
+    # Whole message to UNS (from eks dev to local/prod deployment use)
+    # and have local dev servers be able to grab
     # the same msgs as readbacks for processing 
+    #NOTE: Event Listener for TTLS...153
     @app.route('/eventlistener', methods=['POST'])
     def eventlistener():
+        #change this if we need to change the device indicator for detecting hostnames
+        device = "sim153"
         # Accept JSON or form data
         if request.is_json:
-            data = json.dumps(request.get_json())
+            data = request.get_json()
             logger.info(f"Received JSON event: {data}")
         else:
             data = request.data.decode('utf-8').replace("\n", "").replace("\r", "")
             logger.info(f"Received raw event: {data}")
+        payload = json.dumps({"data": str(data), "device": device})
         with app.bus.ask('uow') as uow:
-            #uow.mqttpub.publish_test_import()
-            uow.spblistener.publish_event_listener_msg(str(data))
-        # TODO: Process or forward the event to the message bus or MQTT as needed
-
+            uow.spblistener.publish_event_listener_msg(payload, device=device)
+        logger.info(payload)
+        return jsonify({"status": "received", "data": data}), 200
+    
+    #NOTE: Event Listener for TTLS...071
+    @app.route('/eventlistener071', methods=['POST'])
+    def eventlistener071():
+        device = "sim071"
+        # Accept JSON or form data
+        if request.is_json:
+            data = request.get_json()
+            logger.info(f"Received JSON event: {data}")
+        else:
+            data = request.data.decode('utf-8').replace("\n", "").replace("\r", "")
+            logger.info(f"Received raw event: {data}")
+        payload = json.dumps({"data": str(data), "device": device})
+        with app.bus.ask('uow') as uow:
+            uow.spblistener.publish_event_listener_msg(payload, device=device)
         return jsonify({"status": "received", "data": data}), 200
     
     #Posts and receives data to/from Liconic and moves to handlers for processing
