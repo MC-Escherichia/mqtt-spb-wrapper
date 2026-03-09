@@ -54,12 +54,35 @@ def create_app(bus=None):#bootstrap=bootstrap, bus = None):
         
         return "Testing pick now"
     
+    # Valid target locations for multi-pick operations (check and add more as necessary)
+    VALID_PICK_LOCATIONS = {
+        "Interface1", "Interface2", #these are translated by the handler
+        "Interface11", "Interface12", "Interface21", "Interface22",
+        "Storage11", "Storage12", "Storage21", "Storage22",
+    }
+
     @app.route('/pick/multi')
     def multi_pick():
         with app.bus.ask('uow') as uow:
             uow.spblistener.publish_spb_multi_pick()
         
         return "Testing multi pick now"
+
+    @app.route('/pick/multi/<location>')
+    def multi_pick_to_location(location):
+        if location not in VALID_PICK_LOCATIONS:
+            return jsonify({
+                "error": f"Invalid location: '{location}'",
+                "valid_locations": sorted(VALID_PICK_LOCATIONS),
+            }), 400
+
+        with app.bus.ask('uow') as uow:
+            uow.spblistener.publish_spb_multi_pick(target=location)
+
+        return jsonify({
+            "status": "ok",
+            "message": f"Multi pick queued to {location}",
+        }), 200
     
     # Grab event listener POST data from Liconic and send
     # Whole message to UNS (from eks dev to local/prod deployment use)

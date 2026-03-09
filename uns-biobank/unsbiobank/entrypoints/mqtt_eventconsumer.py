@@ -718,7 +718,7 @@ class HiveMQSubscribe():
         
         self.devscada.send_commands(eon_name = self.conf["mqtt_redis"]["edge_node"], commands = json_struct)
     
-    def publish_spb_multi_pick(self):
+    def publish_spb_multi_pick(self, target="Interface1"):
         """
         Publishes a MultiPick command to pick tubes from multiple plate types.
         
@@ -732,6 +732,12 @@ class HiveMQSubscribe():
             "source_partition": "Storage1"  # Optional, uses default based on plate type if not provided
         }
         
+        Args:
+            target: Destination location for picked tubes (default: "Interface1").
+                    Accepts generic names ("Interface1", "Interface2") which are
+                    translated by the handler, or fully qualified names
+                    ("Interface11", "Interface21", "Storage11", etc.).
+        
         The handler will create separate pick requests for each plate type (1.9ml and 0.5ml)
         and queue them appropriately to the respective biobank hosts.
         """
@@ -744,7 +750,7 @@ class HiveMQSubscribe():
                 "Cmd": "MultiPick",
                 "1.9": ["MPFULL19_1", "MPFULL19_2"], 
                 "0.5": ["MPFULL05_1", "MPFULL05_2"], 
-                "target": "Interface1",
+                "target": target,
                 "User": "PMPDBiobank_user"
             })
         }

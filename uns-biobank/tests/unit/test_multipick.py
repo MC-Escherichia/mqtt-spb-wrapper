@@ -940,3 +940,303 @@ class TestPositionAllocationDifferentLocations:
         )
         pos = alloc1.allocate_tubes(["T1"])
         assert pos[0].plate_barcode == "SHARED_PLATE"
+
+
+# ============================================================================
+# 20. Flask endpoints — location-based multi-pick routing
+# ============================================================================
+
+class TestFlaskMultiPickEndpoints:
+    """
+    Tests for Flask endpoints validating location-based routing.
+    
+    These tests focus on endpoint behavior:
+    - /pick/multi/<location> validates location against VALID_PICK_LOCATIONS
+    - Invalid locations return 400 with helpful error message
+    - Valid locations pass through to the handler
+    """
+
+    def test_valid_pick_locations_set_exists(self):
+        """Verify VALID_PICK_LOCATIONS is defined in flask_app."""
+        from unsbiobank.entrypoints.flask_app import create_app
+        
+        # Import the module to check the locations are defined
+        # We check by creating a minimal app and inspecting its endpoints
+        import inspect
+        from unsbiobank.entrypoints import flask_app
+        
+        # Get the source code to verify VALID_PICK_LOCATIONS is defined
+        source = inspect.getsource(flask_app.create_app)
+        assert "VALID_PICK_LOCATIONS" in source
+        assert "Interface1" in source
+        assert "Storage11" in source
+
+    def test_multi_pick_endpoint_exists(self):
+        """Test /pick/multi endpoint exists and returns 200."""
+        from unsbiobank.entrypoints.flask_app import create_app
+        from unittest.mock import MagicMock, patch
+        
+        # Create a mock bus to avoid full initialization
+        mock_bus = MagicMock()
+        mock_uow = MagicMock()
+        mock_spblistener = MagicMock()
+        
+        # Set up the mock chain
+        mock_bus.ask.return_value.__enter__ = MagicMock(return_value=mock_uow)
+        mock_bus.ask.return_value.__exit__ = MagicMock(return_value=False)
+        mock_uow.spblistener = mock_spblistener
+        
+        app = create_app(bus=mock_bus)
+        
+        with app.test_client() as client:
+            response = client.get('/pick/multi')
+            assert response.status_code == 200
+            # Should return a plain text message (the original endpoint)
+            assert b"multi pick" in response.data.lower()
+
+    def test_multi_pick_with_location_endpoint_exists(self):
+        """Test /pick/multi/<location> endpoint exists."""
+        from unsbiobank.entrypoints.flask_app import create_app
+        from unittest.mock import MagicMock
+        
+        mock_bus = MagicMock()
+        mock_uow = MagicMock()
+        mock_spblistener = MagicMock()
+        
+        mock_bus.ask.return_value.__enter__ = MagicMock(return_value=mock_uow)
+        mock_bus.ask.return_value.__exit__ = MagicMock(return_value=False)
+        mock_uow.spblistener = mock_spblistener
+        
+        app = create_app(bus=mock_bus)
+        
+        with app.test_client() as client:
+            response = client.get('/pick/multi/Interface11')
+            # Should either return 200 OK  or 500 (if the endpoint exists but has issues)
+            # but NOT 404 (which would mean endpoint doesn't exist)
+            assert response.status_code != 404
+
+    def test_invalid_location_returns_400(self):
+        """Test /pick/multi/<invalid> returns 400 error."""
+        from unsbiobank.entrypoints.flask_app import create_app
+        from unittest.mock import MagicMock
+        
+        mock_bus = MagicMock()
+        mock_uow = MagicMock()
+        mock_spblistener = MagicMock()
+        
+        mock_bus.ask.return_value.__enter__ = MagicMock(return_value=mock_uow)
+        mock_bus.ask.return_value.__exit__ = MagicMock(return_value=False)
+        mock_uow.spblistener = mock_spblistener
+        
+        app = create_app(bus=mock_bus)
+        
+        with app.test_client() as client:
+            response = client.get('/pick/multi/InvalidLocation')
+            
+            assert response.status_code == 400
+            data = json.loads(response.data)
+            assert "error" in data
+            assert "InvalidLocation" in data["error"]
+
+    def test_invalid_location_response_includes_valid_locations(self):
+        """Test 400 error response includes list of valid locations."""
+        from unsbiobank.entrypoints.flask_app import create_app
+        from unittest.mock import MagicMock
+        
+        mock_bus = MagicMock()
+        mock_uow = MagicMock()
+        mock_spblistener = MagicMock()
+        
+        mock_bus.ask.return_value.__enter__ = MagicMock(return_value=mock_uow)
+        mock_bus.ask.return_value.__exit__ = MagicMock(return_value=False)
+        mock_uow.spblistener = mock_spblistener
+        
+        app = create_app(bus=mock_bus)
+        
+        with app.test_client() as client:
+            response = client.get('/pick/multi/BadLocation')
+            
+            assert response.status_code == 400
+            data = json.loads(response.data)
+            assert "valid_locations" in data
+            
+            # Check for known valid locations in the list
+            valid_locs = data["valid_locations"]
+            assert "Interface1" in valid_locs or "Interface11" in valid_locs
+            assert isinstance(valid_locs, list)
+
+    def test_valid_interface1_location_returns_200(self):
+        """Test /pick/multi/Interface1 returns 200 OK."""
+        from unsbiobank.entrypoints.flask_app import create_app
+        from unittest.mock import MagicMock
+        
+        mock_bus = MagicMock()
+        mock_uow = MagicMock()
+        mock_spblistener = MagicMock()
+        
+        mock_bus.ask.return_value.__enter__ = MagicMock(return_value=mock_uow)
+        mock_bus.ask.return_value.__exit__ = MagicMock(return_value=False)
+        mock_uow.spblistener = mock_spblistener
+        
+        app = create_app(bus=mock_bus)
+        
+        with app.test_client() as client:
+            response = client.get('/pick/multi/Interface1')
+            
+            assert response.status_code == 200
+            data = json.loads(response.data)
+            assert data.get("status") == "ok"
+
+    def test_valid_interface11_location_returns_200(self):
+        """Test /pick/multi/Interface11 (fully qualified) returns 200 OK."""
+        from unsbiobank.entrypoints.flask_app import create_app
+        from unittest.mock import MagicMock
+        
+        mock_bus = MagicMock()
+        mock_uow = MagicMock()
+        mock_spblistener = MagicMock()
+        
+        mock_bus.ask.return_value.__enter__ = MagicMock(return_value=mock_uow)
+        mock_bus.ask.return_value.__exit__ = MagicMock(return_value=False)
+        mock_uow.spblistener = mock_spblistener
+        
+        app = create_app(bus=mock_bus)
+        
+        with app.test_client() as client:
+            response = client.get('/pick/multi/Interface11')
+            
+            assert response.status_code == 200
+
+    def test_valid_storage11_location_returns_200(self):
+        """Test /pick/multi/Storage11 returns 200 OK."""
+        from unsbiobank.entrypoints.flask_app import create_app
+        from unittest.mock import MagicMock
+        
+        mock_bus = MagicMock()
+        mock_uow = MagicMock()
+        mock_spblistener = MagicMock()
+        
+        mock_bus.ask.return_value.__enter__ = MagicMock(return_value=mock_uow)
+        mock_bus.ask.return_value.__exit__ = MagicMock(return_value=False)
+        mock_uow.spblistener = mock_spblistener
+        
+        app = create_app(bus=mock_bus)
+        
+        with app.test_client() as client:
+            response = client.get('/pick/multi/Storage11')
+            
+            assert response.status_code == 200
+
+    def test_all_generic_locations_valid(self):
+        """Test all generic locations (Interface1, Interface2) return 200."""
+        from unsbiobank.entrypoints.flask_app import create_app
+        from unittest.mock import MagicMock
+        
+        mock_bus = MagicMock()
+        mock_uow = MagicMock()
+        mock_spblistener = MagicMock()
+        
+        mock_bus.ask.return_value.__enter__ = MagicMock(return_value=mock_uow)
+        mock_bus.ask.return_value.__exit__ = MagicMock(return_value=False)
+        mock_uow.spblistener = mock_spblistener
+        
+        app = create_app(bus=mock_bus)
+        
+        generic_locations = ["Interface1", "Interface2"]
+        
+        with app.test_client() as client:
+            for location in generic_locations:
+                response = client.get(f'/pick/multi/{location}')
+                assert response.status_code == 200, f"Location {location} should be valid"
+
+    def test_all_qualified_interface_locations_valid(self):
+        """Test all fully qualified interface locations return 200."""
+        from unsbiobank.entrypoints.flask_app import create_app
+        from unittest.mock import MagicMock
+        
+        mock_bus = MagicMock()
+        mock_uow = MagicMock()
+        mock_spblistener = MagicMock()
+        
+        mock_bus.ask.return_value.__enter__ = MagicMock(return_value=mock_uow)
+        mock_bus.ask.return_value.__exit__ = MagicMock(return_value=False)
+        mock_uow.spblistener = mock_spblistener
+        
+        app = create_app(bus=mock_bus)
+        
+        qualified_interfaces = ["Interface11", "Interface12", "Interface21", "Interface22"]
+        
+        with app.test_client() as client:
+            for location in qualified_interfaces:
+                response = client.get(f'/pick/multi/{location}')
+                assert response.status_code == 200, f"Location {location} should be valid"
+
+    def test_all_storage_locations_valid(self):
+        """Test all storage locations return 200."""
+        from unsbiobank.entrypoints.flask_app import create_app
+        from unittest.mock import MagicMock
+        
+        mock_bus = MagicMock()
+        mock_uow = MagicMock()
+        mock_spblistener = MagicMock()
+        
+        mock_bus.ask.return_value.__enter__ = MagicMock(return_value=mock_uow)
+        mock_bus.ask.return_value.__exit__ = MagicMock(return_value=False)
+        mock_uow.spblistener = mock_spblistener
+        
+        app = create_app(bus=mock_bus)
+        
+        storage_locations = ["Storage11", "Storage12", "Storage21", "Storage22"]
+        
+        with app.test_client() as client:
+            for location in storage_locations:
+                response = client.get(f'/pick/multi/{location}')
+                assert response.status_code == 200, f"Location {location} should be valid"
+
+    def test_response_message_includes_location(self):
+        """Test success response message includes the target location."""
+        from unsbiobank.entrypoints.flask_app import create_app
+        from unittest.mock import MagicMock
+        
+        mock_bus = MagicMock()
+        mock_uow = MagicMock()
+        mock_spblistener = MagicMock()
+        
+        mock_bus.ask.return_value.__enter__ = MagicMock(return_value=mock_uow)
+        mock_bus.ask.return_value.__exit__ = MagicMock(return_value=False)
+        mock_uow.spblistener = mock_spblistener
+        
+        app = create_app(bus=mock_bus)
+        
+        with app.test_client() as client:
+            response = client.get('/pick/multi/Interface21')
+            
+            assert response.status_code == 200
+            data = json.loads(response.data)
+            assert "Interface21" in data.get("message", "")
+
+    def test_valid_location_passes_target_to_publisher(self):
+        """Test that valid location is passed to publish_spb_multi_pick."""
+        from unsbiobank.entrypoints.flask_app import create_app
+        from unittest.mock import MagicMock, call
+        
+        mock_bus = MagicMock()
+        mock_uow = MagicMock()
+        mock_spblistener = MagicMock()
+        
+        mock_bus.ask.return_value.__enter__ = MagicMock(return_value=mock_uow)
+        mock_bus.ask.return_value.__exit__ = MagicMock(return_value=False)
+        mock_uow.spblistener = mock_spblistener
+        
+        app = create_app(bus=mock_bus)
+        
+        with app.test_client() as client:
+            # Test that Storage11 is passed to the handler
+            response = client.get('/pick/multi/Storage11')
+            assert response.status_code == 200
+            
+            # Verify the publisher was called
+            assert mock_spblistener.publish_spb_multi_pick.called
+            # Get the call arguments
+            call_kwargs = mock_spblistener.publish_spb_multi_pick.call_args[1]
+            assert call_kwargs.get("target") == "Storage11"
