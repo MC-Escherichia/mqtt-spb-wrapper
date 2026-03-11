@@ -1,6 +1,6 @@
 import pytest
 from unsbiobank.domain import util, commands, udt, events
-from icecream import ic  
+from icecream import ic
 import json
 import xml.etree.ElementTree as ET
 import xmltodict
@@ -29,6 +29,3 @@ def test_purp_to_partition(fake_uow):
         evt.purpose_to_partition() #insert json string here for loading into evt
         ic(evt)
         assert evt.purpose == 'B' #need to find out how final purpose output will be..
-
-
-

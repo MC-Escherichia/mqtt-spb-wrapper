@@ -1,6 +1,7 @@
 # pylint: disable=redefined-outer-name
-import time
+import sys
 from pathlib import Path
+import time
 from dataclasses import dataclass, field
 from typing import Any
 from loguru import logger
@@ -16,7 +17,7 @@ from unittest.mock import MagicMock
 from unsbiobank.bootstrap import bootstrap, inject_dependencies #import bootstrap
 from unsbiobank.entrypoints.flask_app import create_app
 from unsbiobank.entrypoints.mqtt_eventconsumer import HiveMQSubscribe
-from unsbiobank.adapters import biobankapi, mqtt_eventpublisher
+from unsbiobank.adapters import biobankapi
 from unsbiobank.domain import commands
 import xml.etree.ElementTree as ET
 import threading
@@ -46,6 +47,18 @@ def export_job_json():
 @pytest.fixture
 def pick_job_json():
     return "tests/fixtures/pick_json.json"
+
+@pytest.fixture
+def inventory_vial_response_json():
+    return "tests/fixtures/inventory_vial_response.json"
+
+@pytest.fixture
+def inventory_empty_plate_response_json():
+    return "tests/fixtures/inventory_empty_plate_response.json"
+
+@pytest.fixture
+def multi_pick_json():
+    return "tests/fixtures/multi_pick_json.json"
 
 class FakeBiobank(biobankapi.LiconicBioBankAPI, MagicMock):
     
@@ -77,7 +90,8 @@ class FakeBiobank(biobankapi.LiconicBioBankAPI, MagicMock):
         if cmd.partition == 'A':
             return True
         
-class MqttPub(mqtt_eventpublisher.HiveMQPublish):
+class MqttPub:
+    """Mock MQTT publisher for testing"""
     def __init__(self, broker_address='', port=''):
         self.topic = "biobank/dev/"
         self.client = "client connected"

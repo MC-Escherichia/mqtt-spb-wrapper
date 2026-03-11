@@ -180,17 +180,16 @@ class HiveMQSubscribe():
             _data = msg if isinstance(msg, str) else json.dumps(msg) #covers dictionary cmds
             logger.info("RECEIVED PAYLOAD: \n" + datetime.datetime.utcnow().isoformat() + " " + str(topic) + "\n\t\t" + _data)
         if is_json_string(_data):
-            data = json.loads(str(_data))
-            decodemsg = str(data["data"]) #grabbing the actual msg sent from eksdev in the payload's data field
-            hostdevice = str(data["device"])
-            #TODO: call handler for biobankjobstatus 
+            #NOTE: tells which tag from metric to use based on most recent timestamp value
+            metrics = json.loads(str(_data))['metrics']
+            data = max(metrics, key=lambda x: x['timestamp'])['stringValue']
+            #grabbing the actual msg sent from eksdev in the payload's data field
+            decodemsg = str(json.loads(data)["data"]) 
+            hostdevice = str(json.loads(data)["device"])
             # NOTE: tasks (convert xml to json, grab cmd id and answer's status/error msgs and pub to broker
-            # TODO: figure out how to get hostname from the Event Listener POST API
             if 'STXRequest' in decodemsg:
                 logger.info("detected event listener message")
-                logger.info(topic)
-                #TODO: create distinguisher test for hostname by device 
-                
+                #logger.info(topic)                
                 res_evt_listener = events.BiobankJobStatus(hostname=1 if hostdevice == "sim153" else 2, eventlistenermsg = decodemsg)
                 self.bus.tell(res_evt_listener)
         
@@ -259,6 +258,8 @@ class HiveMQSubscribe():
                     self.bus.tell(events.ExportRequest(None, None).from_json(json.loads(msg)))
                 elif 'picktube' in msgcompact:
                     self.bus.tell(events.PickRequest().from_json(json.loads(msg)))
+                elif 'multipick' in msgcompact:
+                    self.bus.tell(events.MultiPickRequest().from_json(json.loads(msg)))
                 else:
                     logger.info("no command found, skipping handling msg - ")
                 return
@@ -399,9 +400,12 @@ class HiveMQSubscribe():
                 logger.info(f"CMD ID: {idcmd}")
                 id_status = evt_msg['Command']['Status']
                 logger.info(f"CMD Status: {id_status}")
-                if id_status.lower() == "done" or id_status == "exported" or id_status == "completed":
+                if id_status.lower() == "done" or id_status.lower() == "exported" or id_status.lower() == "completed":
                     #"done" marks import being done, "exported" for exports, and "completed" for pick job
-                    sys_device.data.set_value("Last_Completed_Job", idcmd)
+                    if curjob == "None":
+                        curjob = json.dumps({"RackBarcode": evt_msg["Plates"]["Plate"]["PlateBarcode"], "JobID": evt_msg["Command"]["ID"],
+                                      "status": id_status})
+                    sys_device.data.set_value("Last_Completed_Job", curjob)
                     sys_device.data.set_value("Current_Job_Status", "None")
                     sys_device.data.set_value("Current_Job", "None")
                 elif (str(sys_device.data.get_value("Last_Completed_Job")) == idcmd) or (idcmd in str(sys_device.data.get_value("Last_Completed_Job"))):
@@ -410,17 +414,22 @@ class HiveMQSubscribe():
                     sys_device.data.set_value("Last_Completed_Job", "None")
                 elif id_status.lower() == "cancelled":
                     logger.warning("received a status of cancelled from current job.")
-                    sys_device.data.set_value("Last_Failed_Job", json.dumps({"id": idcmd, "status": id_status}))
+                    sys_device.data.set_value(
+                        "Last_Failed_Job",
+                        json.dumps({**json.loads(curjob), "status": id_status}),
+                    )
                     sys_device.data.set_value("Current_Job", "None")
                 else:
                     # if job is still not done yet and needs to update current status
+                    logger.warning("Event Listener message showing current job is not done yet.  Please check logs to verify!!")
                     sys_device.data.set_value("Current_Job_Status", id_status)
                     if "Plates" in evt_msg:
-                        curjob_msg = {"RackBarcode": evt_msg["Plates"]["Plate"]["PlateBarcode"],
-                                      "status": id_status}
-                    else: #TODO: if rckbcr does not exist in the evt listener msg:
-                        curjob_msg = {}
-                    sys_device.data.set_value("Current_Job", json.dumps(curjob_msg))
+                        #NOTE: we do this part manually in the case that the second task provides a different plate for the same job cmd
+                        curjob_msg = json.dumps({"RackBarcode": evt_msg["Plates"]["Plate"]["PlateBarcode"], "JobID": evt_msg["Command"]["ID"],
+                                      "status": id_status})
+                    else: #NOTE: if rckbcr does not exist in the evt listener msg:
+                        curjob_msg = curjob
+                    sys_device.data.set_value("Current_Job", curjob_msg)
                 #check for extra items like plates/tubes
             
             
@@ -540,16 +549,17 @@ class HiveMQSubscribe():
         Publishes queue-related data (queue length, current job, next job) 
         to a device       
         """
-        logger.info("checking if queue data is being posted here")
+        logger.info(f"updating queue data on device: {device}")
+        curr_job = { "RackBarcode": platebcr, "JobID": jobid}
         if device == 1: #for .5ml plttype commands
             self.TTLSWNPR149153.data.set_value("Queue_Length", str(queuelen))
-            self.TTLSWNPR149153.data.set_value("Current_Job", jobid)
+            self.TTLSWNPR149153.data.set_value("Current_Job", json.dumps(curr_job))
             self.TTLSWNPR149153.data.set_value("Next_Job", nextjob)
             self.TTLSWNPR149153.data.set_value("Plate_In_Use", f"Plate: {platebcr}; {jobid}")
             self.TTLSWNPR149153.publish_data(send_all = True)
         elif device == 2: #for 1.9ml plttype commands
             self.TTLSWNPR149071.data.set_value("Queue_Length", str(queuelen))
-            self.TTLSWNPR149071.data.set_value("Current_Job", jobid)
+            self.TTLSWNPR149071.data.set_value("Current_Job", json.dumps(curr_job))
             self.TTLSWNPR149071.data.set_value("Next_Job", nextjob)
             self.TTLSWNPR149071.data.set_value("Plate_In_Use", f"Plate: {platebcr}; {jobid}")
             #self.liconicapi2.data.set_value("Current_Job", util.nearest_second()) #TODO: do we want the jobid for last job OR the time it was sent?
@@ -572,22 +582,49 @@ class HiveMQSubscribe():
     def publish_spb_import(self):
         """
         Publishes a sample "StorePlate" command to the SCADA node, simulating an import operation.
-        - how command is constructed: make a dictionary for the metrics of the payload
-        - first item would be the name of the command itself followed by its value as a string
-        - STXRequest can be changed via UNS views        
+        
+        Test case: Import tubes for multipick testing
         """
         #NOTE: on TbBCR, assume that the tube barcodes use a Ax: prefix to indicate the well field of the tube
+        
+        # json_struct = {
+        #     "STXRequest": json.dumps({
+        #         "Command": {
+        #             "Cmd": "StorePlate",
+        #             "User": "PMPDBiobank_user",
+        #             "Partition": f"{util.Partition.from_string('Storage 1')}",
+        #             "Transferstation": "1"
+        #         },
+        #         "Plates": [
+        #             {
+        #                 "RckBCR": "MPFULL05_A",
+        #                 "PltMat": "Serum",
+        #                 "PltTPos": [
+        #                     {"PX": "1", "PY": "1", "PYA": "A", "PTV": "1", "TbBCR": "A1:MPFULL05_1"},
+        #                     {"PX": "2", "PY": "1", "PYA": "A", "PTV": "1", "TbBCR": "A2:MPFULL05_2"},
+        #                     {"PX": "3", "PY": "1", "PYA": "A", "PTV": "1", "TbBCR": "A3:MPFULL05_3"}
+        #                 ],
+        #                 "PltType": "0.5ml"
+        #             }
+        #         ]
+        #     })
+        # }
+
+        # === MULTIPICK TEST: 1.9ml tubes (MPTEST19A, MPTEST19B) to Storage 21 ===
         json_struct = {
             "STXRequest": json.dumps({
                 "Command": {
-                    "Cmd": "StorePlate",
+                    "Cmd": "StorePlate", 
                     "User": "PMPDBiobank_user",
                     "Partition": f"{util.Partition.from_string('Storage 1')}", #"Storage1",
                     "Transferstation": "1",
+                    "Parameters": [{
+                        "Parameter": "No Barcode", 
+                    }]
                 },
                 "Plates": [
                     {
-                    "RckBCR": "009015test",
+                    "RckBCR": "009040empty", # defaulted as 2D and is mandatory
                     "PltMat": "Serum",
                     "PltTPos": [{
                         #NOTE: for importing empty plates, keep the first json struct, just remove TbBCR
@@ -595,7 +632,9 @@ class HiveMQSubscribe():
                         "PY": "1",
                         "PYA": "A",
                         "PTV": "1",
-                        #"TbBCR": "A1:00900945test1"
+                        "TbBCR": "A1:TB001", # add optional tube sample for 1D barcode (PMN#)
+                        "SmpBCR": "PMN00001",
+                        "TbM": "REGN12345"
                     },
                     #             {
                     #     "PX": "1",
@@ -617,11 +656,9 @@ class HiveMQSubscribe():
                 ]
             })
         }
-        #sample type: protein lot, upstream/downstream sample name as replacement for partition
-        #want to store sample types in layout of the biobank
-        #need mapping of sample type to partition
-        #need to publish a command value message:
-        self.devscada.send_commands(eon_name = self.conf["mqtt_redis"]["edge_node"], commands = json_struct)  
+
+        logger.info(f"Importing plate via publish_spb_import: {json_struct}")
+        self.devscada.send_commands(eon_name = self.conf["mqtt_redis"]["edge_node"], commands = json_struct)
     
     def publish_spb_export(self):
         """
@@ -633,14 +670,14 @@ class HiveMQSubscribe():
                     "Cmd": "RetrievePlate",
                     "User": "PMPDBiobank_user",
                     "Transferstation": "1",
-                    "PltType": "0.5ml", #"1.9ml" for second floor sim, #"0.5ml for first floor sim", 
+                    "PltType": "1.9ml", #"1.9ml" for second floor sim, #"0.5ml for first floor sim", 
                     "Parameters": [{
                         "Parameter": "Target Partition",
-                        "Value": f"{util.Partition.from_string('Storage 1')}"
+                        "Value": f"{util.Partition.from_string('Storage 21')}"
                     }]
                 },
                 "Plates": {
-                    "RckBCR": "009012test"
+                    "RckBCR": "00900941"
                 }
             })
             }      
@@ -685,4 +722,45 @@ class HiveMQSubscribe():
         }
         
         self.devscada.send_commands(eon_name = self.conf["mqtt_redis"]["edge_node"], commands = json_struct)
+    
+    def publish_spb_multi_pick(self, target="Interface1"):
+        """
+        Publishes a MultiPick command to pick tubes from multiple plate types.
+        
+        Input format (inner JSON structure):
+        {
+            "Cmd": "MultiPick",  # Required for routing
+            "1.9": ["tube_barcode1", "tube_barcode2"],  # 1.9ml tubes
+            "0.5": ["tube_barcode3", "tube_barcode4"],  # 0.5ml tubes  
+            "target": "Interface1",  # Required destination
+            "User": "username",  # Optional, defaults to PMPDBiobank_user
+            "source_partition": "Storage1"  # Optional, uses default based on plate type if not provided
+        }
+        
+        Args:
+            target: Destination location for picked tubes (default: "Interface1").
+                    Accepts generic names ("Interface1", "Interface2") which are
+                    translated by the handler, or fully qualified names
+                    ("Interface11", "Interface21", "Storage11", etc.).
+        
+        The handler will create separate pick requests for each plate type (1.9ml and 0.5ml)
+        and queue them appropriately to the respective biobank hosts.
+        """
+        # Wrap the multi-pick data in STXRequest format for MQTT routing
+        # The "Cmd": "MultiPick" field is required for on_command() to route correctly
+        # 0.5ml tubes (T05_1-3 from PLT05_TEST) already exist in 153 simulator
+        # 1.9ml tubes (MPTEST19A, MPTEST19B) need to be imported first via publish_spb_import()
+        json_struct = {
+            "STXRequest": json.dumps({
+                "Cmd": "MultiPick",
+                "1.9": ["MPFULL19_1", "MPFULL19_2"], 
+                "0.5": ["MPFULL05_1", "MPFULL05_2"], 
+                "target": target,
+                "User": "PMPDBiobank_user"
+            })
+        }
+        
+        logger.info("Publishing multi-pick command: 5 tubes (3x 1.9ml, 2x 0.5ml) to Interface1")
+        self.devscada.send_commands(eon_name=self.conf["mqtt_redis"]["edge_node"], commands=json_struct)
+
 #clientsub = HiveMQSubscribe("tarpmpduns04d", 1883)
