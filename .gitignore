@@ -27,3 +27,4 @@ output/*
 .direnv
 /node_modules/
 uns-biobank/unsbiobank/entrypoints/static/*
+/uns-biobank/uns-biobank/test_*.py
