@@ -1,0 +1,6 @@
+{
+    "1.9": ["MX1000", "MX10001"],
+    "0.5": ["MX2000", "MX20001"],
+    "target": "Interface1",
+    "User": "testuser"
+}
