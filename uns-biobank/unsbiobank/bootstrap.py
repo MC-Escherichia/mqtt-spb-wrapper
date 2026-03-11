@@ -5,7 +5,7 @@ from icecream import ic
 from loguru import logger
 import sys
 from unsbiobank.entrypoints.mqtt_eventconsumer import HiveMQSubscribe
-from unsbiobank.adapters import mqtt_eventpublisher, biobankapi
+from unsbiobank.adapters import biobankapi
 from threading import Thread
 import os
 

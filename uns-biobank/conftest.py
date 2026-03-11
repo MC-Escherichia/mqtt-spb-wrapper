@@ -17,7 +17,7 @@ from unittest.mock import MagicMock
 from unsbiobank.bootstrap import bootstrap, inject_dependencies #import bootstrap
 from unsbiobank.entrypoints.flask_app import create_app
 from unsbiobank.entrypoints.mqtt_eventconsumer import HiveMQSubscribe
-from unsbiobank.adapters import biobankapi, mqtt_eventpublisher
+from unsbiobank.adapters import biobankapi
 from unsbiobank.domain import commands
 import xml.etree.ElementTree as ET
 import threading
@@ -90,7 +90,8 @@ class FakeBiobank(biobankapi.LiconicBioBankAPI, MagicMock):
         if cmd.partition == 'A':
             return True
         
-class MqttPub(mqtt_eventpublisher.HiveMQPublish):
+class MqttPub:
+    """Mock MQTT publisher for testing"""
     def __init__(self, broker_address='', port=''):
         self.topic = "biobank/dev/"
         self.client = "client connected"

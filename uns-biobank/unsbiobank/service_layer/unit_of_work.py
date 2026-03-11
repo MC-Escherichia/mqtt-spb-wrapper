@@ -4,7 +4,7 @@ import abc
 from loguru import logger
 from icecream import ic
 import itertools as it
-from unsbiobank.adapters import biobankapi, mqtt_eventpublisher, inventory
+from unsbiobank.adapters import biobankapi, inventory
 from unsbiobank.domain import model
 
 

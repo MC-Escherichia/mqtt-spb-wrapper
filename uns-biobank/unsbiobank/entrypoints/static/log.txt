@@ -1,100 +1,112 @@
-2026-02-20 14:30:53.675 UTC | INFO     | Line   27 (messagebus.py): initializing bus at: <_MainThread(MainThread, started 130306509035328)>
-2026-02-20 14:30:53.677 UTC | INFO     | Line  138 (config.py): Config file loaded in local mode.
-2026-02-20 14:30:53.679 UTC | INFO     | Line  102 (mqtt_eventconsumer.py): initializing MQTT subscriber
-2026-02-20 14:30:53.679 UTC | INFO     | Line  145 (mqtt_eventconsumer.py): initializing subscriber at: <_MainThread(MainThread, started 130306509035328)>
-2026-02-20 14:30:53.948 UTC | INFO     | Line  156 (mqtt_eventconsumer.py): You are subscribed to the MQTT broker
-2026-02-20 14:30:53.949 UTC | INFO     | Line  157 (mqtt_eventconsumer.py): Connected with result code 0
-2026-02-20 14:30:53.987 UTC | INFO     | Line  185 (mqtt_eventconsumer.py): ONLINE
-2026-02-20 14:30:53.988 UTC | INFO     | Line  208 (mqtt_eventconsumer.py): RECEIVED PAYLOAD: 
-2026-02-20T14:30:53.988886 spBv1.0/biobanktestpick/STATE/devscada
+2026-03-11 14:59:47.008 UTC | INFO     | Line   27 (messagebus.py): initializing bus at: <_MainThread(MainThread, started 128020095424320)>
+2026-03-11 14:59:47.010 UTC | INFO     | Line  138 (config.py): Config file loaded in prod mode.
+2026-03-11 14:59:47.011 UTC | INFO     | Line  108 (mqtt_eventconsumer.py): initializing MQTT subscriber
+2026-03-11 14:59:47.012 UTC | INFO     | Line  151 (mqtt_eventconsumer.py): initializing subscriber at: <_MainThread(MainThread, started 128020095424320)>
+2026-03-11 14:59:47.048 UTC | INFO     | Line  162 (mqtt_eventconsumer.py): You are subscribed to the MQTT broker
+2026-03-11 14:59:47.048 UTC | INFO     | Line  163 (mqtt_eventconsumer.py): Connected with result code 0
+2026-03-11 14:59:47.062 UTC | INFO     | Line  203 (mqtt_eventconsumer.py): ONLINE
+2026-03-11 14:59:47.063 UTC | INFO     | Line  226 (mqtt_eventconsumer.py): RECEIVED PAYLOAD: 
+2026-03-11T14:59:47.063253 spBv1.0/biobank1/STATE/devscada
 		ONLINE
-2026-02-20 14:30:54.143 UTC | INFO     | Line  128 (mqtt_eventconsumer.py): Connecting to eksdev evt listener: 
-2026-02-20 14:30:54.215 UTC | INFO     | Line  173 (mqtt_eventconsumer.py): RECEIVED PAYLOAD: 
-2026-02-20T14:30:54.215941 spBv1.0/biobank/STATE/devscada
+2026-03-11 14:59:48.787 UTC | INFO     | Line  203 (mqtt_eventconsumer.py): ONLINE
+2026-03-11 14:59:48.792 UTC | INFO     | Line  226 (mqtt_eventconsumer.py): RECEIVED PAYLOAD: 
+2026-03-11T14:59:48.792064 spBv1.0/biobank1/STATE/devscada
 		ONLINE
-2026-02-20 14:30:54.277 UTC | INFO     | Line  133 (mqtt_eventconsumer.py): You are now subscribed to: spBv1.0/biobank/DDATA/unsbiobank/EventListener
-2026-02-20 14:30:55.823 UTC | INFO     | Line  185 (mqtt_eventconsumer.py): ONLINE
-2026-02-20 14:30:55.829 UTC | INFO     | Line  208 (mqtt_eventconsumer.py): RECEIVED PAYLOAD: 
-2026-02-20T14:30:55.829086 spBv1.0/biobanktestpick/STATE/devscada
-		ONLINE
-2026-02-20 14:30:56.785 UTC | INFO     | Line   62 (bootstrap.py): Starting web socket of 1st Liconic server.
-2026-02-20 14:30:56.785 UTC | INFO     | Line  252 (biobankapi.py): starting web socket
-2026-02-20 14:30:56.786 UTC | INFO     | Line  369 (biobankapi.py): starting web socket
-2026-02-20 14:30:56.786 UTC | INFO     | Line   65 (bootstrap.py): Starting web socket of 1st Liconic server.
-2026-02-20 14:30:56.787 UTC | INFO     | Line  253 (biobankapi.py): ws for server1 starting at: <Thread(BiobankWebSocket_1-1, started 130306220750528)>
-2026-02-20 14:30:56.788 UTC | INFO     | Line   70 (bootstrap.py): starting bus
-2026-02-20 14:30:56.788 UTC | INFO     | Line  370 (biobankapi.py): ws for server2 starting at: <Thread(BiobankWebSocket_2-2, started 130306212357824)>
-2026-02-20 14:30:56.794 UTC | INFO     | Line  373 (biobankapi.py): ws://TTLSWNPR149071.regeneron.regn.com:8080/stcdriver/eventsws
-2026-02-20 14:30:58.523 UTC | INFO     | Line  264 (biobankapi.py): {'Device': {'id': 'Interface11', 'init': 1, 'busy': 0, 'ready': 1, 'error': 0, 'door': 0, 'disabled': 0}}
-2026-02-20 14:30:58.587 UTC | INFO     | Line  264 (biobankapi.py): {'Device': {'id': 'TubePicker11', 'init': 1, 'busy': 0, 'ready': 1, 'error': 0, 'disabled': 0}}
-2026-02-20 14:30:58.946 UTC | INFO     | Line  264 (biobankapi.py): {'Device': {'id': 'Storage11', 'init': 1, 'busy': 0, 'ready': 1, 'error': 0, 'disabled': 0}}
-2026-02-20 14:30:59.271 UTC | INFO     | Line  264 (biobankapi.py): {'Device': {'id': 'Lift', 'init': 1, 'busy': 0, 'ready': 1, 'error': 0, 'door': 0, 'disabled': 0}}
-2026-02-20 14:30:59.612 UTC | INFO     | Line  264 (biobankapi.py): {'Device': {'id': 'Interface12', 'init': 1, 'busy': 0, 'ready': 1, 'error': 0, 'door': 0, 'disabled': 0}}
-2026-02-20 14:30:59.720 UTC | INFO     | Line  264 (biobankapi.py): {'Device': {'id': 'TubePicker12', 'init': 1, 'busy': 0, 'ready': 1, 'error': 0, 'disabled': 0}}
-2026-02-20 14:31:00.052 UTC | INFO     | Line  264 (biobankapi.py): {'Device': {'id': 'Storage12', 'init': 1, 'busy': 0, 'ready': 1, 'error': 0, 'disabled': 0}}
-2026-02-20 14:31:06.718 UTC | INFO     | Line  582 (mqtt_eventconsumer.py): Importing plate via publish_spb_import: {'STXRequest': '{"Command": {"Cmd": "StorePlate", "User": "PMPDBiobank_user", "Partition": "Test_21", "Transferstation": "1"}, "Plates": [{"RckBCR": "MPTEST19_0219", "PltMat": "Serum", "PltTPos": [{"PX": "1", "PY": "1", "PYA": "A", "PTV": "2", "TbBCR": "A1:MPTEST19A"}, {"PX": "2", "PY": "1", "PYA": "A", "PTV": "2", "TbBCR": "A2:MPTEST19B"}], "PltType": "1.9ml"}]}'}
-2026-02-20 14:31:06.728 UTC | INFO     | Line  185 (mqtt_eventconsumer.py): {'timestamp': '1771597866720', 'metrics': [{'name': 'STXRequest', 'timestamp': '1771597866720', 'datatype': 14, 'stringValue': '{"Command": {"Cmd": "StorePlate", "User": "PMPDBiobank_user", "Partition": "Test_21", "Transferstation": "1"}, "Plates": [{"RckBCR": "MPTEST19_0219", "PltMat": "Serum", "PltTPos": [{"PX": "1", "PY": "1", "PYA": "A", "PTV": "2", "TbBCR": "A1:MPTEST19A"}, {"PX": "2", "PY": "1", "PYA": "A", "PTV": "2", "TbBCR": "A2:MPTEST19B"}], "PltType": "1.9ml"}]}', 'value': '{"Command": {"Cmd": "StorePlate", "User": "PMPDBiobank_user", "Partition": "Test_21", "Transferstation": "1"}, "Plates": [{"RckBCR": "MPTEST19_0219", "PltMat": "Serum", "PltTPos": [{"PX": "1", "PY": "1", "PYA": "A", "PTV": "2", "TbBCR": "A1:MPTEST19A"}, {"PX": "2", "PY": "1", "PYA": "A", "PTV": "2", "TbBCR": "A2:MPTEST19B"}], "PltType": "1.9ml"}]}'}], 'seq': '139', 'timestamp_rx': 1771597866728}
-2026-02-20 14:31:06.899 UTC | INFO     | Line  222 (mqtt_eventconsumer.py): Received CMD: {'timestamp': '1771597866720', 'metrics': [{'name': 'STXRequest', 'timestamp': '1771597866720', 'datatype': 14, 'stringValue': '{"Command": {"Cmd": "StorePlate", "User": "PMPDBiobank_user", "Partition": "Test_21", "Transferstation": "1"}, "Plates": [{"RckBCR": "MPTEST19_0219", "PltMat": "Serum", "PltTPos": [{"PX": "1", "PY": "1", "PYA": "A", "PTV": "2", "TbBCR": "A1:MPTEST19A"}, {"PX": "2", "PY": "1", "PYA": "A", "PTV": "2", "TbBCR": "A2:MPTEST19B"}], "PltType": "1.9ml"}]}', 'value': '{"Command": {"Cmd": "StorePlate", "User": "PMPDBiobank_user", "Partition": "Test_21", "Transferstation": "1"}, "Plates": [{"RckBCR": "MPTEST19_0219", "PltMat": "Serum", "PltTPos": [{"PX": "1", "PY": "1", "PYA": "A", "PTV": "2", "TbBCR": "A1:MPTEST19A"}, {"PX": "2", "PY": "1", "PYA": "A", "PTV": "2", "TbBCR": "A2:MPTEST19B"}], "PltType": "1.9ml"}]}'}], 'seq': '139', 'timestamp_rx': 1771597866728}
-2026-02-20 14:31:06.900 UTC | INFO     | Line  228 (mqtt_eventconsumer.py): Handling message: {"Command": {"Cmd": "StorePlate", "User": "PMPDBiobank_user", "Partition": "Test_21", "Transferstation": "1"}, "Plates": [{"RckBCR": "MPTEST19_0219", "PltMat": "Serum", "PltTPos": [{"PX": "1", "PY": "1", "PYA": "A", "PTV": "2", "TbBCR": "A1:MPTEST19A"}, {"PX": "2", "PY": "1", "PYA": "A", "PTV": "2", "TbBCR": "A2:MPTEST19B"}], "PltType": "1.9ml"}]}
-2026-02-20 14:31:06.900 UTC | INFO     | Line  229 (mqtt_eventconsumer.py): subscriber handler starting at: <Thread(paho-mqtt-client-, started daemon 130306450806464)>
-2026-02-20 14:31:06.900 UTC | INFO     | Line   83 (events.py): handling message in bus at: <Thread(paho-mqtt-client-, started daemon 130306450806464)>
-2026-02-20 14:31:07.287 UTC | INFO     | Line  185 (mqtt_eventconsumer.py): {'timestamp': '1771597867333', 'metrics': [{'name': 'Node Control/Rebirth', 'timestamp': '1771597867333', 'datatype': 11, 'isNull': False, 'booleanValue': True, 'value': True}], 'timestamp_rx': 1771597867286}
-2026-02-20 14:31:07.289 UTC | INFO     | Line  194 (mqtt_eventconsumer.py): Republishing node birth now: 
-2026-02-20 14:31:08.064 UTC | INFO     | Line  316 (handlers.py): Sending in a new job
-2026-02-20 14:31:08.065 UTC | INFO     | Line   64 (model.py): job to be sent is: ImportCommand(cmdid='02202026_143107_Import_MPTEST19_0219_PMPDBiobank_user', userid='PMPDBiobank_user', partition='Test_21', transferstation='1', plate=Plate(barcode='MPTEST19_0219', tubes=[Tube(barcode='MPTEST19A', position={'PX': '1', 'PY': '1', 'PYA': 'A', 'PTV': '2'}, size='2'), Tube(barcode='MPTEST19B', position={'PX': '2', 'PY': '1', 'PYA': 'A', 'PTV': '2'}, size='2')], size='1.9ml'), biobankid=2)
-2026-02-20 14:31:08.393 UTC | INFO     | Line  222 (mqtt_eventconsumer.py): Received CMD: {'timestamp': '1771597867333', 'metrics': [{'name': 'Node Control/Rebirth', 'timestamp': '1771597867333', 'datatype': 11, 'isNull': False, 'booleanValue': True, 'value': True}], 'timestamp_rx': 1771597867286}
-2026-02-20 14:31:08.468 UTC | INFO     | Line  359 (handlers.py): ImportCommand(cmdid='02202026_143107_Import_MPTEST19_0219_PMPDBiobank_user', userid='PMPDBiobank_user', partition='Test_21', transferstation='1', plate=Plate(barcode='MPTEST19_0219', tubes=[Tube(barcode='MPTEST19A', position={'PX': '1', 'PY': '1', 'PYA': 'A', 'PTV': '2'}, size='2'), Tube(barcode='MPTEST19B', position={'PX': '2', 'PY': '1', 'PYA': 'A', 'PTV': '2'}, size='2')], size='1.9ml'), biobankid=2)
-2026-02-20 14:31:08.469 UTC | INFO     | Line  183 (biobankapi.py): sending import command
-2026-02-20 14:31:08.469 UTC | INFO     | Line   82 (commands.py): {"STXRequest": {"Command": {"ID": "02202026_143107_Import_MPTEST19_0219_PMPDBiobank_user", "Cmd": "StorePlate", "User": "PMPDBiobank_user", "Partition": "Test_21", "Transferstation": "1"}, "Plates": {"PltBCR": "MPTEST19_0219", "PltTPos": [{"PX": "1", "PY": "1", "PYA": "A", "PTV": "2", "PTb": {"TbBCR": "MPTEST19A", "TbT": "0"}}, {"PX": "2", "PY": "1", "PYA": "A", "PTV": "2", "PTb": {"TbBCR": "MPTEST19B", "TbT": "0"}}], "PltType": "2"}}}
-2026-02-20 14:31:08.479 UTC | INFO     | Line  187 (biobankapi.py): <?xml version="1.0" ?>
-<STXRequest>
-	<Command>
-		<ID>02202026_143107_Import_MPTEST19_0219_PMPDBiobank_user</ID>
-		<Cmd>StorePlate</Cmd>
-		<User>PMPDBiobank_user</User>
-		<Partition>Test_21</Partition>
-		<Transferstation>1</Transferstation>
-	</Command>
-	<Plates>
-		<PltBCR>MPTEST19_0219</PltBCR>
-		<PltTPos>
-			<PX>1</PX>
-			<PY>1</PY>
-			<PYA>A</PYA>
-			<PTV>2</PTV>
-			<PTb>
-				<TbBCR>MPTEST19A</TbBCR>
-				<TbT>0</TbT>
-			</PTb>
-		</PltTPos>
-		<PltTPos>
-			<PX>2</PX>
-			<PY>1</PY>
-			<PYA>A</PYA>
-			<PTV>2</PTV>
-			<PTb>
-				<TbBCR>MPTEST19B</TbBCR>
-				<TbT>0</TbT>
-			</PTb>
-		</PltTPos>
-		<PltType>2</PltType>
-	</Plates>
-</STXRequest>
-
-2026-02-20 14:31:08.868 UTC | INFO     | Line  475 (mqtt_eventconsumer.py): checking if queue data is being posted here
-2026-02-20 14:31:08.871 UTC | INFO     | Line  418 (handlers.py): handling import response here: ImportResponse(cmdid='Single Import', transferstation='1', purpose=None, errormsg='Device: Interface11, is not initialized', barcode=None, hostname=2, userid='PMPDBiobank_user', jobid='02202026_143107_Import_MPTEST19_0219_PMPDBiobank_user')
-2026-02-20 14:31:08.872 UTC | INFO     | Line  454 (handlers.py): Handling error response for job 02202026_143107_Import_MPTEST19_0219_PMPDBiobank_user here: 
-2026-02-20 14:31:08.872 UTC | INFO     | Line  587 (events.py): {'Response': "{'CmdID': '02202026_143107_Import_MPTEST19_0219_PMPDBiobank_user', 'errormsg': 'Device: Interface11, is not initialized', 'hostname': 2, 'JobType': 'Import Job'}"}
-2026-02-20 14:35:37.324 UTC | WARNING  | Line  160 (mqtt_eventconsumer.py): Disconnecting from the SPB client:
-2026-02-20 14:35:38.371 UTC | INFO     | Line  156 (mqtt_eventconsumer.py): You are subscribed to the MQTT broker
-2026-02-20 14:35:38.372 UTC | INFO     | Line  157 (mqtt_eventconsumer.py): Connected with result code 0
-2026-02-20 14:35:38.390 UTC | INFO     | Line  185 (mqtt_eventconsumer.py): ONLINE
-2026-02-20 14:35:38.391 UTC | INFO     | Line  208 (mqtt_eventconsumer.py): RECEIVED PAYLOAD: 
-2026-02-20T14:35:38.391219 spBv1.0/biobanktestpick/STATE/devscada
-		ONLINE
-2026-02-20 14:35:38.461 UTC | INFO     | Line  185 (mqtt_eventconsumer.py): {'timestamp': '1771598278297', 'metrics': [{'name': 'Node Control/Rebirth', 'timestamp': '1771598278297', 'datatype': 11, 'isNull': False, 'booleanValue': True, 'value': True}], 'timestamp_rx': 1771598138460}
-2026-02-20 14:35:38.464 UTC | INFO     | Line  194 (mqtt_eventconsumer.py): Republishing node birth now: 
-2026-02-20 14:35:39.571 UTC | INFO     | Line  222 (mqtt_eventconsumer.py): Received CMD: {'timestamp': '1771598278297', 'metrics': [{'name': 'Node Control/Rebirth', 'timestamp': '1771598278297', 'datatype': 11, 'isNull': False, 'booleanValue': True, 'value': True}], 'timestamp_rx': 1771598138460}
-2026-02-20 14:38:15.669 UTC | INFO     | Line  173 (mqtt_eventconsumer.py): RECEIVED PAYLOAD: 
-2026-02-20T14:38:15.669514 spBv1.0/biobank/STATE/devscada
-		ONLINE
+2026-03-11 14:59:48.963 UTC | INFO     | Line  203 (mqtt_eventconsumer.py): {'timestamp': '1773241188959', 'metrics': [{'name': 'Node Control/Rebirth', 'timestamp': '1773241188959', 'datatype': 11, 'isNull': False, 'booleanValue': True, 'value': True}], 'timestamp_rx': 1773241188963}
+2026-03-11 14:59:49.214 UTC | INFO     | Line  212 (mqtt_eventconsumer.py): Republishing node birth now: 
+2026-03-11 14:59:49.780 UTC | INFO     | Line   62 (bootstrap.py): Starting web socket of 1st Liconic server.
+2026-03-11 14:59:49.781 UTC | INFO     | Line  434 (biobankapi.py): starting web socket
+2026-03-11 14:59:49.782 UTC | INFO     | Line  435 (biobankapi.py): ws for server1 starting at: <Thread(BiobankWebSocket_1-1, started 128019947579072)>
+2026-03-11 14:59:49.783 UTC | INFO     | Line   65 (bootstrap.py): Starting web socket of 1st Liconic server.
+2026-03-11 14:59:49.783 UTC | INFO     | Line  568 (biobankapi.py): starting web socket
+2026-03-11 14:59:49.784 UTC | INFO     | Line   70 (bootstrap.py): starting bus
+2026-03-11 14:59:49.784 UTC | INFO     | Line  569 (biobankapi.py): ws for server2 starting at: <Thread(BiobankWebSocket_2-2, started 128019939186368)>
+2026-03-11 14:59:49.792 UTC | INFO     | Line  572 (biobankapi.py): ws://TTLSWNPR149071.regeneron.regn.com:8080/stcdriver/eventsws
+2026-03-11 14:59:50.302 UTC | INFO     | Line  446 (biobankapi.py): {'Device': {'id': 'Interface11', 'init': 1, 'busy': 0, 'ready': 1, 'error': 0, 'door': 0, 'disabled': 0}}
+2026-03-11 14:59:50.302 UTC | INFO     | Line  366 (handlers.py): queue is now empty.
+2026-03-11 14:59:50.321 UTC | INFO     | Line  240 (mqtt_eventconsumer.py): Received CMD: {'timestamp': '1773241188959', 'metrics': [{'name': 'Node Control/Rebirth', 'timestamp': '1773241188959', 'datatype': 11, 'isNull': False, 'booleanValue': True, 'value': True}], 'timestamp_rx': 1773241188963}
+2026-03-11 14:59:50.361 UTC | INFO     | Line  446 (biobankapi.py): {'Device': {'id': 'TubePicker11', 'init': 1, 'busy': 0, 'ready': 1, 'error': 0, 'disabled': 0}}
+2026-03-11 14:59:50.743 UTC | INFO     | Line  446 (biobankapi.py): {'Device': {'id': 'Storage11', 'init': 1, 'busy': 0, 'ready': 1, 'error': 0, 'disabled': 0}}
+2026-03-11 14:59:51.209 UTC | INFO     | Line  446 (biobankapi.py): {'Device': {'id': 'Lift', 'init': 1, 'busy': 0, 'ready': 1, 'error': 0, 'door': 0, 'disabled': 0}}
+2026-03-11 14:59:51.639 UTC | INFO     | Line  446 (biobankapi.py): {'Device': {'id': 'Interface12', 'init': 1, 'busy': 0, 'ready': 1, 'error': 0, 'door': 0, 'disabled': 0}}
+2026-03-11 14:59:51.701 UTC | INFO     | Line  446 (biobankapi.py): {'Device': {'id': 'TubePicker12', 'init': 1, 'busy': 0, 'ready': 1, 'error': 0, 'disabled': 0}}
+2026-03-11 14:59:51.977 UTC | INFO     | Line  366 (handlers.py): queue is now empty.
+2026-03-11 14:59:51.994 UTC | INFO     | Line  446 (biobankapi.py): {'Device': {'id': 'Storage12', 'init': 1, 'busy': 0, 'ready': 1, 'error': 0, 'disabled': 0}}
+2026-03-11 14:59:52.024 UTC | INFO     | Line  366 (handlers.py): queue is now empty.
+2026-03-11 14:59:52.068 UTC | INFO     | Line  366 (handlers.py): queue is now empty.
+2026-03-11 14:59:52.123 UTC | INFO     | Line  366 (handlers.py): queue is now empty.
+2026-03-11 14:59:53.915 UTC | INFO     | Line  366 (handlers.py): queue is now empty.
+2026-03-11 14:59:54.020 UTC | INFO     | Line  203 (mqtt_eventconsumer.py): {'timestamp': '1773241194005', 'metrics': [{'name': 'Node Control/Rebirth', 'timestamp': '1773241194005', 'datatype': 11, 'isNull': False, 'booleanValue': True, 'value': True}], 'timestamp_rx': 1773241194020}
+2026-03-11 14:59:54.023 UTC | INFO     | Line  212 (mqtt_eventconsumer.py): Republishing node birth now: 
+2026-03-11 14:59:54.028 UTC | INFO     | Line  366 (handlers.py): queue is now empty.
+2026-03-11 14:59:55.135 UTC | INFO     | Line  240 (mqtt_eventconsumer.py): Received CMD: {'timestamp': '1773241194005', 'metrics': [{'name': 'Node Control/Rebirth', 'timestamp': '1773241194005', 'datatype': 11, 'isNull': False, 'booleanValue': True, 'value': True}], 'timestamp_rx': 1773241194020}
+2026-03-11 14:59:55.285 UTC | INFO     | Line  366 (handlers.py): queue is now empty.
+2026-03-11 14:59:55.334 UTC | INFO     | Line  366 (handlers.py): queue is now empty.
+2026-03-11 14:59:55.376 UTC | INFO     | Line  366 (handlers.py): queue is now empty.
+2026-03-11 14:59:55.431 UTC | INFO     | Line  366 (handlers.py): queue is now empty.
+2026-03-11 14:59:55.484 UTC | INFO     | Line  366 (handlers.py): queue is now empty.
+2026-03-11 14:59:55.556 UTC | INFO     | Line  366 (handlers.py): queue is now empty.
+2026-03-11 14:59:55.607 UTC | INFO     | Line  366 (handlers.py): queue is now empty.
+2026-03-11 14:59:59.782 UTC | INFO     | Line  203 (mqtt_eventconsumer.py): {'timestamp': '1773241199769', 'metrics': [{'name': 'Node Control/Rebirth', 'timestamp': '1773241199769', 'datatype': 11, 'isNull': False, 'booleanValue': True, 'value': True}], 'timestamp_rx': 1773241199782}
+2026-03-11 14:59:59.784 UTC | INFO     | Line  212 (mqtt_eventconsumer.py): Republishing node birth now: 
+2026-03-11 15:00:00.889 UTC | INFO     | Line  240 (mqtt_eventconsumer.py): Received CMD: {'timestamp': '1773241199769', 'metrics': [{'name': 'Node Control/Rebirth', 'timestamp': '1773241199769', 'datatype': 11, 'isNull': False, 'booleanValue': True, 'value': True}], 'timestamp_rx': 1773241199782}
+2026-03-11 15:00:04.980 UTC | INFO     | Line  203 (mqtt_eventconsumer.py): {'timestamp': '1773241204960', 'metrics': [{'name': 'Node Control/Rebirth', 'timestamp': '1773241204960', 'datatype': 11, 'isNull': False, 'booleanValue': True, 'value': True}], 'timestamp_rx': 1773241204979}
+2026-03-11 15:00:04.982 UTC | INFO     | Line  212 (mqtt_eventconsumer.py): Republishing node birth now: 
+2026-03-11 15:00:06.087 UTC | INFO     | Line  240 (mqtt_eventconsumer.py): Received CMD: {'timestamp': '1773241204960', 'metrics': [{'name': 'Node Control/Rebirth', 'timestamp': '1773241204960', 'datatype': 11, 'isNull': False, 'booleanValue': True, 'value': True}], 'timestamp_rx': 1773241204979}
+2026-03-11 15:00:10.034 UTC | INFO     | Line  203 (mqtt_eventconsumer.py): {'timestamp': '1773241210019', 'metrics': [{'name': 'Node Control/Rebirth', 'timestamp': '1773241210019', 'datatype': 11, 'isNull': False, 'booleanValue': True, 'value': True}], 'timestamp_rx': 1773241210033}
+2026-03-11 15:00:10.035 UTC | INFO     | Line  212 (mqtt_eventconsumer.py): Republishing node birth now: 
+2026-03-11 15:00:11.140 UTC | INFO     | Line  240 (mqtt_eventconsumer.py): Received CMD: {'timestamp': '1773241210019', 'metrics': [{'name': 'Node Control/Rebirth', 'timestamp': '1773241210019', 'datatype': 11, 'isNull': False, 'booleanValue': True, 'value': True}], 'timestamp_rx': 1773241210033}
+2026-03-11 15:00:15.795 UTC | INFO     | Line  203 (mqtt_eventconsumer.py): {'timestamp': '1773241215788', 'metrics': [{'name': 'Node Control/Rebirth', 'timestamp': '1773241215788', 'datatype': 11, 'isNull': False, 'booleanValue': True, 'value': True}], 'timestamp_rx': 1773241215794}
+2026-03-11 15:00:15.797 UTC | INFO     | Line  212 (mqtt_eventconsumer.py): Republishing node birth now: 
+2026-03-11 15:00:16.904 UTC | INFO     | Line  240 (mqtt_eventconsumer.py): Received CMD: {'timestamp': '1773241215788', 'metrics': [{'name': 'Node Control/Rebirth', 'timestamp': '1773241215788', 'datatype': 11, 'isNull': False, 'booleanValue': True, 'value': True}], 'timestamp_rx': 1773241215794}
+2026-03-11 15:00:20.977 UTC | INFO     | Line  203 (mqtt_eventconsumer.py): {'timestamp': '1773241220969', 'metrics': [{'name': 'Node Control/Rebirth', 'timestamp': '1773241220969', 'datatype': 11, 'isNull': False, 'booleanValue': True, 'value': True}], 'timestamp_rx': 1773241220977}
+2026-03-11 15:00:20.979 UTC | INFO     | Line  212 (mqtt_eventconsumer.py): Republishing node birth now: 
+2026-03-11 15:00:22.084 UTC | INFO     | Line  240 (mqtt_eventconsumer.py): Received CMD: {'timestamp': '1773241220969', 'metrics': [{'name': 'Node Control/Rebirth', 'timestamp': '1773241220969', 'datatype': 11, 'isNull': False, 'booleanValue': True, 'value': True}], 'timestamp_rx': 1773241220977}
+2026-03-11 15:00:26.046 UTC | INFO     | Line  203 (mqtt_eventconsumer.py): {'timestamp': '1773241226033', 'metrics': [{'name': 'Node Control/Rebirth', 'timestamp': '1773241226033', 'datatype': 11, 'isNull': False, 'booleanValue': True, 'value': True}], 'timestamp_rx': 1773241226046}
+2026-03-11 15:00:26.055 UTC | INFO     | Line  212 (mqtt_eventconsumer.py): Republishing node birth now: 
+2026-03-11 15:00:27.160 UTC | INFO     | Line  240 (mqtt_eventconsumer.py): Received CMD: {'timestamp': '1773241226033', 'metrics': [{'name': 'Node Control/Rebirth', 'timestamp': '1773241226033', 'datatype': 11, 'isNull': False, 'booleanValue': True, 'value': True}], 'timestamp_rx': 1773241226046}
+2026-03-11 15:00:31.814 UTC | INFO     | Line  203 (mqtt_eventconsumer.py): {'timestamp': '1773241231804', 'metrics': [{'name': 'Node Control/Rebirth', 'timestamp': '1773241231804', 'datatype': 11, 'isNull': False, 'booleanValue': True, 'value': True}], 'timestamp_rx': 1773241231814}
+2026-03-11 15:00:31.816 UTC | INFO     | Line  212 (mqtt_eventconsumer.py): Republishing node birth now: 
+2026-03-11 15:00:32.925 UTC | INFO     | Line  240 (mqtt_eventconsumer.py): Received CMD: {'timestamp': '1773241231804', 'metrics': [{'name': 'Node Control/Rebirth', 'timestamp': '1773241231804', 'datatype': 11, 'isNull': False, 'booleanValue': True, 'value': True}], 'timestamp_rx': 1773241231814}
+2026-03-11 15:00:36.989 UTC | INFO     | Line  203 (mqtt_eventconsumer.py): {'timestamp': '1773241236977', 'metrics': [{'name': 'Node Control/Rebirth', 'timestamp': '1773241236977', 'datatype': 11, 'isNull': False, 'booleanValue': True, 'value': True}], 'timestamp_rx': 1773241236989}
+2026-03-11 15:00:36.991 UTC | INFO     | Line  212 (mqtt_eventconsumer.py): Republishing node birth now: 
+2026-03-11 15:00:38.095 UTC | INFO     | Line  240 (mqtt_eventconsumer.py): Received CMD: {'timestamp': '1773241236977', 'metrics': [{'name': 'Node Control/Rebirth', 'timestamp': '1773241236977', 'datatype': 11, 'isNull': False, 'booleanValue': True, 'value': True}], 'timestamp_rx': 1773241236989}
+2026-03-11 15:00:42.056 UTC | INFO     | Line  203 (mqtt_eventconsumer.py): {'timestamp': '1773241242047', 'metrics': [{'name': 'Node Control/Rebirth', 'timestamp': '1773241242047', 'datatype': 11, 'isNull': False, 'booleanValue': True, 'value': True}], 'timestamp_rx': 1773241242056}
+2026-03-11 15:00:42.058 UTC | INFO     | Line  212 (mqtt_eventconsumer.py): Republishing node birth now: 
+2026-03-11 15:00:43.163 UTC | INFO     | Line  240 (mqtt_eventconsumer.py): Received CMD: {'timestamp': '1773241242047', 'metrics': [{'name': 'Node Control/Rebirth', 'timestamp': '1773241242047', 'datatype': 11, 'isNull': False, 'booleanValue': True, 'value': True}], 'timestamp_rx': 1773241242056}
+2026-03-11 15:00:47.830 UTC | INFO     | Line  203 (mqtt_eventconsumer.py): {'timestamp': '1773241247819', 'metrics': [{'name': 'Node Control/Rebirth', 'timestamp': '1773241247819', 'datatype': 11, 'isNull': False, 'booleanValue': True, 'value': True}], 'timestamp_rx': 1773241247830}
+2026-03-11 15:00:47.832 UTC | INFO     | Line  212 (mqtt_eventconsumer.py): Republishing node birth now: 
+2026-03-11 15:00:48.938 UTC | INFO     | Line  240 (mqtt_eventconsumer.py): Received CMD: {'timestamp': '1773241247819', 'metrics': [{'name': 'Node Control/Rebirth', 'timestamp': '1773241247819', 'datatype': 11, 'isNull': False, 'booleanValue': True, 'value': True}], 'timestamp_rx': 1773241247830}
+2026-03-11 15:00:53.000 UTC | INFO     | Line  203 (mqtt_eventconsumer.py): {'timestamp': '1773241252989', 'metrics': [{'name': 'Node Control/Rebirth', 'timestamp': '1773241252989', 'datatype': 11, 'isNull': False, 'booleanValue': True, 'value': True}], 'timestamp_rx': 1773241253000}
+2026-03-11 15:00:53.005 UTC | INFO     | Line  212 (mqtt_eventconsumer.py): Republishing node birth now: 
+2026-03-11 15:00:54.110 UTC | INFO     | Line  240 (mqtt_eventconsumer.py): Received CMD: {'timestamp': '1773241252989', 'metrics': [{'name': 'Node Control/Rebirth', 'timestamp': '1773241252989', 'datatype': 11, 'isNull': False, 'booleanValue': True, 'value': True}], 'timestamp_rx': 1773241253000}
+2026-03-11 15:00:58.104 UTC | INFO     | Line  203 (mqtt_eventconsumer.py): {'timestamp': '1773241258065', 'metrics': [{'name': 'Node Control/Rebirth', 'timestamp': '1773241258065', 'datatype': 11, 'isNull': False, 'booleanValue': True, 'value': True}], 'timestamp_rx': 1773241258103}
+2026-03-11 15:00:58.106 UTC | INFO     | Line  212 (mqtt_eventconsumer.py): Republishing node birth now: 
+2026-03-11 15:00:59.211 UTC | INFO     | Line  240 (mqtt_eventconsumer.py): Received CMD: {'timestamp': '1773241258065', 'metrics': [{'name': 'Node Control/Rebirth', 'timestamp': '1773241258065', 'datatype': 11, 'isNull': False, 'booleanValue': True, 'value': True}], 'timestamp_rx': 1773241258103}
+2026-03-11 15:01:03.843 UTC | INFO     | Line  203 (mqtt_eventconsumer.py): {'timestamp': '1773241263836', 'metrics': [{'name': 'Node Control/Rebirth', 'timestamp': '1773241263836', 'datatype': 11, 'isNull': False, 'booleanValue': True, 'value': True}], 'timestamp_rx': 1773241263843}
+2026-03-11 15:01:03.846 UTC | INFO     | Line  212 (mqtt_eventconsumer.py): Republishing node birth now: 
+2026-03-11 15:01:04.951 UTC | INFO     | Line  240 (mqtt_eventconsumer.py): Received CMD: {'timestamp': '1773241263836', 'metrics': [{'name': 'Node Control/Rebirth', 'timestamp': '1773241263836', 'datatype': 11, 'isNull': False, 'booleanValue': True, 'value': True}], 'timestamp_rx': 1773241263843}
+2026-03-11 15:01:09.018 UTC | INFO     | Line  203 (mqtt_eventconsumer.py): {'timestamp': '1773241268998', 'metrics': [{'name': 'Node Control/Rebirth', 'timestamp': '1773241268998', 'datatype': 11, 'isNull': False, 'booleanValue': True, 'value': True}], 'timestamp_rx': 1773241269018}
+2026-03-11 15:01:09.020 UTC | INFO     | Line  212 (mqtt_eventconsumer.py): Republishing node birth now: 
+2026-03-11 15:01:10.125 UTC | INFO     | Line  240 (mqtt_eventconsumer.py): Received CMD: {'timestamp': '1773241268998', 'metrics': [{'name': 'Node Control/Rebirth', 'timestamp': '1773241268998', 'datatype': 11, 'isNull': False, 'booleanValue': True, 'value': True}], 'timestamp_rx': 1773241269018}
+2026-03-11 15:01:14.084 UTC | INFO     | Line  203 (mqtt_eventconsumer.py): {'timestamp': '1773241274077', 'metrics': [{'name': 'Node Control/Rebirth', 'timestamp': '1773241274077', 'datatype': 11, 'isNull': False, 'booleanValue': True, 'value': True}], 'timestamp_rx': 1773241274084}
+2026-03-11 15:01:14.087 UTC | INFO     | Line  212 (mqtt_eventconsumer.py): Republishing node birth now: 
+2026-03-11 15:01:15.193 UTC | INFO     | Line  240 (mqtt_eventconsumer.py): Received CMD: {'timestamp': '1773241274077', 'metrics': [{'name': 'Node Control/Rebirth', 'timestamp': '1773241274077', 'datatype': 11, 'isNull': False, 'booleanValue': True, 'value': True}], 'timestamp_rx': 1773241274084}
+2026-03-11 15:01:19.863 UTC | INFO     | Line  203 (mqtt_eventconsumer.py): {'timestamp': '1773241279852', 'metrics': [{'name': 'Node Control/Rebirth', 'timestamp': '1773241279852', 'datatype': 11, 'isNull': False, 'booleanValue': True, 'value': True}], 'timestamp_rx': 1773241279863}
+2026-03-11 15:01:19.866 UTC | INFO     | Line  212 (mqtt_eventconsumer.py): Republishing node birth now: 
+2026-03-11 15:01:20.974 UTC | INFO     | Line  240 (mqtt_eventconsumer.py): Received CMD: {'timestamp': '1773241279852', 'metrics': [{'name': 'Node Control/Rebirth', 'timestamp': '1773241279852', 'datatype': 11, 'isNull': False, 'booleanValue': True, 'value': True}], 'timestamp_rx': 1773241279863}
+2026-03-11 15:01:25.024 UTC | INFO     | Line  203 (mqtt_eventconsumer.py): {'timestamp': '1773241285007', 'metrics': [{'name': 'Node Control/Rebirth', 'timestamp': '1773241285007', 'datatype': 11, 'isNull': False, 'booleanValue': True, 'value': True}], 'timestamp_rx': 1773241285024}
+2026-03-11 15:01:25.026 UTC | INFO     | Line  212 (mqtt_eventconsumer.py): Republishing node birth now: 
+2026-03-11 15:01:26.131 UTC | INFO     | Line  240 (mqtt_eventconsumer.py): Received CMD: {'timestamp': '1773241285007', 'metrics': [{'name': 'Node Control/Rebirth', 'timestamp': '1773241285007', 'datatype': 11, 'isNull': False, 'booleanValue': True, 'value': True}], 'timestamp_rx': 1773241285024}
+2026-03-11 15:01:30.102 UTC | INFO     | Line  203 (mqtt_eventconsumer.py): {'timestamp': '1773241290094', 'metrics': [{'name': 'Node Control/Rebirth', 'timestamp': '1773241290094', 'datatype': 11, 'isNull': False, 'booleanValue': True, 'value': True}], 'timestamp_rx': 1773241290101}
+2026-03-11 15:01:30.106 UTC | INFO     | Line  212 (mqtt_eventconsumer.py): Republishing node birth now: 
+2026-03-11 15:01:31.212 UTC | INFO     | Line  240 (mqtt_eventconsumer.py): Received CMD: {'timestamp': '1773241290094', 'metrics': [{'name': 'Node Control/Rebirth', 'timestamp': '1773241290094', 'datatype': 11, 'isNull': False, 'booleanValue': True, 'value': True}], 'timestamp_rx': 1773241290101}
+2026-03-11 15:01:35.882 UTC | INFO     | Line  203 (mqtt_eventconsumer.py): {'timestamp': '1773241295871', 'metrics': [{'name': 'Node Control/Rebirth', 'timestamp': '1773241295871', 'datatype': 11, 'isNull': False, 'booleanValue': True, 'value': True}], 'timestamp_rx': 1773241295882}
+2026-03-11 15:01:35.886 UTC | INFO     | Line  212 (mqtt_eventconsumer.py): Republishing node birth now: 
+2026-03-11 15:01:36.992 UTC | INFO     | Line  240 (mqtt_eventconsumer.py): Received CMD: {'timestamp': '1773241295871', 'metrics': [{'name': 'Node Control/Rebirth', 'timestamp': '1773241295871', 'datatype': 11, 'isNull': False, 'booleanValue': True, 'value': True}], 'timestamp_rx': 1773241295882}
+2026-03-11 15:01:41.024 UTC | INFO     | Line  203 (mqtt_eventconsumer.py): {'timestamp': '1773241301016', 'metrics': [{'name': 'Node Control/Rebirth', 'timestamp': '1773241301016', 'datatype': 11, 'isNull': False, 'booleanValue': True, 'value': True}], 'timestamp_rx': 1773241301024}
+2026-03-11 15:01:41.027 UTC | INFO     | Line  212 (mqtt_eventconsumer.py): Republishing node birth now: 
+2026-03-11 15:01:42.132 UTC | INFO     | Line  240 (mqtt_eventconsumer.py): Received CMD: {'timestamp': '1773241301016', 'metrics': [{'name': 'Node Control/Rebirth', 'timestamp': '1773241301016', 'datatype': 11, 'isNull': False, 'booleanValue': True, 'value': True}], 'timestamp_rx': 1773241301024}
+2026-03-11 15:01:46.122 UTC | INFO     | Line  203 (mqtt_eventconsumer.py): {'timestamp': '1773241306108', 'metrics': [{'name': 'Node Control/Rebirth', 'timestamp': '1773241306108', 'datatype': 11, 'isNull': False, 'booleanValue': True, 'value': True}], 'timestamp_rx': 1773241306122}
+2026-03-11 15:01:46.124 UTC | INFO     | Line  212 (mqtt_eventconsumer.py): Republishing node birth now: 
+2026-03-11 15:01:47.230 UTC | INFO     | Line  240 (mqtt_eventconsumer.py): Received CMD: {'timestamp': '1773241306108', 'metrics': [{'name': 'Node Control/Rebirth', 'timestamp': '1773241306108', 'datatype': 11, 'isNull': False, 'booleanValue': True, 'value': True}], 'timestamp_rx': 1773241306122}

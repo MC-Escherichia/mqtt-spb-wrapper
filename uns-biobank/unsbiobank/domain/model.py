@@ -58,8 +58,8 @@ class BioBankQueue(JobQueue):
     #have threshold of 5 jobs, > 5 wait, <5 send jobs all through
     def _send_job(self):
         if len(self.queue) > 5: #questionable to keep this as pauses whole execution of queue
-            
-            return None
+            logger.warning("queue is over 5")
+            return self.get_job()
         else:
             logger.info("job to be sent is: " + str(self.check_job()))
             return self.get_job()        

@@ -614,14 +614,17 @@ class HiveMQSubscribe():
         json_struct = {
             "STXRequest": json.dumps({
                 "Command": {
-                    "Cmd": "StorePlate",
+                    "Cmd": "StorePlate", 
                     "User": "PMPDBiobank_user",
                     "Partition": f"{util.Partition.from_string('Storage 1')}", #"Storage1",
                     "Transferstation": "1",
+                    "Parameters": [{
+                        "Parameter": "No Barcode", 
+                    }]
                 },
                 "Plates": [
                     {
-                    "RckBCR": "009040empty",
+                    "RckBCR": "009040empty", # defaulted as 2D and is mandatory
                     "PltMat": "Serum",
                     "PltTPos": [{
                         #NOTE: for importing empty plates, keep the first json struct, just remove TbBCR
@@ -629,7 +632,9 @@ class HiveMQSubscribe():
                         "PY": "1",
                         "PYA": "A",
                         "PTV": "1",
-                        #"TbBCR": "A1:00900945test1"
+                        "TbBCR": "A1:TB001", # add optional tube sample for 1D barcode (PMN#)
+                        "SmpBCR": "PMN00001",
+                        "TbM": "REGN12345"
                     },
                     #             {
                     #     "PX": "1",
