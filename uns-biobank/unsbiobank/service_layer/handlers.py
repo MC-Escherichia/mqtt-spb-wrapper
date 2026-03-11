@@ -183,10 +183,9 @@ def handle_import_request(evt: events.ImportRequest, uow: unit_of_work.AbstractU
         # and each plate has its own plate type
         
         for plate in evt.plates:
-            cmd = commands.ImportCommand(f"{util.nearest_second()}_Import_{evt.userid}", evt.userid, evt.purpose_to_partition(plate), evt.transferstation, plate, biobankid = evt.platetype_to_cmd(plate))
+            cmd = commands.ImportCommand(f"{util.nearest_second()}_Import_{evt.userid}", evt.userid, evt.purpose_to_partition(plate), evt.transferstation, plate, biobankid = evt.platetype_to_cmd(plate), parameters = evt.parameters)
             uow.biobankqueue.add_job(cmd)
             #response = uow.enqueue(commands.ImportCommand(f"{util.nearest_second()}_Import_jason.cariaga", 'jason.cariaga', evt.purpose_to_partition(), evt.transferstation, plate)) 
-        
     return 
 
 def handle_export_request(evt: events.ImportRequest, uow: unit_of_work.AbstractUnitOfWork):
@@ -249,73 +248,6 @@ def handle_pick_request(evt: events.ImportRequest, uow: unit_of_work.AbstractUni
         )
     
     return
-
-# def handle_pick_request(evt: events.ImportRequest, uow: unit_of_work.AbstractUnitOfWork):
-#     with uow:
-#         if evt.tubes == None:
-#             logger.error("Tubes not found in command. Aborting now:")
-#             return
-#         else:
-#             cmd = commands.PickCommand(f"{util.nearest_second()}_Pick_{evt.userid}", evt.userid, evt.purpose_to_partition(plate=None) if not evt.purpose == None else None, evt.parameters, evt.tubes, evt.platetype_to_cmd())
-#             uow.biobankqueue.add_job(cmd)
-#             # response = uow.enqueue(commands.PickCommand(f"{util.nearest_second()}_Pick_jason.cariaga", 'jason.cariaga', evt.purpose_to_partition(), evt.parameters, evt.tubes, evt.platetype_to_cmd())) 
-#     return 
-
-#TODO: Add handle_multi_pick_request(evt: events.MultiPickRequest, uow) - iterate over plates by type (1.9 and 0.5), create PickCommand for each, add to biobankqueue. See handle_pick_request for pattern.
-
-#change to dictionary
-#add helpers to domain
-# def create_and_queue_pick_command(
-#     userid: str,
-#     tubes: list,
-#     parameters: list,
-#     plate_type: str,
-#     uow: unit_of_work.AbstractUnitOfWork,
-#     partition: str | None = None,
-#     correlation_id: str | None = None
-# ) -> commands.PickCommand:
-#     """
-#     Helper function to create and enqueue a PickCommand.
-    
-#     Args:
-#         userid: User ID requesting the pick
-#         tubes: List of tube barcodes to pick
-#         parameters: Additional parameters for the pick
-#         plate_type: Plate type ("1.9" or "0.5")
-#         uow: Unit of work for database operations
-#         correlation_id: Optional correlation ID for tracking
-#     """
-#     if correlation_id:
-#         cmdid = f"{util.nearest_second()}_Pick_{userid}_{correlation_id}"
-#     else:
-#         cmdid = f"{util.nearest_second()}_Pick_{userid}"
-    
-#     platetype_to_cmd = {"1.9": "2", "0.5": "1"}
-#     cmd = commands.PickCommand(userid=userid,
-#                                cmdid=cmdid,
-#                                partition=partition,
-#                                parameters=parameters,
-#                                tubes=tubes,
-#                                biobankid=platetype_to_cmd[plate_type])
-#     uow.biobankqueue.add_job(cmd)
-#     logger.info(f"Queued pick job {cmd.cmdid} with {len(tubes)} tubes")
-#     return cmd
-
-# def get_plate_capacity(plate_type: str) -> int:
-#     """Return the vial capacity for a given plate type."""
-#     if "1.9" in plate_type:
-#         return 48  # 1.9ml plates hold 48 vials
-#     elif "0.5" in plate_type:
-#         return 96  # 0.5ml plates hold 96 vials
-#     else:
-#         logger.warning(f"Unknown plate type '{plate_type}', defaulting to 48 capacity")
-#         return 48
-
-
-# def chunk_list(items: list, chunk_size: int) -> list:
-#     """Split a list into chunks of specified size."""
-#     return [items[i:i + chunk_size] for i in range(0, len(items), chunk_size)]
-
 
 def handle_multi_pick_request(evt: events.MultiPickRequest, uow: unit_of_work.AbstractUnitOfWork):
     """
@@ -427,10 +359,8 @@ def handle_ready(evt: events.BiobankStatusChange, uow: unit_of_work.AbstractUnit
             if not cmd == None: #continues if this is for handling a job in queue rather than websocket status
                 if any(substring in evt.device for substring in ["Interface", "Storage", "TubePicker"]) and (isinstance(cmd, commands.ImportCommand) \
                     or isinstance(cmd, commands.ExportCommand) \
-                        or  isinstance(cmd, commands.PickCommand) ):
+                        or  isinstance(cmd, commands.PickCommand)):
                     logger.info("Sending in a new job")
-                    if uow.biobankqueue.get_queue_len() > 5:
-                        logger.info("queue is too high at the moment. Must pause on sending jobs until time has passed!!")
                     uow.enqueue(uow.biobankqueue.send_job())
             else:
                 logger.info("queue is now empty.")

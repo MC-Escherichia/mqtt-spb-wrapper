@@ -9,9 +9,8 @@ import json
 from unittest.mock import MagicMock, patch, call
 from loguru import logger
 from icecream import ic
-
 from unsbiobank.domain import events, commands
-from unsbiobank.domain import multipick_helpers as mh
+from tests.fixtures import multipick_helpers as mh
 from unsbiobank.domain.position_allocator import (
     TubePosition,
     DestinationPlate,

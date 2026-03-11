@@ -94,7 +94,6 @@ class ImportRequest(Event):
             #second case: if UNS request is not like the intended XML import command (most likely in prod)
             ic("request is a partial json command. will need to parse through")
         cmd = request_load['Command']
-        #tubes = []
         params = []
         plate_fld = ic(request_load['Plates'])
         
@@ -105,18 +104,36 @@ class ImportRequest(Event):
             # for key in plate: #checking all keys but not needed
             #ic(key)
             if 'PltTPos' in plate: #all tube information goes here
-                #try:
                 for tube in plate['PltTPos']:
-                    #ic(tube) 
                     tubepos = {"PX": tube["PX"], "PY":tube["PY"], "PYA":tube["PYA"], "PTV":tube["PTV"]}
-                    #NOTE: what to do with prefix of TbBCR?
-                    tubes.append(Tube(tube['TbBCR'].split(':')[1] if 'TbBCR' in tube else None, tubepos, tube['PTV']) ) #TODO: need to split the string so that Ax: prefix is removed from barcode
-                    # if 'PTb' in plate['PltTPos']: #PTb is tube metadata including tube barcode, material, concentration, etc
-                    #     tubes.append(Tube(plate['PltTPos']['TbBCR'], plate_fld['PltTPos'], plate_fld['PltTPos']['PTV']) )
-                    #     ## tubes.append( Tube(plate[key]['PTb']['TbBCR'], plate_fld[key], plate_fld[key]['PTV']) ) #We are assuming PTb also has TbBCR..
-                    # else:
-                    #     logger.info("No PTb found. using rest of plate data for tube context:")
-                    #     tubes.append(Tube(plate['PltTPos']['TbBCR'], plate['PltTPos'], plate['PltTPos']['PTV']) )
+                    tube_barcode = tube['TbBCR'].split(':')[1] if 'TbBCR' in tube else None
+                    
+                    # Extract optional metadata from root level of tube (incoming JSON format)
+                    sample_name = None  # Sample Name/1D Barcode (PMN...) to be stored in INFO tag
+                    molecule = None     # TbM - Molecule (REGN...)
+                    
+                    # Check root level first for SmpBCR/SmpBRC (sample barcode)
+                    if 'SmpBCR' in tube:
+                        sample_name = tube['SmpBCR']
+                        logger.debug(f"Tube {tube_barcode} sample_name (SmpBCR): {sample_name}")
+                    elif 'SmpBRC' in tube:
+                        sample_name = tube['SmpBRC']
+                        logger.debug(f"Tube {tube_barcode} sample_name (SmpBRC): {sample_name}")
+                    
+                    # Check for molecule at root level
+                    if 'TbM' in tube:
+                        molecule = tube['TbM']
+                        logger.debug(f"Tube {tube_barcode} molecule (TbM): {molecule}")
+                    
+                    # Also check PTb if it exists (for compatibility with XML-based input)
+                    if 'PTb' in tube:
+                        ptb = tube['PTb']
+                        if not sample_name:  # Only use PTb if not already found at root
+                            sample_name = ptb.get('TbUID')
+                        if not molecule:
+                            molecule = ptb.get('TbM')
+                    
+                    tubes.append(Tube(tube_barcode, tubepos, tube['PTV'], sample_name, molecule))
                     
             self.plates.append(Plate(plate['RckBCR'], tubes, plate['PltType']))
         #self.barcode = plate_fld['RckBCR'] if 'PltUID' not in plate_fld else plate_fld['PltUID']

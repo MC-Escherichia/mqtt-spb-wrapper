@@ -28,8 +28,7 @@ class ImportCommand(Command):
     transferstation: str
     plate: Plate #plates will also have tube data within each one..
     biobankid: str=None #use it to figure out which hostname to send to by using tube size of the plate
-
-    #parameters: List[str] #for additional functional params
+    parameters: List[str]=None #for additional functional params
     #barcode: str
     
     #puts together formatted xml file using the class fields
@@ -53,13 +52,24 @@ class ImportCommand(Command):
                         }
                      }
 
+        if self.parameters is not None:
+            json_data['STXRequest']['Command']['Parameters'] = self.parameters
+
         #for multiple plates in a command!!
         #for plate in self.plates:
             #make tube position json before setting up new plate json
         tube_json = []
         # TbT (Tube Type): 0 = auto-detect/default tube type for the plate
         for tube in self.plate.tubes:
-            tube.position["PTb"] = {"TbBCR": tube.barcode, "TbT": "0"}
+            ptb = {"TbBCR": tube.barcode, "TbT": "0", "TbUID": self.userid}  # TbUID holds userid for tracking tube ownership
+            # Include optional molecule metadata if present
+            if tube.molecule:     # TbM - Molecule (REGN...)
+                ptb["TbM"] = tube.molecule
+            tube.position["PTb"] = ptb
+            # Add sample_name to INFO tag if present (PMN... format)
+            # INFO and TbM are optional
+            if tube.sample_name:
+                tube.position["INFO"] = {"SmpBRC": tube.sample_name}
             tube_json.append(tube.position)
         #tube_json = [tube.position for tube in self.plate.tubes]
         

@@ -31,6 +31,7 @@ uns-biobank/
 | **Import** | Put a whole plate INTO storage | Plate barcode, transfer station, partition |
 | **Export** | Take a whole plate OUT of storage | Plate barcode, transfer station |
 | **Pick** | Grab specific tubes from plates | Tube positions (PX, PY), plate barcode, volume |
+| **Multi-pick** | Moves multiple types of specific tubes from plates | Tube barcodes |
 
 ## Starting up development
 
@@ -127,7 +128,7 @@ cd uns-biobank
 python ../mqtt-spb-wrapper/examples/spb_eond_simple.py
 ```
 
-Note: Requires an MQTT broker running on localhost:1883.
+Note: Requires an MQTT broker running on localhost.
 
 ## Common Flask Endpoints
 
@@ -140,6 +141,15 @@ curl http://localhost:5000/import
 
 # Test export operations
 curl http://localhost:5000/export
+
+# Test pick operations
+curl http://localhost:5000/pick
+
+# Test multi-pick operations
+curl http://localhost:5000/pick/multi
+
+# Multi-pick to a specific location
+curl http://localhost:5000/pick/multi/<location>
 ```
 
 ## Adding in new dependencies
