@@ -54,7 +54,7 @@ configfile = {
             "username": None,
             "password": None,
             "port": 1883,
-            "group_name": "biobanktestpick", #
+            "group_name": "biobanktest", #
             "edge_node": "unsbiobank",
             "device": "LiconicAPI",
             "timeout": 60
@@ -89,7 +89,7 @@ configfile = {
             "port": 8080
         },
         "liconicapi2": {
-            "hostname": "TTLSWNPR149071.regeneron.regn.com", #need to find out second Liconic server name to replace here..
+            "hostname": "TTLSWNPR149071.regeneron.regn.com", 
             "password": "",
             "port": 8080
         }
@@ -98,7 +98,7 @@ configfile = {
         "env": "prod",
         "mqtt_server_type": "hivemq",
         "mqtt_redis": {
-            "hostname": "tarpmpduns04d.regeneron.regn.com",
+            "hostname": "tarpmpduns03p.regeneron.regn.com",
             "username": None,
             "password": None,
             "port": 1883,
@@ -108,12 +108,12 @@ configfile = {
             "timeout": 60
         },
         "liconicapi1": {
-            "hostname": "TTLSWNPR149153.regeneron.regn.com",
+            "hostname": "TTLSWNPR149153.regeneron.regn.com", #TODO: change to new host in floor 1
             "password": "",
             "port": 8080
         },
         "liconicapi2": {
-            "hostname": "TTLSWNPR149071.regeneron.regn.com",
+            "hostname": "TTLSWNPR149071.regeneron.regn.com", #TODO: change to new host in floor 2
             "password": "",
             "port": 8080
         }
