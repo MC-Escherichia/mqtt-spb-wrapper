@@ -25,12 +25,9 @@
           mkPoetryApplication mkPoetryEnv overrides;
 
         lib = pkgs.lib;
-        libPath = "${pkgs.stdenv.cc.cc.lib}/lib64";
         envVars = {
           CURL_CA_BUNDLE = "/etc/ssl/certs/ca-certificates.crt";
           FLASK_APP = "biobank/entrypoints/flask_app.py";
-          LD_LIBRARY_PATH = libPath;
-          DYLD_LIBRARY_PATH = libPath;
           NETWORK_LEVEL = 4;
         };
 
