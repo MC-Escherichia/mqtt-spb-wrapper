@@ -8,7 +8,7 @@ from threading import Thread
 from unsbiobank.service_layer import handlers, unit_of_work, messagebus, config
 from unsbiobank.domain import events, commands, util
 import time
-from mqtt_spb_wrapper import MqttSpbEntityEdgeNodeWithDevices, MqttSpbPayload, MqttSpbEntityDevice, MqttSpbEntityScada
+from mqtt_spb_wrapper import MqttSpbEntityEdgeNodeWithDevices, MqttSpbEntityDevice, MqttSpbEntityScada
 import datetime
 import json
 from dataclasses import asdict
@@ -34,7 +34,7 @@ class TestMe():
             if "TTLS" in device: #devices for Liconic host metadata
                 setattr(self, device, MqttSpbEntityDevice(self.conf["mqtt_redis"]["group_name"], \
                     self.conf["mqtt_redis"]["edge_node"], \
-                        device, True, edge_node_w_devices = True))
+                        device, True))
                 tmpdev = getattr(self, device)
                 for title in ["CmdResponse", "Heartbeat", "Queue_Length", "Current_Job", "Current_Job_Status"]:
                     tmpdev.data.set_value(title, "0")
@@ -42,7 +42,7 @@ class TestMe():
             else: #devices for Liconic devices
                 setattr(self, device.lower(), MqttSpbEntityDevice(self.conf["mqtt_redis"]["group_name"], \
                     self.conf["mqtt_redis"]["edge_node"], \
-                        device, True,  edge_node_w_devices = True))
+                        device, True))
                 tmpdev = getattr(self, device.lower())
                 for item in ["init", "busy", "ready", "error", "door", "disabled"]:
                     tmpdev.data.set_value(item, 0)
@@ -76,5 +76,6 @@ class TestMe():
         time.sleep(1)
         input("***press any key to end terminal***")
         self.app.disconnect()
-        
-apprun=TestMe()
+
+if __name__ == "__main__":
+    apprun=TestMe()
