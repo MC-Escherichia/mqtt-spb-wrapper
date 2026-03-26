@@ -163,5 +163,36 @@ def create_app(bus=None):#bootstrap=bootstrap, bus = None):
 def runflask():
     create_app().run(use_reloader=False, debug=False, host='0.0.0.0')
 
+def rungunicorn():
+    import os
+    from gunicorn.app.base import BaseApplication
+
+    class BiobankApplication(BaseApplication):
+        def __init__(self, app_factory, options=None):
+            self.options = options or {}
+            self.app_factory = app_factory
+            super().__init__()
+
+        def load_config(self):
+            for key, value in self.options.items():
+                self.cfg.set(key, value)
+
+        def load(self):
+            return self.app_factory()
+
+    options = {
+        "bind": os.getenv("GUNICORN_BIND", "0.0.0.0:443"),
+        "workers": 1,
+        "certfile": os.getenv("TLS_CERTFILE", "/etc/ssl/certs/biobank.crt"),
+        "keyfile": os.getenv("TLS_KEYFILE", "/etc/ssl/private/biobank.key"),
+        "accesslog": "-",
+        "errorlog": "-",
+        "loglevel": os.getenv("GUNICORN_LOG_LEVEL", "info"),
+        "timeout": 120,
+        "graceful_timeout": 30,
+    }
+
+    BiobankApplication(create_app, options).run()
+
 if __name__ == "__main__":
     create_app().run(use_reloader=False, debug=True, host='0.0.0.0')

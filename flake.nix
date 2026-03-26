@@ -10,10 +10,7 @@
     url =
       "github:serokell/deploy-rs?rev=1776009f1f3fb2b5d236b84d9815f2edee463a9b";
   };
-  inputs.systemd = {
-    url = "git+ssh://ritscm.regeneron.com/pmpd/systemd-nix";
-    inputs.nixpkgs.follows = "nixpkgs";
-  };
+  inputs.systemd = { url = "git+ssh://ritscm.regeneron.com/pmpd/systemd-nix"; };
 
   outputs =
     { self, nixpkgs, tirlib, flake-utils, poetry2nix, systemd, deploy-rs }:
@@ -78,35 +75,24 @@
             tag = "latest";
             created = "now";
             contents = [ uns-biobank ];
-            config = { Cmd = [ "/bin/runflask" ]; };
+            config = { Cmd = [ "/bin/runflask" ]; }; # Container runs behind reverse proxy in k8s
           };
-          rawService =
-            systemd.lib.${system}.generateSystemd "service" "unsbiobank" {
-              description =
-                "REST-MQTT interface for connecting UNS to PMPD Biobank";
-              after = [ "network.target" ];
-              wantedBy = "default.target";
-              path = [ self.packages.${system}.uns-biobank ];
-              serviceConfig = {
-                Type = "simple";
-                ExecStart =
-                  "${self.packages.${system}.uns-biobank}/bin/runflask";
-              };
+          service = systemd.lib.${system}.mkSystemService "unsbiobank" {
+            description =
+              "REST-MQTT interface for connecting UNS to PMPD Biobank";
+            # after = [ "network.target" ];
+            # wantedBy = [ "default.target" ];
+            path = [ self.packages.${system}.uns-biobank ];
+            environment = {
+              FLASK_ENV = "prod";
+              TLS_CERTFILE = "/opt/PMPDApps/tarpmpdhpmq03p.crt";
+              TLS_KEYFILE = "/opt/PMPDApps/tarpmpdhpmq03p.key";
             };
-
-          service =
-            systemd.lib.${system}.mkSystemUnit "service" "unsbiobank" true {
-              description =
-                "REST-MQTT interface for connecting UNS to PMPD Biobank";
-              after = [ "network.target" ];
-              wantedBy = "default.target";
-              path = [ self.packages.${system}.uns-biobank ];
-              serviceConfig = {
-                Type = "simple";
-                ExecStart =
-                  "${self.packages.${system}.uns-biobank}/bin/runflask";
-              };
+            serviceConfig = {
+              Type = "simple";
+              ExecStart = "${self.packages.${system}.uns-biobank}/bin/rungunicorn"; # Needs its own TLS
             };
+          };
           test = pkgs.writeText "test" ''
             ${builtins.toJSON self.deploy}
           '';
@@ -136,10 +122,12 @@
         checks = builtins.mapAttrs
           (system: deployLib: deployLib.deployChecks self.deploy) deploy-rs.lib;
         deploy = {
-          sshUser = "s.matthew.conway";
+          sshUser = "svc.pmpd.data.eng";
+          user = "svc.pmpd.data.eng";
+          sshOpts = ["-i" "~/.ssh_keys/id_dataeng_ed25519"];
           nodes = {
-            app03t = {
-              hostname = "tarpmpdapp03t";
+            hpmq03p = {
+              hostname = "tarpmpdhpmq03p";
               profiles = {
                 unsbiobank = {
                   path = deploy-rs.lib.x86_64-linux.activate.custom

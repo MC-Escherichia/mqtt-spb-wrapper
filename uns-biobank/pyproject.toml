@@ -8,6 +8,7 @@ readme = "README.md"
 
 [tool.poetry.scripts]
 runflask = "unsbiobank.entrypoints.flask_app:runflask"
+rungunicorn = "unsbiobank.entrypoints.flask_app:rungunicorn"
 
 [tool.poetry.dependencies]
 python = "^3.11"
@@ -24,6 +25,7 @@ asyncio = "^3.4.3"
 websocket-client = "^1.8.0"
 rel = "^0.4.9.19"
 funcy = "^2.0"
+gunicorn = "^22.0.0"
 
 [tool.poetry.group.dev.dependencies]
 pytest = "^7.4.4"
