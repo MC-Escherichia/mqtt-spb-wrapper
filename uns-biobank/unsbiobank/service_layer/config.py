@@ -108,12 +108,12 @@ configfile = {
             "timeout": 60
         },
         "liconicapi1": {
-            "hostname": "TTLSWNPR149153.regeneron.regn.com", #TODO: change to new host in floor 1
+            "hostname": "PMPCBiobank1.regeneron.regn.com", #TODO: change to new host in floor 1
             "password": "",
             "port": 8080
         },
         "liconicapi2": {
-            "hostname": "TTLSWNPR149071.regeneron.regn.com", #TODO: change to new host in floor 2
+            "hostname": "PMPCBiobank2.regeneron.regn.com", #TODO: change to new host in floor 2
             "password": "",
             "port": 8080
         }
